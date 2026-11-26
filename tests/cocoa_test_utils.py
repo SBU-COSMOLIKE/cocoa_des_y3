@@ -182,6 +182,7 @@ EXAMPLES = {
     "example2": {
         "frozen_module": "frozen_config_example2.py",
         "provenance": "EXAMPLE_EVALUATE2.yaml",
+        "nmodels_fisher": "fisher_reference/3x2pt/contours.json",
         "likelihood": "des_y3.combo_3x2pt",
         "tatt_dataset": "tatt_des_y3.dataset",
         "nla_dataset": "synthetic_des_y3.dataset",
