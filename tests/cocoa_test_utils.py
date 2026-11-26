@@ -153,13 +153,18 @@ ACCURACY_KNOBS = [
     ("camb k_per_logint -> 50", {}, {"k_per_logint": 50}),
 ]
 
+# The random-model test uses this current NLA analysis and its joint prior.
+NMODELS_CURRENT_PRIOR = True
+NMODELS_EXAMPLES = (("example2", "DES Y3 - 3×2pt"),)
+
+
 # example1/2 (and example2's 2x2pt reduction) evaluate the DES-Y3
 # data; example3/4 (and example4's 2x2pt reduction) evaluate the
 # DES-Y1 data through the same des_y3.* likelihood classes. Keys of
 # each entry:
 #   frozen_module     = the frozen configuration module in tests/frozen/
-#   provenance        = the example yaml it was built from; its frozen
-#                       copy is a human-readable snapshot, never loaded
+#   provenance        = the example YAML; its current version supplies
+#                       the random-model test and frozen/ retains a snapshot
 #   likelihood        = the cobaya component name, needed to reach that
 #                       block inside the loaded info dictionary
 #   source_likelihood = for a 2x2pt reduction, the likelihood name in

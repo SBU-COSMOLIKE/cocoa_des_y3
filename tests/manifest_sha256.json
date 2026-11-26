@@ -53,6 +53,7 @@
     "frozen/frozen_config_example3.py": "cc39a54d35d9ad2569a8b3e6afcbcc41edd19fd26819cb377f7dd71a2faeca1c",
     "frozen/frozen_config_example4.py": "30d5576a6432924fe70b661e0d91cddaa8fa52ee7852622713d3c365b1a106f0",
     "frozen/frozen_config_example4_2x2pt.py": "66943d0019e2df8b75c9980ea980965cb8975b1e6db9c7d6dca9482ce9784303",
+    "frozen/nmodels_example2.npz": "8bc5dce87f5688b2fe5149b00d60f643d1591ee8771acddffb9ef6defe65db3f",
     "frozen/reference_chi2.json": "9c83f7120ce02f7ea8f1bc5f8fd5f65966df1c938d59e031fe739567a909b0ff"
   }
 }
