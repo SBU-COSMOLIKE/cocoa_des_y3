@@ -1199,8 +1199,9 @@ def get_dv(param=None, AccuracyBoost=1.0):
               its input-table sampling; CLAccuracyBoost stays 1.0.
               CAMB receives 1 + (AccuracyBoost - 1)/3. Native integration
               accuracy is int(abs(3*(AccuracyBoost - 1))), and the
-              multipole-table cap is _CONFIG["lmax"] +
-              20000*(AccuracyBoost - 1).
+              multipole-table cap (init_ntable_lmax, the largest
+              multipole of the Legendre sums that turn C_ell into
+              xi(theta)) is _CONFIG["lmax"] + 20000*(AccuracyBoost - 1).
 
     Returns:
       1D float64 array: the masked data vector (masked entries 0).

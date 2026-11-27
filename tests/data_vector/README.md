@@ -138,6 +138,71 @@ Tests 9 and 10 are not used: the numbering follows the shared
 convention, where they are the frozen FAST-PT reference checks
 this project does not ship.
 
+`test_accuracy_controls.py` is a quick unnumbered check of the setup: it
+runs the native initializer with valid and invalid `integration_accuracy`
+levels, in a separate process each, and checks the exit status and the
+error text. It computes no cosmology.
+
+Further unnumbered checks run with the same command:
+
+- `test_setting_sequences.py`
+  ([mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_sequences))
+  changes one kind of setting at a time in one process, as a notebook
+  does between evaluations, and compares each result bit for bit with a
+  fresh process that saw only the final settings. A change the loaded
+  data layout cannot follow must stop with an error that names the
+  required reinitialization.
+- `test_nz_cache_roundtrip.py` switches, on synthetic histograms and
+  without evaluating cosmology, how the n(z) tables are read (left bin
+  edges or sample points), how they are reconstructed (midpoint curve or
+  histogram plus Akima interpolation) and their preparation settings.
+  Each switch must take effect at the next query, moving the curves and
+  the mean redshifts of the bins together, and restoring the original
+  choice must restore every value bit for bit. These checks are shared
+  core code, identical in every project.
+- `test_nonlimber_endpoint.py` checks the end of the non-Limber radial
+  grid, the redshift `nonlimber_zmax`, which does not set the number of
+  nodes. The core default is 4.0 and values below 4 or non-finite values
+  are refused; this project's likelihood yamls set 4.0. The test checks
+  that preset, resets and the refusals, and moves the endpoint from 4 to
+  5, 4.5 and back to 4 in one process, comparing each vector bit for bit
+  with a fresh process.
+- `test_nonlimber_lowrank_gg.py` evaluates the frozen DES-Y3 3x2pt
+  fiducial (NLA)
+  with the FKEM non-Limber clustering engine
+  (`nonlimber_lowrank_gg: 0`), the low-rank SVD engine (`1`) and FKEM
+  again. Only the clustering entries may change, the return to FKEM must
+  reproduce the first vector bit for bit, and the Δχ² between the
+  engines must match the value measured for this project to 10%.
+- `test_w_gg_scale_cuts.py` checks the UV-fraction scale cut of w(θ)
+  (arXiv:2603.13031) on the frozen DES-Y3 3x2pt fiducial. The cut splits each
+  clustering spectrum into the part sourced by modes below
+  $k_{\rm max}/D(z)$ and the rest, and keeps an angular bin while the
+  second part stays below 5% of the total. On the Limber, FKEM and
+  low-rank projections the test checks that the scale-cut code with the
+  cut off reproduces w(θ) (bit for bit with Limber, within a stated
+  tolerance otherwise), that the two parts add up to w(θ), that the kept
+  angular bins shrink in a nested way as $k_{\rm max}$ decreases, and
+  that the next ordinary evaluation gives the earlier data vector bit for
+  bit.
+
+**CAMB settings of the checks** <a name="camb_baseline"></a>
+
+The frozen configurations, the accuracy checks A0-A12, the hybrid-emulator
+benchmarks and the default tier of the FoM convergence check use the CAMB
+settings of the examples, which are the same in all four. The
+[N-random-models check](#nmodels_check) reads `EXAMPLE_EVALUATE2.yaml`
+but replaces its CAMB settings with the shared baseline of that check.
+The high-accuracy side of the accuracy and N-random-models checks
+raises both to `AccuracyBoost` 2, `k_per_logint` 50 and `kmax`
+50 Mpc⁻¹.
+
+| Setting | Examples and benchmarks | N-random-models check |
+| --- | ---: | ---: |
+| `AccuracyBoost` | 1.0 | 1.05 |
+| `k_per_logint` | 10 | 10 |
+| `kmax` (Mpc⁻¹) | 5 | 10 |
+
 ### The CFASTPT vs FASTPT comparison (`test_fastpt.py`, tests 27-29) <a name="cfastpt_fastpt"></a>
 
 The sweep mechanism, the zero-baseline construction and the
@@ -356,7 +421,7 @@ To refresh the pushed reference, use the same environment.
 python projects/des_y3/tests/generate_frozen_reference.py --nmodels
 ```
 
-### Baryonic feedback checks (`test_accuracy_baryons.py`, BF1-BF7; `test_baryons.py`, BD1-BD7) <a name="baryon_checks"></a>
+### Baryonic feedback checks (`test_accuracy_baryons.py`, BF0-BF7; `test_baryons.py`, BD1-BD7) <a name="baryon_checks"></a>
 
 [Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_baryons):
 the accuracy checks (BF) report the default-versus-pushed
@@ -620,12 +685,14 @@ exclusion test, and the prior draws are not posterior samples.
 | Early-time dark-energy equation of state | w₀ + wₐ < −0.4 |
 | Physical baryon density | Ωb (H₀ / 100)² < 0.035 |
 
-The revised tables retain cosmologies that already satisfy the cap and
-replace the excluded rows deterministically. The focused replacements
-use the saved Fisher matrix integrated over the capped priors.
+Every row of the saved point tables lies inside this range (the cap).
+Draws outside the cap are replaced deterministically, and the focused
+replacements use the saved Fisher matrix integrated over the capped priors.
 
 Other sampled coordinates retain the project priors. Some $n_s$ draws lie
-beyond the observed scaler extrema.
+outside the minimum and maximum recorded by the emulator's input scaler
+(the step that normalizes the network inputs), so the network
+extrapolates at those points.
 
 The fixed tables intersect this range with the benchmark priors. CAMB uses
 one massive species with $\sum m_\nu=0.06$ eV. Both model routes evaluate
@@ -667,7 +734,8 @@ Counts use the thresholds 0.2, 0.5, 1 and 4 in that order.
 Add `--probe 3x2pt` to the standalone comparison command below.
 
 
-E5 reads the saved `benchmark.yaml` in [fisher_reference/](../fisher_reference/).
+E5, the pytest wrapper of this comparison in `test_emul2.py`, reads the
+saved `benchmark.yaml` in [fisher_reference/](../fisher_reference/).
 The benchmark fixes the likelihood, data selection, sampled parameters,
 fiducial and normal numerical controls.
 
@@ -726,6 +794,8 @@ python projects/des_y3/tests/compare_emulator_camb.py --plot-only /path/to/run
 
 ## FoM convergence <a name="fom-convergence"></a>
 
+The figure of merit (FoM) measures how tightly the forecast constrains
+$`w_0`$ and $`w_a`$ after the nuisance parameters are allowed to vary.
 This CAMB test uses the ordinary accuracy and physical prescription of each
 benchmark to build one full local Fisher matrix. The figure of merit is
 $`1/\sqrt{\det C_{w_0,w_a}}`$, with nuisance parameters marginalized in the
@@ -740,6 +810,26 @@ parameter values, shortened at prior boundaries. For a zero-centered
 parameter it uses the specified absolute step or one tenth of its
 proposal width.
 
+**Why one full Fisher calculation is enough for this estimate.** Numerical
+noise in a data-vector derivative can look like extra information and
+artificially tighten a forecast. Let $`D`$ contain the derivatives of the
+predicted data vector with respect to all cosmological and nuisance
+parameters. With data covariance $`C`$ and Gaussian-prior precision $`P`$,
+the default calculation gives $`F_0=D^{\mathsf T}C^{-1}D+P`$,
+$`S=F_0^{-1}`$ and $`\mathrm{FoM}=[\det S_{ww}]^{-1/2}`$. Here $`w`$
+denotes the dark-energy pair; taking its 2×2 block from the **full
+inverse** $`S`$ includes the marginalization over the other parameters.
+
+The noise model assigns an average diagonal Fisher contribution
+$`a_j=\langle e_j^{\mathsf T}C^{-1}e_j\rangle`$ to derivative $`j`$, where
+$`e_j`$ is the derivative error. To first order the FoM then changes by
+$`\delta\ln\mathrm{FoM}\simeq\frac12\sum_j R_j^2\,a_j\,\sigma_j^2`$,
+with $`\sigma_j^2=S_{jj}`$ the marginalized variance of parameter $`j`$ and
+$`R_j^2=S_{j,w}S_{ww}^{-1}S_{w,j}/\sigma_j^2`$ the fraction of that variance
+shared with the dark-energy pair. Noise therefore matters most in the
+derivatives with large weights $`R_j^2\sigma_j^2`$; the test refines only
+those selected derivatives at each higher setting.
+
 The estimate treats the derivative errors as centered and uncorrelated.
 
 ```math
@@ -751,8 +841,17 @@ $`a_q`$ is a fourth-difference estimate of the noise for one selected
 derivative at setting $`q`$, weighted by the inverse data covariance. The FoM
 uses the dark-energy block of $`S_q`$. Both refinements reevaluate the
 same selected derivatives. Their noise estimates use the same selection
-at the default and higher settings. Noise in the other derivatives and
-smooth shifts of any derivative remain unmeasured.
+at the default and higher settings. The reported estimate evaluates these
+small matrices directly, not the first-order formula above: the FoM ratio
+of setting $`q`$ to the default is
+$`\mathrm{FoM}[F_0+\operatorname{diag}(a_q)]/\mathrm{FoM}[F_0+\operatorname{diag}(a_0)]`$.
+
+Only the default setting needs every derivative; the higher settings
+reuse $`F_0`$ and measure the selected $`a_j`$. Both sides of the ratio
+use the same selected derivatives, so $`F_0`$ itself need not be
+noise-free. This estimates convergence under the diagonal-noise model;
+it does not establish the absolute FoM accuracy. Noise in the other
+derivatives and smooth shifts of any derivative remain unmeasured.
 
 | Setting | Default | Higher | Highest |
 | --- | ---: | ---: | ---: |
@@ -762,6 +861,10 @@ smooth shifts of any derivative remain unmeasured.
 | CAMB `AccuracyBoost` | 1 | 2 | 3 |
 | CAMB `k_per_logint` | 10 | 50 | 75 |
 
+Only these controls change between the three calculations; the per-probe
+`integration_accuracy_xy` multipliers and the non-Limber boost keep their
+example values.
+
 The entries are estimated FoM changes between successive settings.
 
 | Likelihood | Default → higher | Higher → highest |
@@ -769,8 +872,10 @@ The entries are estimated FoM changes between successive settings.
 | Cosmic shear | −0.042% | −1.9×10⁻⁴% |
 | 3×2pt | −0.14% | +2.1×10⁻³% |
 
-The default settings meet the 1% check for every likelihood shown.
-Both successive estimated changes are below 1%.
+The check requires an estimated FoM change below 1% from the higher to
+the highest setting. The first column shows the response to the first
+refinement. The default settings meet the 1% check for every likelihood
+shown, and both successive estimated changes are below 1%.
 
 **Selected columns in both higher settings**
 
@@ -831,6 +936,8 @@ project's `frozen/` holds:
 | `frozen_config_example*.py` | the complete cobaya configuration as a yaml string, plus the exact evaluation point |
 | `data/` | the tests' own copy of the data vectors, covariances, n(z), and masks of both data sets, plus the synthetic and baryonic-feedback data vectors the tests evaluate against |
 | `reference_chi2.json` | the twelve reference χ² values, one per configuration and intrinsic-alignment model |
+| `nmodels_example2.npz` | the stored points and high-accuracy vectors of the [N-random-models check](#nmodels_check), written by `--nmodels` |
+| `emulator_precision/` | broad (`prior_50.txt`) and focused (`focused_25.txt`) cosmology tables; no test reads them (the hybrid-emulator test reads its tables from `fisher_reference/`) |
 | `EXAMPLE_EVALUATE{1,2,3,4}.yaml` | snapshots kept only so a human can diff how the live examples drifted since the freeze |
 
 This project's shipped data vectors are real data (the DES-Y3 and
@@ -895,7 +1002,10 @@ the script `start_cocoa.sh`
 
 It deletes `frozen/`, rebuilds it from the current project, prints the
 twelve new reference $\chi^2$ values, and rewrites the manifest. It does
-not regenerate the baryonic-feedback vectors of the drift tests.
+not regenerate the baryonic-feedback vectors of the drift tests. It keeps the stored vectors of the
+[N-random-models check](#nmodels_check) (`frozen/nmodels_example2.npz`);
+regenerate those with `--nmodels` when that check asks for it. No step
+writes `frozen/emulator_precision/`, so `--overwrite` removes it.
 
 **Step :three:**: regenerate the baryonic-feedback vectors and re-pin
 the manifest

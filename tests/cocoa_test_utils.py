@@ -153,7 +153,12 @@ ACCURACY_KNOBS = [
     ("camb k_per_logint -> 50", {}, {"k_per_logint": 50}),
 ]
 
-# The random-model test uses this current NLA analysis and its joint prior.
+# The N-random-models check (test_accuracy.py, test_ax99_nmodels)
+# compares the default and the pushed accuracy settings at fixed points
+# drawn from the prior. NMODELS_CURRENT_PRIOR = True draws them from the
+# NLA version of the current example YAML (the "provenance" entry below)
+# and all its sampled priors, not from the frozen configuration.
+# NMODELS_EXAMPLES lists (EXAMPLES key, figure label) pairs.
 NMODELS_CURRENT_PRIOR = True
 NMODELS_EXAMPLES = (("example2", "DES Y3 - 3×2pt"),)
 
@@ -165,6 +170,10 @@ NMODELS_EXAMPLES = (("example2", "DES Y3 - 3×2pt"),)
 #   frozen_module     = the frozen configuration module in tests/frozen/
 #   provenance        = the example YAML; its current version supplies
 #                       the random-model test and frozen/ retains a snapshot
+#   nmodels_fisher    = contours.json of the matching hybrid-emulator
+#                       benchmark (tests/fisher_reference/); its saved
+#                       Omega_m-10^9 A_s Fisher contours are drawn on the
+#                       N-random-models figure
 #   likelihood        = the cobaya component name, needed to reach that
 #                       block inside the loaded info dictionary
 #   source_likelihood = for a 2x2pt reduction, the likelihood name in
