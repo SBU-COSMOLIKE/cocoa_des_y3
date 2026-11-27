@@ -181,18 +181,21 @@ each chain as burn-in, add $S_8=\sigma_8(\Omega_m/0.3)^{0.5}$, and write
 | `plot4.py` | `EXAMPLE_MCMC3` (DES-Y1 cosmic shear) and `EXAMPLE_MCMC4` (DES-Y1 3x2pt) | Cosmological |
 | `plot5.py` | `EXAMPLE_MCMC3` and `EXAMPLE_MCMC4` | Intrinsic-alignment amplitudes with $\Omega_m$, $\sigma_8$, $w$, $w_a$ |
 
-Only `EXAMPLE_MCMC1.yaml` and `EXAMPLE_MCMC2.yaml` ship with the project. The
-DES-Y1 chains come from the same two files with `data_file: des_y1_real.dataset`
-and the output renamed to `EXAMPLE_MCMC3` and `EXAMPLE_MCMC4`.
+The shipped MCMC inputs, `EXAMPLE_MCMC1.yaml` and `EXAMPLE_MCMC2.yaml`, use
+DES Y3 data and nuisance priors. Supply the DES Y1 chains separately under
+the prefixes `EXAMPLE_MCMC3` and `EXAMPLE_MCMC4`, using a complete DES Y1
+likelihood and prior configuration. The fixed evaluations illustrate DES Y1
+nuisance calibrations for [cosmic shear](EXAMPLE_EVALUATE3.yaml) and
+[3×2pt](EXAMPLE_EVALUATE4.yaml).
 
 ```mermaid
 flowchart TD
   A["EXAMPLE_MCMC1.yaml: DES-Y3 cosmic shear"] --> C["plot2.py, plot3.py: Y3 shear vs Y3 3x2pt"]
   B["EXAMPLE_MCMC2.yaml: DES-Y3 3x2pt"] --> C
   A --> D["plot1.py: Y1 shear vs Y3 shear"]
-  E["EXAMPLE_MCMC3: MCMC1 on des_y1_real.dataset"] --> D
+  E["EXAMPLE_MCMC3: supplied DES Y1 cosmic-shear chain"] --> D
   E --> F["plot4.py, plot5.py: Y1 shear vs Y1 3x2pt"]
-  G["EXAMPLE_MCMC4: MCMC2 on des_y1_real.dataset"] --> F
+  G["EXAMPLE_MCMC4: supplied DES Y1 3x2pt chain"] --> F
 ```
 
 We assume users are in the Conda cocoa environment, that the shell is bash,
@@ -210,8 +213,8 @@ that the current folder is `cocoa/Cocoa`, and that the chains exist.
 
       python plot2.py
 
-`plot_all.sh` runs `plot1.py`, `plot2.py` and `plot3.py` with their printed
-output discarded.
+With the DES Y1 shear chain in place, `plot_all.sh` runs `plot1.py`,
+`plot2.py` and `plot3.py` with their printed output discarded.
 
 # Baryonic feedback from the bfmt theory block <a name="des_y3_baryonic_feedback"></a>
 

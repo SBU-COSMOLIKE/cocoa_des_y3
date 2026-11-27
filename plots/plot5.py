@@ -1,13 +1,9 @@
 """Triangle plot 5: DES-Y1 cosmic shear vs DES-Y1 3x2pt, IA parameters.
 
-The chains, read from ../chains/ (relative to the folder the script runs
-in), are EXAMPLE_MCMC3 (labeled DES-Y1 cosmic shear) and EXAMPLE_MCMC4
-(labeled DES-Y1 3x2pt). No EXAMPLE_MCMC3.yaml ships with the project, so
-the user provides that chain, for example by running EXAMPLE_MCMC1.yaml
-with data_file: des_y1_real.dataset and its output renamed to
-EXAMPLE_MCMC3. No EXAMPLE_MCMC4.yaml ships with the project, so the user
-provides that chain, for example by running EXAMPLE_MCMC2.yaml with
-data_file: des_y1_real.dataset and its output renamed to EXAMPLE_MCMC4.
+The chains, read from ../chains/ relative to the working directory, are
+EXAMPLE_MCMC3 (DES Y1 cosmic shear) and EXAMPLE_MCMC4 (DES Y1 3x2pt).
+Supply each chain from the corresponding DES Y1 likelihood and prior
+configuration.
 
 Each chain is loaded with GetDist (the first half discarded as burn-in),
 receives two derived parameters, gamma = Omega_m h and SS8 = S_8 = sigma_8

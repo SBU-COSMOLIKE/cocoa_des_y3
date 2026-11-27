@@ -783,9 +783,10 @@ Gaussian approximation. The sampled pair $`w_0,w_0+w_a`$ has the same ellipse
 area. Gaussian prior curvature enters the Fisher matrix, and prior bounds
 limit the stencil positions.
 
-**Mechanism.** The test computes every derivative at the default
-settings. To estimate numerical noise it takes fourth differences of the
-five predictions used for each derivative. By default, the step is 2.5%
+**Mechanism.** The test disables non-Limber early exit throughout the
+baseline and both refinements. It computes the full derivative matrix at
+the default accuracy. Fourth differences of the five predictions used
+for each derivative estimate numerical noise. By default, the step is 2.5%
 of a nonzero fiducial magnitude or one tenth of the proposal width at
 zero. The 3×2pt benchmark uses an absolute step of $`10^{-4}`$ for the
 lens-bin 2 photo-z shift `DES_DZ_L2`. All steps fit inside the priors.
@@ -845,22 +846,21 @@ Only these controls change between the three calculations; the per-probe
 `integration_accuracy_xy` multipliers and the non-Limber boost keep their
 example values.
 
-The entries are estimated FoM changes between successive settings.
+The cosmic-shear check gives these estimated changes between settings.
+The `gg` and `gs` early-exit branches apply to galaxy clustering and
+galaxy–galaxy lensing, so the cosmic-shear estimates still apply.
 
 | Likelihood | Default → higher | Higher → highest |
 | --- | ---: | ---: |
 | Cosmic shear | −0.042% | −1.9×10⁻⁴% |
-| 3×2pt | −0.14% | +2.1×10⁻³% |
 
 The check requires an estimated FoM change below 1% from the higher to
-the highest setting. The first column shows the response to the first
-refinement. The default settings meet the 1% check for every likelihood
-shown, and both successive estimated changes are below 1%.
+the highest setting. The 3×2pt screen awaits recalculation with early exit
+disabled.
 
-**Selected columns in both higher settings**
+**Selected columns in the cosmic-shear check**
 
 - Cosmic shear — `w0pwa`, `H0`, `w`, `DES_DZ_S1`, `omegam`.
-- 3×2pt — `DES_DZ_S1`, `omegam`, `DES_DZ_S4`, `w`, `w0pwa`.
 
 The default is cosmic shear. Use `--probe 3x2pt` for the full selection.
 
