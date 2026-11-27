@@ -805,10 +805,10 @@ limit the stencil positions.
 
 **Mechanism.** The test computes every derivative at the default
 settings. To estimate numerical noise it takes fourth differences of the
-five predictions used for each derivative. The step is 2.5% for nonzero
-parameter values, shortened at prior boundaries. For a zero-centered
-parameter it uses the specified absolute step or one tenth of its
-proposal width.
+five predictions used for each derivative. By default, the step is 2.5%
+of a nonzero fiducial magnitude or one tenth of the proposal width at
+zero. The 3×2pt benchmark uses an absolute step of $`10^{-4}`$ for the
+lens-bin 2 photo-z shift `DES_DZ_L2`. All steps fit inside the priors.
 
 **Why one full Fisher calculation is enough for this estimate.** Numerical
 noise in a data-vector derivative can look like extra information and

@@ -202,6 +202,10 @@ def main(*, fisher=False):
         seed=args.seed,
         limit=args.limit,
         fisher=fisher,
+        # The saved lens-bin 2 shift is close to zero. Use an absolute step
+        # equal to 10% of its benchmark proposal width (0.001 in redshift).
+        fisher_steps={"DES_DZ_L2": 0.0001}
+        if fisher and standard_configuration and args.probe == "3x2pt" else None,
         validate_fisher_steps=args.validate_fisher_steps,
         save_fisher_contours=args.save_fisher_contours,
         fisher_reference=None if args.no_fisher else fisher_reference,
