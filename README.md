@@ -467,7 +467,7 @@ python ./projects/des_y3/EXAMPLE_EMUL2_MINIMIZE1.py --check
         python ./projects/des_y3/EXAMPLE_EMUL2_MINIMIZE1.py --nstw 200 --outroot hybrid_min1
 
 
-**Step :five:**: profile the first sampled parameter using that saved minimum.
+**Step :five:**: profile `ns` using that saved minimum.
 
 - Linux
 
@@ -480,12 +480,12 @@ python ./projects/des_y3/EXAMPLE_EMUL2_MINIMIZE1.py --check
         --mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0 \
         --bind-to core:overload-allowed --report-bindings \
         --rank-by slot --map-by numa:pe=${OMP_NUM_THREADS} \
-        python ./projects/des_y3/EXAMPLE_EMUL2_PROFILE1.py --profile 0 --nstw 200 --numpts 11 --factor 1 --minfile ./projects/des_y3/chains/hybrid_min1.json --outroot hybrid_profile1
+        python ./projects/des_y3/EXAMPLE_EMUL2_PROFILE1.py --profile ns --nstw 200 --numpts 11 --factor 1 --minfile ./projects/des_y3/chains/hybrid_min1.json --outroot hybrid_profile1
 
 - macOS (arm)
 
       mpirun -n 12 --oversubscribe \
-        python ./projects/des_y3/EXAMPLE_EMUL2_PROFILE1.py --profile 0 --nstw 200 --numpts 11 --factor 1 --minfile ./projects/des_y3/chains/hybrid_min1.json --outroot hybrid_profile1
+        python ./projects/des_y3/EXAMPLE_EMUL2_PROFILE1.py --profile ns --nstw 200 --numpts 11 --factor 1 --minfile ./projects/des_y3/chains/hybrid_min1.json --outroot hybrid_profile1
 
 
 **Step :six:**: run Nautilus as an independent sampling example.
@@ -537,7 +537,7 @@ profile is therefore a penalized profile, not a pure likelihood profile.
 `--nstw` sets steps per walker per temperature. More steps and independent
 starts are needed to assess whether a minimum is reliable.
 
-`--profile` accepts a sampled-parameter name or its printed zero-based index.
+Pass a sampled parameter name with `--profile`, such as `--profile ns`.
 `--factor` gives the half-width in proposal standard deviations, clipped to
 the prior bounds. `--cov` accepts a covariance whose header lists the sampled
 parameters in order; without it, the prior covariance sets the proposal.

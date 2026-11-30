@@ -7,8 +7,8 @@ projections, galaxy bias and intrinsic alignments. Example 1 reads
 EXAMPLE_EMUL2_EVALUATE1.yaml: the des_y3.cosmic_shear likelihood with the
 TATT intrinsic-alignment model on des_y3_real.dataset.
 
-The profile mode fixes one sampled parameter (--profile, a name or a
-zero-based index) at each value of a grid and repeats the annealed
+The profile mode fixes one sampled parameter (by name, e.g. --profile ns) at each
+value of a grid and repeats the annealed
 minimization over the other parameters; the minimized score as a function
 of the fixed value is the profile. The grid is centered on a saved
 minimization, so outside --check the run needs --minfile, the .json record
