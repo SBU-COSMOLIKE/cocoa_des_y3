@@ -38,6 +38,14 @@ The default computes the native measurement at boost 1. Users can request a
 second boost for numerical comparisons and a companion measurement space.
 The supplied matrix is read only for comparison; no likelihood files are changed.
 
+The supplied matrix (`data/des_y3_cov_unblinded_final.txt`) is the
+covariance released with the DES Y3 unblinded data vector; it is not a
+product of this folder's calculation. The project's theory, in its
+data vectors and examples, uses CAMB's `halofit_version: mead2020`,
+and the [evaluate YAML](../EXAMPLE_EVALUATE_COVARIANCE.yaml) sets the
+same, so a covariance computed with the documented command uses that
+model.
+
 > [!NOTE]
 > The galaxy/shear Gaussian calculation supports non-Limber clustering
 > and galaxy–shear spectra, plus NLA or TATT intrinsic alignment.

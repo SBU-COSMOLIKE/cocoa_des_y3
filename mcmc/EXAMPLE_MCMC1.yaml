@@ -314,7 +314,7 @@ sampler:
     # File (w/ path) or matrix defining a covariance matrix for the proposal:
     # - null (default): will be generated from params info (prior and proposal)
     # - matrix: remember to set `covmat_params` to the parameters in the matrix
-    covmat: './projects/des_y3/EXAMPLE_MCMC1.covmat'
+    covmat: './projects/des_y3/mcmc/EXAMPLE_MCMC1.covmat'
     covmat_params:
     # ---------------------------------------------------------------------
     # ---------------------------------------------------------------------
