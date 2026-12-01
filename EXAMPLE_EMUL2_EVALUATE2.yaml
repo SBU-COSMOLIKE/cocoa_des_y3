@@ -17,7 +17,7 @@ likelihood:
     # 1 EE2, 2 Halofit
     non_linear_emul: 2
     # IA_MODEL: 0 = NLA, 1 = TATT
-    IA_model: 0
+    IA_model: 1
     # IA_code: 0 = C FASTPT, 1 = Python PAST-PT
     IA_code: 0
     IA_redshift_evolution: 3
@@ -35,6 +35,8 @@ likelihood:
 # the cut has prior -inf, so cobaya never evaluates its likelihood.
 prior:
   emulator_omegabh2_cap: "lambda omegab, H0: 0.0 if omegab*(H0/100)**2 < 0.035 else -np.inf"
+  # ns inside the training box of emulmps/npce_emul and w0wa_mead2020 (metadata.joblib)
+  emulator_ns_cap: "lambda ns: 0.0 if ns <= 1.0625 else -np.inf"
   amplitude_cut: "lambda As_1e9, DES_B1_1, DES_B1_2, DES_B1_3, DES_B1_4, DES_B1_5: 0.0 if (As_1e9/2.1)*max((DES_B1_1/1.72716)**2, (DES_B1_2/1.65168)**2, (DES_B1_3/1.61423)**2, (DES_B1_4/1.92886)**2, (DES_B1_5/2.11633)**2) <= 8 else -np.inf"
 
 params:
@@ -394,8 +396,11 @@ theory:
     extra_args:
       model_file:    "external_modules/data/emultrf/emulmps/npce_emul/emulator_npce.keras"
       metadata_file: "external_modules/data/emultrf/emulmps/npce_emul/metadata.joblib"
-      nl_model_file:    "external_modules/data/emultrf/emulmps/w0wa_halofit/emulator_halofit.keras"
-      nl_metadata_file: "external_modules/data/emultrf/emulmps/w0wa_halofit/metadata.joblib"
+      nl_model_file:    "external_modules/data/emultrf/emulmps/w0wa_mead2020/emulator_mead2020.keras"
+      nl_metadata_file: "external_modules/data/emultrf/emulmps/w0wa_mead2020/metadata.joblib"
+      # Linear cold matter from the same massive-neutrino cosmology.
+      cold_power: eisenstein_hu
+      cold_neutrino_species: 1
       use_syren: False
       param_order: ["As_1e9", "ns", "H0", "omegab", "omegam", 'w', 'wa']
 #  NOTE: under TATT with IA_code: 1 the fastpt defaults are the

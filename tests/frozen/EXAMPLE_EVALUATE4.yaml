@@ -24,11 +24,22 @@ likelihood:
     create_baryon_pca: false
     baryon_pca_select_sims: "antilles-2-99/antilles-101-378/antilles-380-400"
     filename_baryon_pca: "./projects/lsst_y1/chains/pca.txt"
+# The amplitude cut: every lens bin i keeps (A_s/A_s,fid)(b_i/b_i,fid)^2 <= 8,
+# with A_s the primordial amplitude (sampled as As_1e9 = 10^9 A_s) and b_i the
+# bin's linear galaxy bias (DES_B1_i). The galaxy power of a bin scales as
+# A_s b_i^2, and a fixed relative numerical error of the data vector grows
+# with it against the fiducial covariance (the N-random-models check of
+# lsst_y1, projects/lsst_y1/tests/data_vector/README.md). A point outside
+# the cut has prior -inf, so cobaya never evaluates its likelihood.
+prior:
+  emulator_omegabh2_cap: "lambda omegab, H0: 0.0 if omegab*(H0/100)**2 < 0.035 else -np.inf"
+  amplitude_cut: "lambda As_1e9, DES_B1_1, DES_B1_2, DES_B1_3, DES_B1_4, DES_B1_5: 0.0 if (As_1e9/2.1)*max((DES_B1_1/1.72716)**2, (DES_B1_2/1.65168)**2, (DES_B1_3/1.61423)**2, (DES_B1_4/1.92886)**2, (DES_B1_5/2.11633)**2) <= 8 else -np.inf"
+
 params:
   As_1e9:
     prior:
-      min: 0.5
-      max: 5
+      min: 1.0000000000000002
+      max: 3.5
     ref:
       dist: norm
       loc: 2.1
@@ -50,7 +61,7 @@ params:
   H0:
     prior:
       min: 55
-      max: 91
+      max: 84.99999999999999
     ref:
       dist: norm
       loc: 67.32
@@ -70,8 +81,8 @@ params:
     drop: true
   omegam:
     prior:
-      min: 0.1
-      max: 0.9
+      min: 0.20000000000000004
+      max: 0.4999999999999999
     ref:
       dist: norm
       loc: 0.316
@@ -80,18 +91,12 @@ params:
     latex: \Omega_\mathrm{m}
     drop: true
   mnu:
-    prior:
-      min: 0.06
-      max: 0.6
-    ref:
-      dist: norm
-      loc: 0.25
-      scale: 0.1
-    proposal: 0.05
+    value: 0.06
   w0pwa:
     prior:
-      min: -5 
-      max: -0.01
+      min: -3 # w0 + wa > -3: below it the early phantom regime needs a costlier CAMB
+      # Exclusive w0 + wa < -0.4 in Cobaya's float64 prior.
+      max: -0.40000000000000013
     ref:
       dist: norm
       loc: -0.99
@@ -101,7 +106,7 @@ params:
     drop: true
   w:
     prior:
-      min: -3
+      min: -1.9999999999999998
       max: -0.01
     ref:
       dist: norm
@@ -378,10 +383,12 @@ theory:
     path: ./external_modules/code/CAMB
     use_renames: True
     extra_args:
-      halofit_version: takahashi
+      halofit_version: mead2020
       AccuracyBoost: 1.0
+      lens_potential_accuracy: 1.0
       num_massive_neutrinos: 1
       nnu: 3.046
+      standard_neutrino_neff: 3.046
       dark_energy_model: ppf
       accurate_massive_neutrino_transfers: false
       k_per_logint: 10
@@ -407,7 +414,6 @@ sampler:
       H0: 67.32
       omegab: 0.04
       omegam: 0.3
-      mnu: 0.06
       DES_DZ_S1: 0.0414632
       DES_DZ_S2: 0.00147332
       DES_DZ_S3: 0.0237035

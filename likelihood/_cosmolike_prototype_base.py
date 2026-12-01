@@ -418,13 +418,6 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         flag=int(getattr(self, "nonlimber_lowrank_gg", 0)),
         nrank=int(getattr(self, "nonlimber_lowrank_rank", 5)),
         lmax=int(getattr(self, "nonlimber_lowrank_lmax", 150)))
-    # Halo statistics use the cold dark matter + baryon spectrum P_cb. The
-    # hybrid emulators (use_emulator = 2) have no separate cb spectrum, so
-    # P_cb comes from the small-scale ratio of get_neutrino_inputs.
-    if self.use_emulator == 2:
-      self.log.info("Halo P_cb uses P_lin/(1 - f_nu)^2 because the "
-                    "emulators have no cb spectrum (an approximation; "
-                    "see get_neutrino_inputs)")
 
     # use_emulator = 1: emulator theories supply xi, gamma_t and w(theta),
     # so CosmoLike needs only the n(z) and the data set (data vector,
@@ -579,7 +572,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       use_emulator = 1: the emulated blocks of the probe, plus H0 and the
         distances for the probes with gamma_t (the point-mass term).
       use_emulator = 2: the cosmology the hybrid emulators take, the linear
-        and nonlinear P(k, z) of total matter ("delta_tot") and the
+        and nonlinear P(k, z) of total matter ("delta_tot"), the linear
+        P(k, z) of cold dark matter + baryons ("delta_nonu") and the
         distances.
       otherwise (CAMB): As, H0, omegam and omegab, the same P(k, z) and
         distances, a CMB TT spectrum (a CAMB workaround, see the inline
@@ -642,12 +636,19 @@ class _cosmolike_prototype_base(DataSetLikelihood):
           "z": self.z_interp_2D_camb,
           "k_max": self.kmax_boltzmann * self.accuracyboost,
           "nonlinear": (True,False),
-          "vars_pairs": ([("delta_tot", "delta_tot")])
+          # linear P_cb from emulmps (yaml: cold_power: eisenstein_hu)
+          "vars_pairs": [("delta_tot", "delta_tot"),
+                         ("delta_nonu", "delta_nonu")]
         },
         "comoving_radial_distance": {
           "z": self.z_interp_1D 
         }, # in Mpc
       }
+      # IA_code = 1: the Python FAST-PT theory block supplies the one-loop
+      # IA and galaxy-bias tables
+      if (self.IA_code == 1):
+        _requirements_["IA_PS"] = None
+        _requirements_["bias_PS"] = None
       if self.external_baryon_suppression:
         _requirements_["baryon_suppression"] = {
             "z": self.z_interp_2D,
@@ -917,22 +918,20 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     for lensing and for the separate total-matter variance.
 
     lnPL_cb is ln P_cb on the same (k,z) grid and in the same units as
-    lnPL. Both spectra are provided so direct halo readers can be used
-    even after a likelihood evaluation that did not count halos.
+    lnPL. Both spectra are provided so that code calling cosmolike's halo
+    functions directly (notebook wrappers, tests) finds P_cb even after a
+    likelihood evaluation that computed no halo terms.
 
-    The two theory paths:
-      CAMB (use_emulator = 0): omegan2 is CAMB's omnuh2 and P_cb its
-        ("delta_nonu", "delta_nonu") linear spectrum, read like P_lin
-        (get_requirements asks for both).
-      emulators (use_emulator = 2): the emulators take no neutrino
-        parameter (they were trained at mnu = 0.06 eV) and have no cb
-        spectrum. omegan2 = mnu (3.046/3)^0.75/94.0708, the neutrino
-        density the yaml's omegach2 subtracts, and
-        P_cb = P_lin/(1 - f_nu)^2 with f_nu = omegan2/(omegam h^2): the
-        ratio of the two spectra at wavenumbers far above the neutrino
-        free-streaming wavenumber, where the neutrinos do not cluster; an
-        approximation on cluster scales whose error on cluster counts has
-        not been measured (projects/des_cluster/README.md).
+    The two theory paths read P_cb as the provider's
+    ("delta_nonu", "delta_nonu") linear spectrum, like P_lin
+    (get_requirements asks for both):
+      CAMB (use_emulator = 0): omegan2 is CAMB's omnuh2 and P_cb CAMB's
+        own cold spectrum.
+      emulators (use_emulator = 2): omegan2 = mnu (3.046/3)^0.75/94.0708
+        [mnu in eV], the neutrino density the EXAMPLE_EMUL2 yaml files
+        subtract from omegam h^2 when they derive omegach2. emulmps
+        supplies P_cb as P_lin times the Eisenstein-Hu cold/total ratio
+        (yaml option cold_power: eisenstein_hu).
 
     Arguments:
       lnPL = ln P_lin [(Mpc/h)^3], flattened as set_cosmology's
@@ -948,21 +947,15 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     else:
       omegan2 = self.provider.get_param("omnuh2")
 
-    if self.use_emulator == 2:
-      # P_cb/P_lin = 1/(1 - f_nu)^2 where the neutrinos no longer
-      # cluster (delta_m = (1 - f_nu) delta_cb)
-      f_nu = omegan2/(self.provider.get_param("omegam")*h*h)
-      lnPL_cb = lnPL - 2.0*np.log(1.0 - f_nu)
-    else:
-      # the same k extrapolation, (z, k) grid, flattening and units as
-      # lnPL in set_cosmo_related
-      PKL_cb = self.provider.get_Pk_interpolator(("delta_nonu", "delta_nonu"),
-                                                 nonlinear=False,
-                                                 extrap_kmin=1e-6,
-                                                 extrap_kmax=2.5e2*self.accuracyboost)
-      k_grid = np.power(10.0, self.log10k_interp_2D)
-      lnPL_cb = PKL_cb.logP(self.z_interp_2D, k_grid).flatten(order='F')
-      lnPL_cb = lnPL_cb + np.log(h**3)
+    # the same k extrapolation, (z, k) grid, flattening and units as
+    # lnPL in set_cosmo_related
+    PKL_cb = self.provider.get_Pk_interpolator(("delta_nonu", "delta_nonu"),
+                                               nonlinear=False,
+                                               extrap_kmin=1e-6,
+                                               extrap_kmax=2.5e2*self.accuracyboost)
+    k_grid = np.power(10.0, self.log10k_interp_2D)
+    lnPL_cb = PKL_cb.logP(self.z_interp_2D, k_grid).flatten(order='F')
+    lnPL_cb = lnPL_cb + np.log(h**3)
     return (omegan2, lnPL_cb)
 
   # ------------------------------------------------------------------------
