@@ -1,8 +1,9 @@
 """Advisory checks NL1-NL2: Halofit vs EuclidEmulator2.
 
 The likelihoods can source the nonlinear matter power from CAMB's
-Takahashi halofit (non_linear_emul: 2, the setting of the frozen
-configurations) or from EuclidEmulator2 (EE2, non_linear_emul: 1),
+nonlinear model, HMCode2020 (halofit_version mead2020;
+non_linear_emul: 2, the setting of the frozen configurations), or
+from EuclidEmulator2 (EE2, non_linear_emul: 1),
 which emulates the ratio of nonlinear to linear power and is applied
 to CAMB's linear spectrum below z = 10. NL1 evaluates
 the DES-Y3 cosmic-shear data vector (example1) and NL2 the DES-Y3

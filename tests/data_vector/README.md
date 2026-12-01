@@ -273,14 +273,13 @@ settings (the full comparison is both invocations):
 [Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_halofit_ee2):
 NL1 evaluates the DES-Y3 cosmic-shear data vector and NL2 the DES-Y3
 3x2pt one, in the NLA configuration, with both nonlinear-power
-sources at the ten shared cosmologies (halofit, `non_linear_emul: 2`,
-is the frozen contract's setting). Measured (the figure below, frozen
-mask):
-
-- NL1 (cosmic shear): max $\Delta\chi^2 = 11.5$, median $1.4$;
-  max $21.5$, median $2.4$ under `--mask=ones`.
-- NL2 (3x2pt): max $53.0$, median $6.0$; max $243.0$, median
-  $42.6$ under `--mask=ones`.
+sources at the ten shared cosmologies. `non_linear_emul: 2` selects
+CAMB's nonlinear model, HMCode2020 (`halofit_version: mead2020`), the
+frozen contract's setting; `non_linear_emul: 1` selects
+EuclidEmulator2. At each cosmology the run prints
+$\Delta\chi^2 = \delta^{\rm T} C^{-1} \delta$, where $\delta$ is the
+difference between the two data vectors after the mask and $C$ the
+covariance.
 
 ![The ten cosmologies, colored by the Halofit-vs-EE2 difference](halofit_vs_ee2_points.png)
 

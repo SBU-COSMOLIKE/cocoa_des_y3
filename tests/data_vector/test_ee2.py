@@ -8,8 +8,9 @@ repository's README, external_modules/code/euclidemu2/README.md,
 documents them).
 
 The standard race checks (the test_example*.py files) run with the
-nonlinear P(k) from CAMB's Takahashi halofit (non_linear_emul: 2, the
-setting of the frozen configurations), so EE2's compute never executes
+nonlinear P(k) from CAMB's HMCode2020 (halofit_version mead2020;
+non_linear_emul: 2, the setting of the frozen configurations), so
+EE2's compute never executes
 inside them, and a race in it would go unseen. A race is a bug where
 OpenMP threads write shared memory in an order that changes from run to
 run. This test repeats

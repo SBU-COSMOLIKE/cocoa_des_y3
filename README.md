@@ -181,8 +181,8 @@ each chain as burn-in, add $S_8=\sigma_8(\Omega_m/0.3)^{0.5}$, and write
 | `plot4.py` | `EXAMPLE_MCMC3` (DES-Y1 cosmic shear) and `EXAMPLE_MCMC4` (DES-Y1 3x2pt) | Cosmological |
 | `plot5.py` | `EXAMPLE_MCMC3` and `EXAMPLE_MCMC4` | Intrinsic-alignment amplitudes with $\Omega_m$, $\sigma_8$, $w$, $w_a$ |
 
-The shipped MCMC inputs, `EXAMPLE_MCMC1.yaml` and `EXAMPLE_MCMC2.yaml`, use
-DES Y3 data and nuisance priors. Supply the DES Y1 chains separately under
+The shipped MCMC inputs, `mcmc/EXAMPLE_MCMC1.yaml` and `mcmc/EXAMPLE_MCMC2.yaml`,
+use DES Y3 data and nuisance priors. Supply the DES Y1 chains separately under
 the prefixes `EXAMPLE_MCMC3` and `EXAMPLE_MCMC4`, using a complete DES Y1
 likelihood and prior configuration. The fixed evaluations illustrate DES Y1
 nuisance calibrations for [cosmic shear](EXAMPLE_EVALUATE3.yaml) and
@@ -190,8 +190,8 @@ nuisance calibrations for [cosmic shear](EXAMPLE_EVALUATE3.yaml) and
 
 ```mermaid
 flowchart TD
-  A["EXAMPLE_MCMC1.yaml: DES-Y3 cosmic shear"] --> C["plot2.py, plot3.py: Y3 shear vs Y3 3x2pt"]
-  B["EXAMPLE_MCMC2.yaml: DES-Y3 3x2pt"] --> C
+  A["mcmc/EXAMPLE_MCMC1.yaml: DES-Y3 cosmic shear"] --> C["plot2.py, plot3.py: Y3 shear vs Y3 3x2pt"]
+  B["mcmc/EXAMPLE_MCMC2.yaml: DES-Y3 3x2pt"] --> C
   A --> D["plot1.py: Y1 shear vs Y3 shear"]
   E["EXAMPLE_MCMC3: supplied DES Y1 cosmic-shear chain"] --> D
   E --> F["plot4.py, plot5.py: Y1 shear vs Y1 3x2pt"]
@@ -360,14 +360,12 @@ BLAS limits before importing numerical libraries.
 | Nautilus sampling | [EXAMPLE_EMUL2_NAUTILUS1.py](mcmc/EXAMPLE_EMUL2_NAUTILUS1.py) | [EXAMPLE_EMUL2_NAUTILUS2.py](mcmc/EXAMPLE_EMUL2_NAUTILUS2.py) |
 
 Configuration **1** uses `des_y3.cosmic_shear`, TATT, and `des_y3_real.dataset`.
-Configuration **2** uses `des_y3.combo_3x2pt` and `des_y3_real.dataset`, with NLA
-in `EXAMPLE_EMUL2_EVALUATE2.yaml` (and the scripts that read it) but TATT in
-`EXAMPLE_EMUL2_MCMC2.yaml`.
+Configuration **2** uses `des_y3.combo_3x2pt`, TATT, and `des_y3_real.dataset`.
 
-The minimization, profile and Nautilus scripts read the corresponding
-`EXAMPLE_EMUL2_EVALUATE1.yaml` or `2.yaml`; `--input` selects another evaluate
-YAML. They require `cocoa_hybrid_sampling.py` from the matching shared core
-revision. They do not maintain separate embedded cosmologies. `--check` evaluates
+The minimization (`min/`), profile (`prof/`) and Nautilus (`mcmc/`) scripts read
+the corresponding root-level `EXAMPLE_EMUL2_EVALUATE1.yaml` or `2.yaml`;
+`--input` selects another evaluate YAML. They require
+`cocoa_hybrid_sampling.py` from the matching shared core revision. They do not maintain separate embedded cosmologies. `--check` evaluates
 the specified fiducial and prints the sampled parameter order without sampling.
 Use an unused `--outroot` for a new run. Nautilus can continue a matching
 unfinished checkpoint at the same prefix with `--resume`.
