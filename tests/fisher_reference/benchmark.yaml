@@ -4,6 +4,7 @@ stop_at_error: true
 likelihood:
   des_y3.cosmic_shear:
     path: ./external_modules/data/des_y3
+    growth_k: 0.05
     data_file: des_y3_real.dataset
     accuracyboost: 1.0
     internal_accuracyboost: 1.0
@@ -212,10 +213,12 @@ likelihood:
     type: []
     stop_at_error: false
     version: null
+prior:
+  emulator_omegabh2_cap: "lambda omegab, H0: 0.0 if omegab*(H0/100)**2 < 0.035 else -np.inf"
 params:
   As_1e9:
     prior:
-      min: 0.5
+      min: 1.0000000000000002
       max: 3.5
     ref:
       dist: norm
@@ -238,7 +241,7 @@ params:
   H0:
     prior:
       min: 55
-      max: 91
+      max: 84.99999999999999
     ref:
       dist: norm
       loc: 67.32
@@ -258,8 +261,8 @@ params:
     drop: true
   omegam:
     prior:
-      min: 0.2
-      max: 0.5
+      min: 0.20000000000000004
+      max: 0.4999999999999999
     ref:
       dist: norm
       loc: 0.316
@@ -268,14 +271,7 @@ params:
     latex: \Omega_\mathrm{m}
     drop: true
   mnu:
-    prior:
-      min: 0.06
-      max: 0.6
-    ref:
-      dist: norm
-      loc: 0.25
-      scale: 0.1
-    proposal: 0.05
+    value: 0.06
   w0pwa:
     prior:
       min: -3
@@ -289,7 +285,7 @@ params:
     drop: true
   w:
     prior:
-      min: -3
+      min: -1.9999999999999998
       max: -0.01
     ref:
       dist: norm
@@ -537,7 +533,7 @@ theory:
     speed: 0.3
     stop_at_error: false
     extra_args:
-      halofit_version: takahashi
+      halofit_version: mead2020
       AccuracyBoost: 1.0
       num_massive_neutrinos: 1
       nnu: 3.046
@@ -545,6 +541,25 @@ theory:
       accurate_massive_neutrino_transfers: false
       k_per_logint: 10
       kmax: 5
+      lens_potential_accuracy: 1.0
+      standard_neutrino_neff: 3.046
+      neutrino_hierarchy: degenerate
+      MassiveNuMethod: Nu_best
+      meffsterile: 0.0
+      TCMB: 2.7255
+      bbn_predictor: PRIMAT_Yp_DH_ErrorMC_2021.dat
+      Alens: 1.0
+      omk: 0.0
+      recombination_model: Recfast
+      reionization_model: TanhReionization
+      non_linear_model: Halofit
+      initial_power_model: InitialPowerLaw
+      lSampleBoost: 1.0
+      lAccuracyBoost: 1.0
+      DoLateRadTruncation: true
+      lens_margin: 150
+      k_eta_fac: 2.5
+      lens_k_eta_reference: 18000.0
     ignore_obsolete: false
     use_renames: true
     external_primordial_pk: false
@@ -567,7 +582,6 @@ sampler:
       H0: 67.32
       omegab: 0.04
       omegam: 0.3
-      mnu: 0.06
       w0pwa: -0.9
       w: -0.9
       DES_DZ_S1: 0.0414632
