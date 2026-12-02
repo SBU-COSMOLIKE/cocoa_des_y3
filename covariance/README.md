@@ -4,6 +4,7 @@
 2. [Running from the command line](#command_line)
    - [Running the covariance notebook](#running)
 3. [Changing the covariance accuracy](#accuracy)
+   1. [The three accuracy controls](#accuracy_controls)
 4. [Reading the figures](#figures)
 5. [Running the tests](#tests)
 6. [Files](#files)
@@ -232,7 +233,35 @@ settings = survey.configuration(accuracy_boost=boosts[0])
 ```
 
 The notebook loads the numerical baseline from [`default.yaml`](default.yaml).
-The three controls below refine different parts of the calculation.
+The three controls described [below](#accuracy_controls) refine
+different parts of the calculation.
+
+**Step :four:**: choose which values to compare in the refinement cell.
+
+```python
+boosts = [1, 2, 4]
+```
+
+For the more expensive comparison, include boost 8:
+
+```python
+boosts = [1, 2, 4, 8]
+```
+
+**Step :five:**: restart the kernel and run all cells.
+
+The calculation keeps the cosmology, galaxy distributions, noise, angular
+bins and Fourier-band endpoints fixed. Only the covariance accuracy changes. The highest
+boost in the comparison supplies the reference matrix for the difference
+plots and variance-ratio table.
+
+> [!NOTE]
+> A larger boost is a numerical resolution, not a guaranteed survey
+> accuracy. Boost 1 uses the project baseline. Boost 8 uses more modes and
+> table samples and can require substantially more memory and time.
+> See [how to check convergence](#convergence).
+
+## The three accuracy controls <a name="accuracy_controls"></a>
 
 **Interpolation and cutoffs: `accuracy_boost`**
 
@@ -287,31 +316,6 @@ trispectrum.
 > [!NOTE]
 > The notebook reinitializes inputs for each boost. Custom scripts must
 > also reinitialize after changing the settings.
-
-**Step :four:**: choose which values to compare in the refinement cell.
-
-```python
-boosts = [1, 2, 4]
-```
-
-For the more expensive comparison, include boost 8:
-
-```python
-boosts = [1, 2, 4, 8]
-```
-
-**Step :five:**: restart the kernel and run all cells.
-
-The calculation keeps the cosmology, galaxy distributions, noise, angular
-bins and Fourier-band endpoints fixed. Only the covariance accuracy changes. The highest
-boost in the comparison supplies the reference matrix for the difference
-plots and variance-ratio table.
-
-> [!NOTE]
-> A larger boost is a numerical resolution, not a guaranteed survey
-> accuracy. Boost 1 uses the project baseline. Boost 8 uses more modes and
-> table samples and can require substantially more memory and time.
-> See [how to check convergence](#convergence).
 
 # Reading the figures <a name="figures"></a>
 

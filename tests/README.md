@@ -26,6 +26,8 @@ the final settings. A change the loaded data layout cannot follow must
 stop with a clear message instead of returning numbers computed from
 the earlier settings.
 
+## Running the tests <a name="running_tests"></a>
+
 We assume Cocoa and this project are installed, the Cocoa Conda environment
 is active, the shell is Bash, and the current folder is `cocoa/Cocoa/`.
 
@@ -73,6 +75,10 @@ Do not regenerate references to silence an unexplained failure. The
 [data-vector guide](data_vector/README.md#refreeze) documents the deliberate
 reference-update procedure and its limits.
 
+## Checking the hybrid examples <a name="hybrid_example_checks"></a>
+
+Use the activated `Cocoa/` directory, as in [Running the tests](#running_tests).
+
 Hybrid examples can be checked without sampling:
 
 **Step :one:**: check configuration 1.
@@ -89,6 +95,8 @@ python ./projects/des_y3/min/EXAMPLE_EMUL2_MINIMIZE2.py --check
 
 The NLA twins, configurations 5 and 6, check the same way with
 `EXAMPLE_EMUL2_MINIMIZE5.py` and `EXAMPLE_EMUL2_MINIMIZE6.py`.
+
+## Slower numerical checks <a name="slower_checks"></a>
 
 Two slower numerical checks have their own sections in the data-vector guide:
 
