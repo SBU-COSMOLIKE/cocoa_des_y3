@@ -651,9 +651,10 @@ sampler:
       DES_M4: -0.0158096
       DES_A1_1: 0.606102
       DES_A1_2: -1.51541
-      DES_A2_1: 0.01
-      DES_A2_2: -1.5448080290038528
-      DES_BTA_1: 0.8154011496506723
+      # A_2 (DES_A2_1), eta_2 (DES_A2_2) and b_TA (DES_BTA_1) at 0: TATT reduces to NLA here
+      DES_A2_1: 0.0
+      DES_A2_2: 0.0
+      DES_BTA_1: 0.0
       DES_DZ_L1: 0.00457604
       DES_DZ_L2: 0.000309875
       DES_DZ_L3: 0.00855907

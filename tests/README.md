@@ -87,6 +87,9 @@ python ./projects/des_y3/min/EXAMPLE_EMUL2_MINIMIZE1.py --check
 python ./projects/des_y3/min/EXAMPLE_EMUL2_MINIMIZE2.py --check
 ```
 
+The NLA twins, configurations 5 and 6, check the same way with
+`EXAMPLE_EMUL2_MINIMIZE5.py` and `EXAMPLE_EMUL2_MINIMIZE6.py`.
+
 Two slower numerical checks have their own sections in the data-vector guide:
 
 - [Hybrid-emulator accuracy test](data_vector/README.md#hybrid-emulator-accuracy-test)

@@ -1,11 +1,11 @@
-"""Annealed minimization of the des_y3 hybrid example 2 (3x2pt, NLA).
+"""Annealed minimization of the des_y3 hybrid example 2 (3x2pt, TATT).
 
 In a hybrid example (use_emulator: 2 in the likelihood block), trained
 emulators replace the Boltzmann code for the background expansion and the
 matter power spectra, while CosmoLike still computes the survey
 projections, galaxy bias and intrinsic alignments. Example 2 reads
 EXAMPLE_EMUL2_EVALUATE2.yaml: the des_y3.combo_3x2pt likelihood (cosmic
-shear, galaxy-galaxy lensing and galaxy clustering) with the NLA
+shear, galaxy-galaxy lensing and galaxy clustering) with the TATT
 intrinsic-alignment model on des_y3_real.dataset.
 
 The minimize mode searches for the smallest -2 log posterior, the

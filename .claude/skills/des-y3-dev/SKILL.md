@@ -22,11 +22,13 @@ emulators, tests, notebooks and covariances.
   (`params_source.yaml`, `params_lens.yaml`, `DES_` prefixes), the masks, and
   the `fixed_params` blocks through which a combination fixes parameters that
   the `!defaults` tag would otherwise force it to sample.
-- EXAMPLE families: at the project root, `EXAMPLE_EVALUATE1-4` (1-2 with
+- EXAMPLE families: at the project root, `EXAMPLE_EVALUATE1-6` (1-2 with
   notebooks), `EXAMPLE_EVALUATE_COVARIANCE.*` and the hybrid
-  `EXAMPLE_EMUL2_EVALUATE1-2`; in mcmc/, `EXAMPLE_MCMC1-2` (with covmats),
-  `EXAMPLE_EMUL2_MCMC1-2` and the `EXAMPLE_EMUL2_NAUTILUS1-2` drivers; in
-  min/, `EXAMPLE_EMUL2_MINIMIZE1-2`; in prof/, `EXAMPLE_EMUL2_PROFILE1-2`.
+  `EXAMPLE_EMUL2_EVALUATE1,2,5,6`; in mcmc/, `EXAMPLE_MCMC1,2,5,6` (with
+  covmats), `EXAMPLE_EMUL2_MCMC1,2,5,6` and the `EXAMPLE_EMUL2_NAUTILUS1,2,5,6`
+  drivers; in min/, `EXAMPLE_EMUL2_MINIMIZE1,2,5,6`; in prof/,
+  `EXAMPLE_EMUL2_PROFILE1,2,5,6`. Cases 1-2 are DES Y3 TATT, 5-6 their NLA
+  twins, 3-4 DES Y1 with NLA (README, Numbered examples).
   There is no `EXAMPLE_EMUL_*` data-vector-emulator family here.
 - interface/: `interface.cpp`, the compiled stub
   `cosmolike_des_y3_interface.py` and one wrappers module

@@ -1,13 +1,14 @@
 # Table of contents <a name="table_of_contents"></a>
 
 1. [Running Cosmolike projects (Basic instructions)](#des_y3_running_cosmolike_projects)
-2. [Plotting the example chains](#des_y3_plotting_chains)
-3. [Baryonic feedback from the bfmt theory block](#des_y3_baryonic_feedback)
-4. [Running Hybrid Cosmolike-ML emulators](#cobaya_base_code_examples_emul2)
-5. [Unit tests](#des_y3_unit_tests)
-6. [Exploring notebooks](#notebooks)
-7. [Computing covariances](#computing_covariances)
-8. [Appendix: Which accuracy settings are available?](#accuracy)
+2. [Numbered examples](#des_y3_numbered_examples)
+3. [Plotting the example chains](#des_y3_plotting_chains)
+4. [Baryonic feedback from the bfmt theory block](#des_y3_baryonic_feedback)
+5. [Running Hybrid Cosmolike-ML emulators](#cobaya_base_code_examples_emul2)
+6. [Unit tests](#des_y3_unit_tests)
+7. [Exploring notebooks](#notebooks)
+8. [Computing covariances](#computing_covariances)
+9. [Appendix: Which accuracy settings are available?](#accuracy)
 
 ## Running Cosmolike projects (Basic instructions) <a name="des_y3_running_cosmolike_projects"></a> 
 
@@ -165,6 +166,58 @@ and
 
 The likelihoods of the examples, the parameter files they include, and the parameters each likelihood fixes or must not vary are described in [likelihood/README.md](likelihood/README.md).
 
+## Numbered examples <a name="des_y3_numbered_examples"></a>
+
+Each example number is a case: one probe, one data set and one
+intrinsic-alignment model. Every file of a case carries the case number.
+
+Intrinsic alignment (IA) is the correlated orientation of source galaxies
+by the surrounding matter; it adds a signal that mimics lensing. The cases
+use two IA models:
+
+- NLA (nonlinear alignment): an amplitude $A_1$ (`DES_A1_1`) with a
+  power-law redshift evolution $\eta_1$ (`DES_A1_2`).
+- TATT (tidal alignment and tidal torquing): NLA plus a tidal-torquing
+  amplitude $A_2$ (`DES_A2_1`) with its evolution $\eta_2$ (`DES_A2_2`),
+  and the source-density weighting $b_{\rm TA}$ (`DES_BTA_1`). With
+  $A_2=b_{\rm TA}=0$, TATT equals NLA.
+
+3×2pt combines cosmic shear, galaxy–galaxy lensing and galaxy clustering.
+
+| Case | Probe | Data | IA model |
+|---:|---|---|---|
+| 1 | Cosmic shear | DES Y3, `des_y3_real.dataset` | TATT |
+| 2 | 3×2pt | DES Y3, `des_y3_real.dataset` | TATT |
+| 3 | Cosmic shear | DES Y1, `des_y1_real.dataset` | NLA |
+| 4 | 3×2pt | DES Y1, `des_y1_real.dataset` | NLA |
+| 5 | Cosmic shear | DES Y3, `des_y3_real.dataset` | NLA, twin of case 1 |
+| 6 | 3×2pt | DES Y3, `des_y3_real.dataset` | NLA, twin of case 2 |
+
+- Cases 1 and 2 use TATT, the IA model of the DES Y3 analysis.
+- Cases 5 and 6 repeat cases 1 and 2 with NLA: they fix $A_2$, $\eta_2$
+  and $b_{\rm TA}$ at zero and do not sample them. Running a case and its
+  twin compares a chain run with TATT against one run with NLA.
+- The evaluate YAMLs of case 2 set $A_2=\eta_2=b_{\rm TA}=0$, so the
+  evaluated model equals NLA; the case-2 samplers still sample these
+  parameters within their priors.
+- Cases 3 and 4 reproduce the DES Y1 setup, which uses NLA.
+
+| File | Content | Cases |
+|---|---|---|
+| `EXAMPLE_EVALUATE<n>.yaml` | One evaluation with CAMB | 1–6 |
+| `EXAMPLE_EVALUATE<n>.ipynb` | Notebook, see [Exploring notebooks](#notebooks) | 1, 2 |
+| `EXAMPLE_EMUL2_EVALUATE<n>.yaml` | One evaluation with the [hybrid emulators](#cobaya_base_code_examples_emul2) | 1, 2, 5, 6 |
+| `mcmc/EXAMPLE_MCMC<n>.yaml` | Cobaya MCMC with CAMB | 1, 2, 5, 6 |
+| `mcmc/EXAMPLE_MCMC<n>.covmat` | Proposal covariance of both MCMC YAMLs of the case | 1, 2, 5, 6 |
+| `mcmc/EXAMPLE_EMUL2_MCMC<n>.yaml` | Cobaya MCMC with the hybrid emulators | 1, 2, 5, 6 |
+| `mcmc/EXAMPLE_EMUL2_NAUTILUS<n>.py` | Nautilus nested sampling | 1, 2, 5, 6 |
+| `min/EXAMPLE_EMUL2_MINIMIZE<n>.py` | Annealed minimization | 1, 2, 5, 6 |
+| `prof/EXAMPLE_EMUL2_PROFILE<n>.py` | Profile of one parameter | 1, 2, 5, 6 |
+
+The NLA covariances of cases 5 and 6 are those of cases 1 and 2 without
+the $A_2$, $\eta_2$ and $b_{\rm TA}$ rows and columns. Cases 3 and 4 have
+only the evaluate YAML. The project has no `poly/` or `post/` examples.
+
 
 ## Plotting the example chains <a name="des_y3_plotting_chains"></a>
 
@@ -181,8 +234,8 @@ each chain as burn-in, add $S_8=\sigma_8(\Omega_m/0.3)^{0.5}$, and write
 | `plot4.py` | `EXAMPLE_MCMC3` (DES-Y1 cosmic shear) and `EXAMPLE_MCMC4` (DES-Y1 3x2pt) | Cosmological |
 | `plot5.py` | `EXAMPLE_MCMC3` and `EXAMPLE_MCMC4` | Intrinsic-alignment amplitudes with $\Omega_m$, $\sigma_8$, $w$, $w_a$ |
 
-The shipped MCMC inputs, `mcmc/EXAMPLE_MCMC1.yaml` and `mcmc/EXAMPLE_MCMC2.yaml`,
-use DES Y3 data and nuisance priors. Supply the DES Y1 chains separately under
+The shipped MCMC inputs of cases 1, 2, 5 and 6 use DES Y3 data and nuisance
+priors. Supply the DES Y1 chains separately under
 the prefixes `EXAMPLE_MCMC3` and `EXAMPLE_MCMC4`, using a complete DES Y1
 likelihood and prior configuration. The fixed evaluations illustrate DES Y1
 nuisance calibrations for [cosmic shear](EXAMPLE_EVALUATE3.yaml) and
@@ -361,9 +414,11 @@ BLAS limits before importing numerical libraries.
 
 Configuration **1** uses `des_y3.cosmic_shear`, TATT, and `des_y3_real.dataset`.
 Configuration **2** uses `des_y3.combo_3x2pt`, TATT, and `des_y3_real.dataset`.
+Configurations **5** and **6** are their NLA twins, in the files numbered
+5 and 6 ([numbered examples](#des_y3_numbered_examples)).
 
 The minimization (`min/`), profile (`prof/`) and Nautilus (`mcmc/`) scripts read
-the corresponding root-level `EXAMPLE_EMUL2_EVALUATE1.yaml` or `2.yaml`;
+the root-level `EXAMPLE_EMUL2_EVALUATE<n>.yaml` with the same number;
 `--input` selects another evaluate YAML. They require
 `cocoa_hybrid_sampling.py` from the matching shared core revision. They do not maintain separate embedded cosmologies. `--check` evaluates
 the specified fiducial and prints the sampled parameter order without sampling.
