@@ -219,7 +219,9 @@ def main(*, fisher=False, ladders=None):
         override = settings["sampler"]["evaluate"]["override"]
         for name in ("w", "w0pwa"):
             override.pop(name, None)
-        params.pop("w0pwa", None)
+        # w0pwa stays a fixed, dropped parameter: the EMUL2 support cut
+        # emulator_w0pwa_cap of the matched example reads its value
+        params["w0pwa"] = {"value": -1.0, "drop": True}
         params["w"] = {"value": -1.0, "latex": params["w"].get("latex", "w_0")}
         params["wa"] = {"value": 0.0, "latex": params["wa"].get("latex", "w_a")}
         scratch = TemporaryDirectory(prefix=f"{project.name}_lcdm_")
