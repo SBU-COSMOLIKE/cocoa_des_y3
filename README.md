@@ -165,7 +165,7 @@ and
 
   - Linux
 
-        "${CONDA_PREFIX}"/bin/mpirun -n 1 --oversubscribe \
+        "${CONDA_PREFIX}"/bin/mpirun -n 4 --oversubscribe \
           --mca pml ob1 --mca btl vader,tcp,self \
           --bind-to core:overload-allowed --report-bindings \
           --rank-by slot --map-by numa:pe=${OMP_NUM_THREADS} \

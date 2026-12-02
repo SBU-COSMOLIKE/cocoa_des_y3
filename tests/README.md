@@ -26,6 +26,12 @@ the final settings. A change the loaded data layout cannot follow must
 stop with a clear message instead of returning numbers computed from
 the earlier settings.
 
+# Table of contents
+
+1. [Running the tests](#running_tests)
+2. [Checking the hybrid examples](#hybrid_example_checks)
+3. [Slower numerical checks](#slower_checks)
+
 ## Running the tests <a name="running_tests"></a>
 
 We assume Cocoa and this project are installed, the Cocoa Conda environment
