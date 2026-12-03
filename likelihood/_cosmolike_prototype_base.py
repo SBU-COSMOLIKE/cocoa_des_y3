@@ -119,7 +119,10 @@ def with_omp_threads(fn):
       fn's result.
     """
     @functools.wraps(fn)
-    def wrapper(*args, **kwargs):
+    def wrapper(
+        *args,  # positional arguments passed to the decorated method
+        **kwargs,  # keyword arguments passed to the decorated method
+    ):
         """Reset CosmoLike's OpenMP thread count, then call fn unchanged."""
         ci.set_omp_threads(COSMOLIKE_OMP_THREADS)
         return fn(*args, **kwargs)
@@ -179,7 +182,11 @@ class _cosmolike_prototype_base(DataSetLikelihood):
   """
 
   @classmethod
-  def get_modified_defaults(cls, defaults, input_options={}):
+  def get_modified_defaults(
+      cls,
+      defaults,  # default options for this likelihood combination
+      input_options={},  # the user's options for this likelihood (dict)
+  ):
     """Apply the yaml option `fixed_params` to the default parameters.
 
     cobaya calls this class method when it reads the defaults of a
@@ -212,7 +219,11 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       if isinstance(old, Mapping):
         # keep every key of the default info except the sampling ones
         for key, value in old.items():
-          if key not in ("prior", "ref", "proposal"):
+          if key not in (
+              "prior",
+              "ref",
+              "proposal",
+          ):
             new[key] = value
       if isinstance(info, Mapping):
         new.update(info)
@@ -270,9 +281,28 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     # tmp = 1000 + 250 accuracyboost, so boost 1 gives 1000, 500 and 125
     # nodes; the max() calls set floors of 100, 100 and 50 nodes.
     tmp=int(1000 + 250*self.accuracyboost)
-    self.z_interp_1D = np.concatenate((np.linspace(0.0,3.0,max(100,int(0.80*tmp)),endpoint=False),
-                                       np.linspace(3.0,50.1,max(100,int(0.40*tmp)),endpoint=False),
-                                       np.linspace(1070,1100,max(50,int(0.10*tmp)))),axis=0)
+    self.z_interp_1D = np.concatenate(
+        (
+            np.linspace(
+                0.0,
+                3.0,
+                max(100,int(0.80*tmp)),
+                endpoint=False,
+            ),
+            np.linspace(
+                3.0,
+                50.1,
+                max(100,int(0.40*tmp)),
+                endpoint=False,
+            ),
+            np.linspace(
+                1070,
+                1100,
+                max(50,int(0.10*tmp)),
+            ),
+        ),
+        axis=0,
+    )
     self.len_z_interp_1D = len(self.z_interp_1D)
 
     # z_interp_2D: the z nodes of the 2D power-spectrum tables handed to
@@ -309,14 +339,36 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     # not average out as it does in real space: roman_fourier's 3x2pt chi2
     # moves by 0.25, 0.030 and 0.002 from m = 1 to 2, 4 and 8, and
     # roman_real's and lsst_y1's by at most 0.004 from 1 to 2.
-    zref = getattr(self, "pk_z_refinement", 1)
+    zref = getattr(
+        self,
+        "pk_z_refinement",
+        1,
+    )
     if not (float(zref) == int(zref) and int(zref) >= 1):
-      raise LoggedError(self.log, "pk_z_refinement = %s: must be a positive "
-                        "integer", zref)
+      raise LoggedError(
+          self.log,
+          "pk_z_refinement = %s: must be a positive "
+          "integer",
+          zref,
+      )
     m = int(min(2**np.ceil(np.log2(max(1.0, self.accuracyboost))), 16))
     m = m*int(zref)
-    self.z_interp_2D = np.concatenate((np.linspace(0,3.0,105*m,endpoint=False), 
-                                       np.linspace(3.0,49.99,34*m + 1)),axis=0)
+    self.z_interp_2D = np.concatenate(
+        (
+            np.linspace(
+                0,
+                3.0,
+                105*m,
+                endpoint=False,
+            ),
+            np.linspace(
+                3.0,
+                49.99,
+                34*m + 1,
+            ),
+        ),
+        axis=0,
+    )
     self.len_z_interp_2D = len(self.z_interp_2D)
     # CAMB's transfer module caps the number of requested redshifts at
     # 256, so the list handed to CAMB through the Pk_interpolator
@@ -326,12 +378,30 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     # cosmolike tables are filled, so raising the boost refines exactly
     # the resampling of that spline onto the cosmolike table, and the
     # CAMB side never exceeds its cap.
-    self.z_interp_2D_camb = np.concatenate((np.linspace(0,3.0,105,endpoint=False), 
-                                            np.linspace(3.0,49.99,35)),axis=0)
+    self.z_interp_2D_camb = np.concatenate(
+        (
+            np.linspace(
+                0,
+                3.0,
+                105,
+                endpoint=False,
+            ),
+            np.linspace(
+                3.0,
+                49.99,
+                35,
+            ),
+        ),
+        axis=0,
+    )
     
     # log10 of k in 1/Mpc: 1250 + 250 accuracyboost nodes from
     # k = 1.02e-5 to 100 /Mpc; set_cosmology receives log10 k in h/Mpc.
-    self.log10k_interp_2D = np.linspace(-4.99,2.0,int(1250+250*self.accuracyboost))
+    self.log10k_interp_2D = np.linspace(
+        -4.99,
+        2.0,
+        int(1250+250*self.accuracyboost),
+    )
     self.len_log10k_interp_2D = len(self.log10k_interp_2D)
     # ------------------------------------------------------------------------
 
@@ -341,7 +411,11 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     # theta_min_arcmin and theta_max_arcmin.
     ci.initial_setup()
     ci.init_probes(possible_probes=self.probe)
-    ci.init_binning(int(self.ntheta), self.theta_min_arcmin, self.theta_max_arcmin)
+    ci.init_binning(
+        int(self.ntheta),
+        self.theta_min_arcmin,
+        self.theta_max_arcmin,
+    )
 
     if self.debug:
       ci.set_log_level_debug()
@@ -354,42 +428,87 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     # type (0 cubic spline, 1 linear, 2+ Steffen) and z column (0 left cell
     # edges, 1 cell centers).
     # Select the reconstruction before loading either histogram.
-    histogram_akima = getattr(self, "photoz_histogram_akima", 0)
+    histogram_akima = getattr(
+        self,
+        "photoz_histogram_akima",
+        0,
+    )
     if histogram_akima not in (0, 1):
       raise LoggedError(self.log, "photoz_histogram_akima must be 0 or 1")
     # The first factor defines the n(z) model, independently of accuracy.
-    preparation_factor = getattr(self, "photoz_histogram_akima_factor", 3)
-    if preparation_factor not in (3, 5, 7):
+    preparation_factor = getattr(
+        self,
+        "photoz_histogram_akima_factor",
+        3,
+    )
+    if preparation_factor not in (
+        3,
+        5,
+        7,
+    ):
       raise LoggedError(self.log, "photoz_histogram_akima_factor must be 3, 5 or 7")
     ci.init_photoz_histogram_akima(
-        enabled=int(histogram_akima), preparation_factor=int(preparation_factor))
+        enabled=int(histogram_akima),
+        preparation_factor=int(preparation_factor),
+    )
 
     ci.init_photoz_conventions(
-        interpolation_type=int(getattr(self, "photoz_interpolation_type", 0)),
-        zmid_convention=int(getattr(self, "photoz_zmid_convention", 0)))
+        interpolation_type=int(getattr(
+            self,
+            "photoz_interpolation_type",
+            0,
+        )),
+        zmid_convention=int(getattr(
+            self,
+            "photoz_zmid_convention",
+            0,
+        )),
+    )
 
     # C FAST-PT: its internal convolution grid relative to its output table
     # (1.0 = the two grids are equal)
     ci.init_fpt_internal_boost(
-        internal_boost=float(getattr(self, "internal_accuracyboost", 1.0)))
+        internal_boost=float(getattr(
+            self,
+            "internal_accuracyboost",
+            1.0,
+        )),
+    )
 
     # the non-Limber FFTLog chi grid, refined on top of the accuracy boost
     # (narrow lens bins need it: see init_nonlimber_accuracy_boost)
     ci.init_nonlimber_accuracy_boost(
-        nonlimber_boost=float(getattr(self, "nonlimber_accuracyboost", 1.0)))
+        nonlimber_boost=float(getattr(
+            self,
+            "nonlimber_accuracyboost",
+            1.0,
+        )),
+    )
     # The radial endpoint is independent of the node count. A missing
     # option uses the core default, z = 4; the setter rejects smaller
     # or non-finite values and invalidates projections after a change.
     ci.init_nonlimber_zmax(
-        zmax=float(getattr(self, "nonlimber_zmax", 4.0)))
+        zmax=float(getattr(
+            self,
+            "nonlimber_zmax",
+            4.0,
+        )))
 
     # galaxy-galaxy lensing and clustering: 1 = Limber at every multipole,
     # 0 = non-Limber below l = 150
     ci.init_adopt_limber_gs(
-        adopt_limber_gs=int(getattr(self, "adopt_limber_gs", 1)))
+        adopt_limber_gs=int(getattr(
+            self,
+            "adopt_limber_gs",
+            1,
+        )))
 
     ci.init_adopt_limber_gg(
-        adopt_limber_gg=int(getattr(self, "adopt_limber_gg", 0)))
+        adopt_limber_gg=int(getattr(
+            self,
+            "adopt_limber_gg",
+            0,
+        )))
     # Early-exit tolerances of the non-Limber real-space C_l: a lens bin
     # (w(theta), gg) or a lens-source pair (gamma_t, gs) switches to Limber
     # once its C_l agrees with Limber within the tolerance; 0 = no early
@@ -398,15 +517,32 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     # divided by 1 + 2 (accuracyboost - 1). The Fourier data vectors
     # never take the exit.
     ci.init_nonlimber_tolerance(
-        gg_tol=float(getattr(self, "nonlimber_tolerance_gg", 0.002)),
-        gs_tol=float(getattr(self, "nonlimber_tolerance_gs", 0.01)))
+        gg_tol=float(getattr(
+            self,
+            "nonlimber_tolerance_gg",
+            0.002,
+        )),
+        gs_tol=float(getattr(
+            self,
+            "nonlimber_tolerance_gs",
+            0.01,
+        )),
+    )
     # 0 = perturbative galaxy bias, 1 = halo-model (HOD) galaxy power;
     # always set, so a model never inherits the previous model's value
     ci.init_include_HOD_GX(
-        include_HOD_GX=int(getattr(self, "include_HOD_GX", 0)))
+        include_HOD_GX=int(getattr(
+            self,
+            "include_HOD_GX",
+            0,
+        )))
     # 0 = the init_IA model, 1 = halo-model IA (Fortuna et al. 2021)
     ci.init_include_halo_IA(
-        include_halo_IA=int(getattr(self, "include_halo_IA", 0)))
+        include_halo_IA=int(getattr(
+            self,
+            "include_halo_IA",
+            0,
+        )))
     # Low-rank non-Limber galaxy clustering: 0 = the FKEM split
     # (bit-identical default), 1 = the density-density term carries the
     # full one-loop P_g through a per-bin SVD of sqrt(P_g), with its
@@ -415,9 +551,22 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     # that leaves them unset would inherit the previous likelihood's
     # choice.
     ci.init_lowrank_nonlimber_gg(
-        flag=int(getattr(self, "nonlimber_lowrank_gg", 0)),
-        nrank=int(getattr(self, "nonlimber_lowrank_rank", 5)),
-        lmax=int(getattr(self, "nonlimber_lowrank_lmax", 150)))
+        flag=int(getattr(
+            self,
+            "nonlimber_lowrank_gg",
+            0,
+        )),
+        nrank=int(getattr(
+            self,
+            "nonlimber_lowrank_rank",
+            5,
+        )),
+        lmax=int(getattr(
+            self,
+            "nonlimber_lowrank_lmax",
+            150,
+        )),
+    )
 
     # use_emulator = 1: emulator theories supply xi, gamma_t and w(theta),
     # so CosmoLike needs only the n(z) and the data set (data vector,
@@ -427,10 +576,15 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     if self.use_emulator == 1:
       ci.init_redshift_distributions_from_files(
           lens_multihisto_file=self.lens_file,
-          lens_ntomo=int(self.lens_ntomo), 
+          lens_ntomo=int(self.lens_ntomo),
           source_multihisto_file=self.source_file,
-          source_ntomo=int(self.source_ntomo))
-      ci.init_data_real(self.cov_file, self.mask_file, self.data_vector_file)  
+          source_ntomo=int(self.source_ntomo),
+      )
+      ci.init_data_real(
+          self.cov_file,
+          self.mask_file,
+          self.data_vector_file,
+      )
       # Only the point-mass (PM) term is computed on this route, and these
       # low settings are taken as enough for it: table boost 0.35 and
       # integration level -1 (integrals use its absolute value). The
@@ -438,9 +592,21 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       ci.init_accuracy_boost(
           accuracy_boost=0.35,
           integration_accuracy=-1,
-          integration_accuracy_ss=getattr(self, "integration_accuracy_ss", 1.0),
-          integration_accuracy_gs=getattr(self, "integration_accuracy_gs", 1.0),
-          integration_accuracy_gg=getattr(self, "integration_accuracy_gg", 1.0),
+          integration_accuracy_ss=getattr(
+              self,
+              "integration_accuracy_ss",
+              1.0,
+          ),
+          integration_accuracy_gs=getattr(
+              self,
+              "integration_accuracy_gs",
+              1.0,
+          ),
+          integration_accuracy_gg=getattr(
+              self,
+              "integration_accuracy_gg",
+              1.0,
+          ),
       )
     else:
       # use_emulator = 0 or 2: CosmoLike computes the data vector. lmax is
@@ -456,15 +622,31 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       ci.init_accuracy_boost(
           accuracy_boost=self.accuracyboost,
           integration_accuracy=int(self.integration_accuracy),
-          integration_accuracy_ss=getattr(self, "integration_accuracy_ss", 1.0),
-          integration_accuracy_gs=getattr(self, "integration_accuracy_gs", 1.0),
-          integration_accuracy_gg=getattr(self, "integration_accuracy_gg", 1.0),
+          integration_accuracy_ss=getattr(
+              self,
+              "integration_accuracy_ss",
+              1.0,
+          ),
+          integration_accuracy_gs=getattr(
+              self,
+              "integration_accuracy_gs",
+              1.0,
+          ),
+          integration_accuracy_gg=getattr(
+              self,
+              "integration_accuracy_gg",
+              1.0,
+          ),
       )
       ci.init_cosmo_runmode(is_linear=False)
       # the FKEM non-Limber cap (limits.LMAX_NOLIMBER): C_gg and C_gs
       # are non-Limber below it and Limber above; set at every
       # initialize so no previous likelihood's cap survives
-      ci.init_lmax_nonlimber(lmax=int(getattr(self, "lmax_nonlimber", 150)))
+      ci.init_lmax_nonlimber(lmax=int(getattr(
+          self,
+          "lmax_nonlimber",
+          150,
+      )))
 
       # external_nz_modeling: read the n(z) tables into the arrays
       # self.lens_nz and self.source_nz, which set_lens_related and
@@ -473,21 +655,26 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       if self.external_nz_modeling: 
         (self.lens_nz, self.source_nz) = ci.read_redshift_distributions(
             lens_multihisto_file = self.lens_file,
-            lens_ntomo = int(self.lens_ntomo), 
+            lens_ntomo = int(self.lens_ntomo),
             source_multihisto_file = self.source_file,
-            source_ntomo = int(self.source_ntomo)
-          ) 
+            source_ntomo = int(self.source_ntomo),
+        )
         ci.init_lens_sample_size(int(self.lens_ntomo))
         ci.init_source_sample_size(int(self.source_ntomo))
         ci.init_ntomo_powerspectra() # must be called after set_source/lens_size  
       else:
         ci.init_redshift_distributions_from_files(
-          lens_multihisto_file = self.lens_file,
-          lens_ntomo = int(self.lens_ntomo), 
-          source_multihisto_file = self.source_file,
-          source_ntomo = int(self.source_ntomo)) 
+            lens_multihisto_file = self.lens_file,
+            lens_ntomo = int(self.lens_ntomo),
+            source_multihisto_file = self.source_file,
+            source_ntomo = int(self.source_ntomo),
+        )
 
-      ci.init_data_real(self.cov_file, self.mask_file, self.data_vector_file)
+      ci.init_data_real(
+          self.cov_file,
+          self.mask_file,
+          self.data_vector_file,
+      )
 
       if (int(self.IA_model) == 0) and (int(self.IA_code) == 1):
         # NLA (IA_model = 0) takes its one-loop tables from the C FAST-PT
@@ -497,14 +684,20 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       # IA_model: 0 NLA, 1 TATT. IA_redshift_evolution: the redshift model of
       # the amplitudes (3 = a power law in (1+z)/(1+z0), slot 1 the amplitude
       # and slot 2 the exponent). IA_code: 0 C FAST-PT, 1 Python FAST-PT.
-      ci.init_IA(ia_model = int(self.IA_model), 
-                ia_redshift_evolution = int(self.IA_redshift_evolution),
-                ia_code = int(self.IA_code))
+      ci.init_IA(
+          ia_model = int(self.IA_model),
+          ia_redshift_evolution = int(self.IA_redshift_evolution),
+          ia_code = int(self.IA_code),
+      )
 
       # Galaxy bias exists only with lens galaxies, so cosmic shear alone
       # ("xi") skips it. 3x2pt_ss_sk_sk and 2x2pt_ss_sk are probe strings of
       # other Cosmolike projects and never occur here.
-      if self.probe not in ("xi", "3x2pt_ss_sk_sk", "2x2pt_ss_sk"):
+      if self.probe not in (
+          "xi",
+          "3x2pt_ss_sk_sk",
+          "2x2pt_ss_sk",
+      ):
         # bias_model: one redshift-evolution code per galaxy-bias term,
         # [b1, b2, bs2, b3, bmag, bK] (cosmolike bias.h): 0 = one free
         # amplitude per lens bin; for b2, bs2 and b3, 1 = derived from b1.
@@ -592,13 +785,13 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         }
       elif self.probe == "3x2pt":
         return {
-          "H0": None,
-          'cosmic_shear': None,
-          'ggl': None,
-          'wtheta': None,
-          'comoving_radial_distance': {
+            "H0": None,
+            'cosmic_shear': None,
+            'ggl': None,
+            'wtheta': None,
+            'comoving_radial_distance': {
             "z": self.z_interp_1D 
-          } # in Mpc
+          }, # in Mpc
         }
       elif self.probe == "xi_gg":
         return {
@@ -607,40 +800,40 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         }
       elif self.probe == "xi_ggl":
         return {
-          "H0": None,
-          'cosmic_shear': None,
-          'ggl': None,
-          'comoving_radial_distance': {
+            "H0": None,
+            'cosmic_shear': None,
+            'ggl': None,
+            'comoving_radial_distance': {
             "z": self.z_interp_1D
-          } # in Mpc
+          }, # in Mpc
         }
       elif self.probe == "2x2pt":
         return {
-          "H0": None,
-          'ggl': None,
-          'wtheta': None,
-          'comoving_radial_distance': {
+            "H0": None,
+            'ggl': None,
+            'wtheta': None,
+            'comoving_radial_distance': {
             "z": self.z_interp_1D 
-          } # in Mpc
-        }     
+          }, # in Mpc
+        }
     elif self.use_emulator == 2:
       _requirements_ = {
-        "As": None,
-        "H0": None,
-        "omegam": None,
-        "omegab": None,
-        "mnu": None,
-        "w": None,
-        "wa": None,
-        "Pk_interpolator": {
-          "z": self.z_interp_2D_camb,
-          "k_max": self.kmax_boltzmann * self.accuracyboost,
-          "nonlinear": (True,False),
+          "As": None,
+          "H0": None,
+          "omegam": None,
+          "omegab": None,
+          "mnu": None,
+          "w": None,
+          "wa": None,
+          "Pk_interpolator": {
+              "z": self.z_interp_2D_camb,
+              "k_max": self.kmax_boltzmann * self.accuracyboost,
+              "nonlinear": (True,False),
           # linear P_cb from emulmps (yaml: cold_power: eisenstein_hu)
-          "vars_pairs": [("delta_tot", "delta_tot"),
-                         ("delta_nonu", "delta_nonu")]
-        },
-        "comoving_radial_distance": {
+              "vars_pairs": [("delta_tot", "delta_tot"),
+                         ("delta_nonu", "delta_nonu")],
+          },
+          "comoving_radial_distance": {
           "z": self.z_interp_1D 
         }, # in Mpc
       }
@@ -657,22 +850,22 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       return _requirements_
     else:
       _requirements_ = {
-        "As": None,
-        "H0": None,
-        "omegam": None,
-        "omegab": None,
-        "Pk_interpolator": {
-          "z": self.z_interp_2D_camb,
-          "k_max": self.kmax_boltzmann * self.accuracyboost,
-          "nonlinear": (True,False),
-          "vars_pairs": ([("delta_tot", "delta_tot")])
-        },
-        "comoving_radial_distance": {
+          "As": None,
+          "H0": None,
+          "omegam": None,
+          "omegab": None,
+          "Pk_interpolator": {
+              "z": self.z_interp_2D_camb,
+              "k_max": self.kmax_boltzmann * self.accuracyboost,
+              "nonlinear": (True,False),
+              "vars_pairs": ([("delta_tot", "delta_tot")]),
+          },
+          "comoving_radial_distance": {
           "z": self.z_interp_1D
         }, # in Mpc
-        "Cl": { # DONT REMOVE THIS - SOME WEIRD BEHAVIOR IN CAMB WITHOUT WANTS_CL
+          "Cl": { # DONT REMOVE THIS - SOME WEIRD BEHAVIOR IN CAMB WITHOUT WANTS_CL
           'tt': 0
-        }
+        },
       }
       # The baryon theory block computes S(k, z) at the nodes requested
       # here: z_interp_2D and k = 10^log10k_interp_2D in 1/Mpc (a theory that
@@ -701,8 +894,9 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       # Keep both fields available to the likelihood and direct halo readers.
       # CAMB obtains them from the same transfer-function calculation.
       _requirements_["Pk_interpolator"]["vars_pairs"] = [
-        ("delta_tot", "delta_tot"),
-        ("delta_nonu", "delta_nonu")]
+          ("delta_tot", "delta_tot"),
+          ("delta_nonu", "delta_nonu"),
+      ]
       return _requirements_
 
   # ------------------------------------------------------------------------
@@ -742,67 +936,103 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       # PKL interpolates the linear total-matter P(k, z): a cubic spline in z
       # through CAMB's transfer redshifts; extrap_kmin and extrap_kmax
       # [1/Mpc] extend it in k by log extrapolation.
-      PKL  = self.provider.get_Pk_interpolator(("delta_tot", "delta_tot"), 
-                                               nonlinear=False, 
-                                               extrap_kmin=1e-6,
-                                               extrap_kmax=2.5e2*self.accuracyboost)
+      PKL  = self.provider.get_Pk_interpolator(
+          ("delta_tot", "delta_tot"),
+          nonlinear=False,
+          extrap_kmin=1e-6,
+          extrap_kmax=2.5e2*self.accuracyboost,
+      )
       lnPL = PKL.logP(self.z_interp_2D,
-                      np.power(10.0,self.log10k_interp_2D)).flatten(order='F')+np.log(h**3)
+                      np.power(10.0,self.log10k_interp_2D)).flatten(order='F')+np.log(
+                          h**3,
+                      )
 
       if self.non_linear_emul == 1:
         params = {
-          'Omm'  : self.provider.get_param("omegam"),
-          'As'   : self.provider.get_param("As"),
-          'Omb'  : self.provider.get_param("omegab"),
-          'ns'   : self.provider.get_param("ns"),
-          'h'    : h,
-          'mnu'  : self.provider.get_param("mnu"), 
-          'w'    : self.provider.get_param("w"),
-          'wa'   : self.provider.get_param("wa"),
+            'Omm'  : self.provider.get_param("omegam"),
+            'As'   : self.provider.get_param("As"),
+            'Omb'  : self.provider.get_param("omegab"),
+            'ns'   : self.provider.get_param("ns"),
+            'h'    : h,
+            'mnu'  : self.provider.get_param("mnu"),
+            'w'    : self.provider.get_param("w"),
+            'wa'   : self.provider.get_param("wa"),
         }
         # EuclidEmulator2 covers z < 10 only. get_boost2 returns the boost
         # B = P_nonlinear/P_linear at the z < 10 nodes, on its own k grid
         # from 10^-2.0589 = 0.0087 to 10^0.973 = 9.4 h/Mpc.
-        kbt, tmp_bt = ee2.get_boost2(params, 
-                                     self.z_interp_2D[self.z_interp_2D < 10.0], 
-                                     self.emulator, 
-                                     10**np.linspace(-2.0589,0.973,self.len_log10k_interp_2D))
+        kbt, tmp_bt = ee2.get_boost2(
+            params,
+            self.z_interp_2D[self.z_interp_2D < 10.0],
+            self.emulator,
+            10**np.linspace(
+                -2.0589,
+                0.973,
+                self.len_log10k_interp_2D,
+            ),
+        )
         bt = np.array(tmp_bt, dtype='float64')
         # ln B is interpolated linearly in log10 k onto the likelihood's k grid
         # (converted to h/Mpc) and extrapolated beyond EE2's range; below
         # k = 8.73e-3 h/Mpc, EE2's lower limit, ln B = 0 (B = 1, linear
         # scales). lnbt [n_z, n_k] stays zero at z >= 10.
-        tmp = interp1d(np.log10(kbt), 
-                        np.log(bt), 
-                        axis=1,
-                        kind='linear', 
-                        fill_value='extrapolate', 
-                        assume_sorted=True)(self.log10k_interp_2D-np.log10(h)) #h/Mpc
+        tmp = interp1d(
+            np.log10(kbt),
+            np.log(bt),
+            axis=1,
+            kind='linear',
+            fill_value='extrapolate',
+            assume_sorted=True,
+        )(self.log10k_interp_2D-np.log10(h)) #h/Mpc
         tmp[:,10**(self.log10k_interp_2D-np.log10(h)) < 8.73e-3] = 0.0
         lnbt = np.zeros((self.len_z_interp_2D, self.len_log10k_interp_2D))
         lnbt[self.z_interp_2D < 10.0, :] = tmp
         # First the theory code's own nonlinear P(k, z) (Halofit or HMcode, as
         # the CAMB block sets), which covers every redshift
-        lnPNL = self.provider.get_Pk_interpolator(("delta_tot", "delta_tot"),
-          nonlinear=True, 
-          extrap_kmin=1e-6,
-          extrap_kmax =2.5e2*self.accuracyboost).logP(self.z_interp_2D,
-          np.power(10.0,self.log10k_interp_2D)).flatten(order='F')+np.log(h**3) 
+        lnPNL = self.provider.get_Pk_interpolator(
+            ("delta_tot", "delta_tot"),
+            nonlinear=True,
+            extrap_kmin=1e-6,
+            extrap_kmax =2.5e2*self.accuracyboost,
+        ).logP(
+            self.z_interp_2D,
+            np.power(10.0,self.log10k_interp_2D),
+        ).flatten(order='F')+np.log(h**3)
         # below z = 10 replace it by ln P_lin + ln B (EE2): np.where picks per
         # row, since the condition (z < 10)[:, None] has shape [n_z, 1] and
         # broadcasts across k
-        lnPNL = np.where((self.z_interp_2D<10)[:,None], 
-          lnPL.reshape(self.len_z_interp_2D,self.len_log10k_interp_2D,order='F')+lnbt, 
-          lnPNL.reshape(self.len_z_interp_2D,self.len_log10k_interp_2D,order='F')).ravel(order='F')
+        lnPNL = np.where(
+            (self.z_interp_2D<10)[:,None],
+            lnPL.reshape(
+                self.len_z_interp_2D,
+                self.len_log10k_interp_2D,
+                order='F',
+            )+lnbt,
+            lnPNL.reshape(
+                self.len_z_interp_2D,
+                self.len_log10k_interp_2D,
+                order='F',
+            ),
+        ).ravel(
+            order='F',
+        )
       elif self.non_linear_emul == 2:
         # non_linear_emul = 2: the theory code's nonlinear P(k, z) everywhere
-        lnPNL = self.provider.get_Pk_interpolator(("delta_tot", "delta_tot"),
-          nonlinear=True, 
-          extrap_kmin=1e-6,
-          extrap_kmax=2.5e2*self.accuracyboost).logP(self.z_interp_2D,
-          np.power(10.0,self.log10k_interp_2D)).flatten(order='F')+np.log(h**3)   
+        lnPNL = self.provider.get_Pk_interpolator(
+            ("delta_tot", "delta_tot"),
+            nonlinear=True,
+            extrap_kmin=1e-6,
+            extrap_kmax=2.5e2*self.accuracyboost,
+        ).logP(
+            self.z_interp_2D,
+            np.power(10.0,self.log10k_interp_2D),
+        ).flatten(order='F')+np.log(h**3)
       else:
-        raise LoggedError(self.log, "non_linear_emul = %d is an invalid option", self.non_linear_emul)
+        raise LoggedError(
+            self.log,
+            "non_linear_emul = %d is an invalid option",
+            self.non_linear_emul,
+        )
 
       # G(z) = D(z) (1+z), with D(z) = sqrt(P_lin(z, k)/P_lin(0, k)) the
       # linear growth factor (D(0) = 1) at k = growth_k.
@@ -823,7 +1053,11 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       # rate f) describes sub-horizon modes; with 0.06 eV neutrinos the
       # growth varies by 0.03% above 0.05/Mpc (cosmolike_core skill,
       # references/growth_factor_measurements.md)
-      growth_k = float(getattr(self, "growth_k", 0.05))
+      growth_k = float(getattr(
+          self,
+          "growth_k",
+          0.05,
+      ))
       G_growth = np.sqrt(PKL.P(z_growth,growth_k)/PKL.P(0,growth_k))*(1+z_growth)
       z_norm = self.z_interp_2D[-1]
       G_growth /= np.sqrt(PKL.P(z_norm,growth_k)/PKL.P(0,growth_k))*(1+z_norm)
@@ -835,9 +1069,14 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         suppression = self.provider.get_result("baryon_suppression")
         try:
           factors = np.array([suppression[z] for z in self.z_interp_2D], dtype=float)
-        except (KeyError, TypeError, ValueError) as error:
+        except (
+            KeyError,
+            TypeError,
+            ValueError,
+        ) as error:
           self.log.warning(
-              "Cannot read baryon suppression on the requested grid: %s", error,
+              "Cannot read baryon suppression on the requested grid: %s",
+              error,
           )
           raise ValueError("Missing or inconsistent baryon suppression rows") from error
         expected_shape = (self.len_z_interp_2D, self.len_log10k_interp_2D)
@@ -845,7 +1084,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         if factors.shape != expected_shape or not np.all(valid_factors):
           self.log.warning(
               "Baryon suppression must be finite and positive at all %s grid nodes; got %s",
-              expected_shape, factors.shape,
+              expected_shape,
+              factors.shape,
           )
           raise ValueError("Invalid baryon suppression on the requested grid")
         # Apply each (z, k) factor at the corresponding Fortran-order node.
@@ -859,19 +1099,21 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       # CosmoLike's cosmology tag when an input changed, so the cached tables
       # rebuild.
       ci.set_cosmology(
-        omegam=self.provider.get_param("omegam"),
-        omegab=self.provider.get_param("omegab"),
-        omegan2=omegan2,
-        H0=self.provider.get_param("H0"),
-        log10k_2D=self.log10k_interp_2D-np.log10(h), #h/Mpc
-        z_2D=self.z_interp_2D,
-        lnP_linear=lnPL, 
-        lnP_linear_cb=lnPL_cb,
-        lnP_nonlinear=lnPNL, 
-        G=G_growth,
-        z_G=z_growth,
-        z_1D=self.z_interp_1D,
-        chi=self.provider.get_comoving_radial_distance(self.z_interp_1D)*h # convert to Mpc/h
+          omegam=self.provider.get_param("omegam"),
+          omegab=self.provider.get_param("omegab"),
+          omegan2=omegan2,
+          H0=self.provider.get_param("H0"),
+          log10k_2D=self.log10k_interp_2D-np.log10(h), #h/Mpc
+          z_2D=self.z_interp_2D,
+          lnP_linear=lnPL,
+          lnP_linear_cb=lnPL_cb,
+          lnP_nonlinear=lnPNL,
+          G=G_growth,
+          z_G=z_growth,
+          z_1D=self.z_interp_1D,
+          chi=(
+              self.provider.get_comoving_radial_distance(self.z_interp_1D)*h
+          ),  # convert to Mpc/h
       )
       
       # IA_code = 1: install the IA and galaxy-bias tables of the Python
@@ -885,30 +1127,38 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         FPTbias, sigma4    = self.provider.get_bias_PS()
         FPT_kmin, FPT_kmax = FPTIA[-2,0], FPTIA[-2,-1]
         
-        ci.set_IA_PS(PS=FPTIA.flatten(order='C'), 
-                     kmin=FPT_kmin, 
-                     kmax=FPT_kmax, 
-                     cutoff=FPTIA_kcut, 
-                     N=len(FPTIA[0]))
+        ci.set_IA_PS(
+            PS=FPTIA.flatten(order='C'),
+            kmin=FPT_kmin,
+            kmax=FPT_kmax,
+            cutoff=FPTIA_kcut,
+            N=len(FPTIA[0]),
+        )
         
-        ci.set_bias_PS(PS=FPTbias.flatten(order='C'), 
-                       kmin=FPT_kmin, 
-                       kmax=FPT_kmax, 
-                       cutoff=FPTIA_kcut, 
-                       sigma4=sigma4, 
-                       N=len(FPTIA[0]))
+        ci.set_bias_PS(
+            PS=FPTbias.flatten(order='C'),
+            kmin=FPT_kmin,
+            kmax=FPT_kmax,
+            cutoff=FPTIA_kcut,
+            sigma4=sigma4,
+            N=len(FPTIA[0]),
+        )
     else:
       # use_emulator = 1: only the comoving distances, in Mpc/h, which the
       # point-mass term needs
       ci.set_distances(
-        z=self.z_interp_1D,
-        chi=self.provider.get_comoving_radial_distance(self.z_interp_1D)*h
+          z=self.z_interp_1D,
+          chi=self.provider.get_comoving_radial_distance(self.z_interp_1D)*h,
       )
 
   # ------------------------------------------------------------------------
   # ------------------------------------------------------------------------
   # ------------------------------------------------------------------------
-  def get_neutrino_inputs(self, lnPL, h):
+  def get_neutrino_inputs(
+      self,
+      lnPL,  # ln of linear total matter power in (Mpc/h)^3, redshift fastest
+      h,  # dimensionless Hubble constant H0/100
+  ):
     """Return the massive-neutrino inputs of ci.set_cosmology.
 
     omegan2 is Omega_nu h^2 of massive neutrinos today, part of omegam.
@@ -949,10 +1199,12 @@ class _cosmolike_prototype_base(DataSetLikelihood):
 
     # the same k extrapolation, (z, k) grid, flattening and units as
     # lnPL in set_cosmo_related
-    PKL_cb = self.provider.get_Pk_interpolator(("delta_nonu", "delta_nonu"),
-                                               nonlinear=False,
-                                               extrap_kmin=1e-6,
-                                               extrap_kmax=2.5e2*self.accuracyboost)
+    PKL_cb = self.provider.get_Pk_interpolator(
+        ("delta_nonu", "delta_nonu"),
+        nonlinear=False,
+        extrap_kmin=1e-6,
+        extrap_kmax=2.5e2*self.accuracyboost,
+    )
     k_grid = np.power(10.0, self.log10k_interp_2D)
     lnPL_cb = PKL_cb.logP(self.z_interp_2D, k_grid).flatten(order='F')
     lnPL_cb = lnPL_cb + np.log(h**3)
@@ -989,7 +1241,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     """
     ntomo = self.source_ntomo
     ci.set_nuisance_shear_calib(
-      M=[params.get(p,0) for p in [survey+"_M"+str(i+1) for i in range(ntomo)]]
+        M=[params.get(p,0) for p in [survey+"_M"+str(i+1) for i in range(ntomo)]],
     )
     if not (self.use_emulator == 1):
       if self.external_nz_modeling: 
@@ -1008,16 +1260,22 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         # The photo-z shifts still apply on top of the sent n(z); a user model
         # that already includes them would skip this call.
         ci.set_nuisance_shear_photoz(
-          bias=[params.get(p,0) for p in [survey+"_DZ_S"+str(i+1) for i in range(ntomo)]]
+            bias=[
+                params.get(p,0)
+                for p in [survey+"_DZ_S"+str(i+1) for i in range(ntomo)]
+            ],
         )
       else:
         ci.set_nuisance_shear_photoz(
-          bias=[params.get(p,0) for p in [survey+"_DZ_S"+str(i+1) for i in range(ntomo)]]
+            bias=[
+                params.get(p,0)
+                for p in [survey+"_DZ_S"+str(i+1) for i in range(ntomo)]
+            ],
         )
       ci.set_nuisance_ia(
-        A1=[params.get(p,0) for p in [survey+"_A1_"+str(i+1) for i in range(ntomo)]],
-        A2=[params.get(p,0) for p in [survey+"_A2_"+str(i+1) for i in range(ntomo)]],
-        B_TA=[params.get(p,0) for p in [survey+"_BTA_"+str(i+1) for i in range(ntomo)]]
+          A1=[params.get(p,0) for p in [survey+"_A1_"+str(i+1) for i in range(ntomo)]],
+          A2=[params.get(p,0) for p in [survey+"_A2_"+str(i+1) for i in range(ntomo)]],
+          B_TA=[params.get(p,0) for p in [survey+"_BTA_"+str(i+1) for i in range(ntomo)]],
       )
 
   # ------------------------------------------------------------------------
@@ -1047,15 +1305,21 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     """
     ntomo = self.lens_ntomo
     ci.set_point_mass(
-      PMV = [params.get(p, 0) for p in [survey+"_PM"+str(i+1) for i in range(ntomo)]]
+        PMV = [params.get(p, 0) for p in [survey+"_PM"+str(i+1) for i in range(ntomo)]],
     )
     if not (self.use_emulator == 1):
       ci.set_nuisance_bias(
-        B1=[params.get(p,1) for p in [survey+"_B1_"+str(i+1) for i in range(ntomo)]],
-        B2=[params.get(p,0) for p in [survey+"_B2_"+str(i+1) for i in range(ntomo)]],
-        B_MAG=[params.get(p,0) for p in [survey+"_BMAG_"+str(i+1) for i in range(ntomo)]],
-        B3nl=[params.get(p,0) for p in [survey+"_B3NL_"+str(i+1) for i in range(ntomo)]],
-        BK=[params.get(p,0) for p in [survey+"_BK_"+str(i+1) for i in range(ntomo)]]
+          B1=[params.get(p,1) for p in [survey+"_B1_"+str(i+1) for i in range(ntomo)]],
+          B2=[params.get(p,0) for p in [survey+"_B2_"+str(i+1) for i in range(ntomo)]],
+          B_MAG=[
+              params.get(p,0)
+              for p in [survey+"_BMAG_"+str(i+1) for i in range(ntomo)]
+          ],
+          B3nl=[
+              params.get(p,0)
+              for p in [survey+"_B3NL_"+str(i+1) for i in range(ntomo)]
+          ],
+          BK=[params.get(p,0) for p in [survey+"_BK_"+str(i+1) for i in range(ntomo)]],
       )
       if self.external_nz_modeling: 
         # The n(z) array is sent at every point of the chain, so a user
@@ -1073,11 +1337,17 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         # The photo-z shifts still apply on top of the sent n(z); a user model
         # that already includes them would skip this call.
         ci.set_nuisance_clustering_photoz(
-          bias=[params.get(p,0) for p in [survey+"_DZ_L"+str(i+1) for i in range(ntomo)]]
+            bias=[
+                params.get(p,0)
+                for p in [survey+"_DZ_L"+str(i+1) for i in range(ntomo)]
+            ],
         )
       else:
         ci.set_nuisance_clustering_photoz(
-          bias=[params.get(p,0) for p in [survey+"_DZ_L"+str(i+1) for i in range(ntomo)]]
+            bias=[
+                params.get(p,0)
+                for p in [survey+"_DZ_L"+str(i+1) for i in range(ntomo)]
+            ],
         )
 
   # ------------------------------------------------------------------------
@@ -1167,7 +1437,10 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     # never emulated; CosmoLike adds their terms below. all(...) is True
     # when every PM is zero; only a probe with gamma_t and a nonzero PM
     # needs the lens set-up and the distances.
-    PM = [params.get(p,0) for p in [survey+"_PM"+str(i+1) for i in range(self.lens_ntomo)]]
+    PM = [
+        params.get(p,0)
+        for p in [survey+"_PM"+str(i+1) for i in range(self.lens_ntomo)]
+    ]
     if self.probe not in ("xi", "xi_gg") and not all(v == 0 for v in PM):
       self.set_lens_related(**params)
       self.set_cosmo_related()
@@ -1257,15 +1530,22 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         dv = ci.compute_add_fpm_3x2pt_real_any_order(datavector=dv,
                                                      force_exclude_pm=1)
     else:
-      Q = [params.get(p,0) for p in [survey+"_BARYON_Q"+str(i+1) for i in range(self.npcs)]]
+      Q = [
+          params.get(p,0)
+          for p in [survey+"_BARYON_Q"+str(i+1) for i in range(self.npcs)]
+      ]
       if not all(v == 0 for v in PM):
-        dv = ci.compute_add_fpm_3x2pt_real_any_order_with_pcs(datavector=dv,
-                                                              Q=Q,
-                                                              force_exclude_pm=0)
+        dv = ci.compute_add_fpm_3x2pt_real_any_order_with_pcs(
+            datavector=dv,
+            Q=Q,
+            force_exclude_pm=0,
+        )
       else:
-        dv = ci.compute_add_fpm_3x2pt_real_any_order_with_pcs(datavector=dv,
-                                                              Q=Q,
-                                                              force_exclude_pm=1)
+        dv = ci.compute_add_fpm_3x2pt_real_any_order_with_pcs(
+            datavector=dv,
+            Q=Q,
+            force_exclude_pm=1,
+        )
     dv = np.array(dv, dtype='float64')
     
     if self.print_datavector:
@@ -1276,7 +1556,11 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       # one format per column: the index as an integer, the value with eight
       # decimals (the comma makes fmt a tuple)
       fmt = '%d', '%1.8e'
-      np.savetxt(self.print_datavector_file, out, fmt = fmt)
+      np.savetxt(
+          self.print_datavector_file,
+          out,
+          fmt = fmt,
+      )
     return dv
 
   # ------------------------------------------------------------------------
@@ -1311,11 +1595,17 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     self.set_source_related(**params)
     
     if self.create_baryon_pca:
-      pcs = ci.compute_baryon_pcas(scenarios=self.baryon_pca_select_sims, allsims=self.allsims)
+      pcs = ci.compute_baryon_pcas(
+          scenarios=self.baryon_pca_select_sims,
+          allsims=self.allsims,
+      )
       np.savetxt(self.filename_baryon_pca, pcs)
       datavector = ci.compute_data_vector_masked()
     elif self.use_baryon_pca: 
-      Q = [params.get(p,0) for p in [survey+"_BARYON_Q"+str(i+1) for i in range(self.npcs)]]     
+      Q = [
+          params.get(p,0)
+          for p in [survey+"_BARYON_Q"+str(i+1) for i in range(self.npcs)]
+      ]
       datavector = ci.compute_data_vector_masked_with_baryon_pcs(Q=Q)
     else:  
       datavector = ci.compute_data_vector_masked()
@@ -1328,5 +1618,9 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       # one format per column: the index as an integer, the value with eight
       # decimals (the comma makes fmt a tuple)
       fmt = '%d', '%1.8e'
-      np.savetxt(self.print_datavector_file, out, fmt = fmt)
+      np.savetxt(
+          self.print_datavector_file,
+          out,
+          fmt = fmt,
+      )
     return datavector

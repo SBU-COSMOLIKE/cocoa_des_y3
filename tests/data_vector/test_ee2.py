@@ -46,8 +46,15 @@ import cocoa_test_utils as u
 # the classes; assigning each return value to the usual module-level
 # name is what makes pytest collect it here, with unchanged test ids.
 TestEE2Race = u.ee2_suite(
-    u, name="TestEE2Race",
-    race=('test_x30_ee2_race_ten_in_a_row', 30, 'example1', 'des_y3 example1 (cosmic shear, NLA+EE2)'))
+    u,
+    name="TestEE2Race",
+    race=(
+        'test_x30_ee2_race_ten_in_a_row',
+        30,
+        'example1',
+        'des_y3 example1 (cosmic shear, NLA+EE2)',
+    ),
+)
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead, so this block stays

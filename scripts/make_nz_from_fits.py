@@ -183,12 +183,18 @@ def check_not_lfs_pointer(fits_path):
     with open(fits_path, "rb") as f:
         head = f.read(len(LFS_POINTER_PREFIX))
     if head == LFS_POINTER_PREFIX:
-        sys.exit(f"{fits_path} is a git LFS pointer, not the FITS file. "
-                 "Activate the cocoa environment (it provides git-lfs) and "
-                 f"run `git lfs pull` inside {PROJECT_DIR}.")
+        sys.exit(
+            f"{fits_path} is a git LFS pointer, not the FITS file. "
+            "Activate the cocoa environment (it provides git-lfs) and "
+            f"run `git lfs pull` inside {PROJECT_DIR}.",
+        )
 
 
-def load_fits_nz(fits_path, extension, ntomo):
+def load_fits_nz(
+    fits_path,  # path of the FITS file
+    extension,  # "nz_lens" or "nz_source"
+    ntomo,  # number of tomographic bins the dataset file declares
+):
     """Read one n(z) extension of a DES 2pt FITS file and check its layout.
 
     The checks run before anything is written: the extension must hold
@@ -226,23 +232,35 @@ def load_fits_nz(fits_path, extension, ntomo):
                      f"(extensions: {names})")
         table = hdul[extension].data
         columns = list(table.columns.names)
-        for required in ("Z_LOW", "Z_MID", "Z_HIGH"):
+        for required in (
+            "Z_LOW",
+            "Z_MID",
+            "Z_HIGH",
+        ):
             if required not in columns:
-                sys.exit(f"{fits_path}[{extension}]: column {required} "
-                         f"missing (columns: {columns})")
+                sys.exit(
+                    f"{fits_path}[{extension}]: column {required} "
+                    f"missing (columns: {columns})",
+                )
         bin_columns = []
         for name in columns:
             if name.startswith("BIN"):
                 bin_columns.append(name)
         if len(bin_columns) != ntomo:
-            sys.exit(f"{fits_path}[{extension}]: {len(bin_columns)} bin "
-                     f"columns {bin_columns}, the dataset file declares "
-                     f"{ntomo}; check --data")
+            sys.exit(
+                f"{fits_path}[{extension}]: {len(bin_columns)} bin "
+                f"columns {bin_columns}, the dataset file declares "
+                f"{ntomo}; check --data",
+            )
         # np.array(..., dtype=float) copies each FITS column (stored
         # big-endian on disk) into an ordinary float64 array; the values
         # are unchanged
         result = {}
-        for name in ("Z_LOW", "Z_MID", "Z_HIGH"):
+        for name in (
+            "Z_LOW",
+            "Z_MID",
+            "Z_HIGH",
+        ):
             result[name] = np.array(table[name], dtype=float)
         bins = np.zeros((len(table), ntomo))
         for k in range(ntomo):
@@ -252,22 +270,32 @@ def load_fits_nz(fits_path, extension, ntomo):
     widths = result["Z_HIGH"] - result["Z_LOW"]
     dz = widths[0]
     if np.max(np.abs(widths - dz)) > UNIFORM_TOLERANCE:
-        sys.exit(f"{fits_path}[{extension}]: cell widths vary between "
-                 f"{widths.min()} and {widths.max()}; cosmolike needs one "
-                 "width")
+        sys.exit(
+            f"{fits_path}[{extension}]: cell widths vary between "
+            f"{widths.min()} and {widths.max()}; cosmolike needs one "
+            "width",
+        )
     steps = np.diff(result["Z_LOW"])
     if np.max(np.abs(steps - dz)) > UNIFORM_TOLERANCE:
-        sys.exit(f"{fits_path}[{extension}]: Z_LOW does not advance by the "
-                 f"cell width {dz}")
+        sys.exit(
+            f"{fits_path}[{extension}]: Z_LOW does not advance by the "
+            f"cell width {dz}",
+        )
     centers = 0.5 * (result["Z_LOW"] + result["Z_HIGH"])
     if np.max(np.abs(result["Z_MID"] - centers)) > UNIFORM_TOLERANCE:
-        sys.exit(f"{fits_path}[{extension}]: Z_MID is not the cell center "
-                 "(Z_LOW + Z_HIGH)/2")
+        sys.exit(
+            f"{fits_path}[{extension}]: Z_MID is not the cell center "
+            "(Z_LOW + Z_HIGH)/2",
+        )
     result["dz"] = dz
     return result
 
 
-def select_rows(nz, zhigh_max, label):
+def select_rows(
+    nz,  # the dict returned by load_fits_nz
+    zhigh_max,  # upper cut on Z_HIGH, or None for no cut
+    label,  # text naming the table in messages ("des_y3 lens")
+):
     """Choose the cells to write: drop empty cells below z = 0 and above a cut.
 
     Two kinds of cells are dropped, and only when every bin is zero there:
@@ -306,8 +334,10 @@ def select_rows(nz, zhigh_max, label):
         rule = "Z_LOW >= 0"
         if zhigh_max is not None:
             rule = rule + f" and Z_HIGH <= {zhigh_max}"
-        sys.exit(f"{label}: a cell outside {rule} holds a nonzero n(z); "
-                 "refusing to drop it")
+        sys.exit(
+            f"{label}: a cell outside {rule} holds a nonzero n(z); "
+            "refusing to drop it",
+        )
     kept = np.nonzero(keep)[0]
     first = int(kept[0])
     last = int(kept[-1])
@@ -318,7 +348,12 @@ def select_rows(nz, zhigh_max, label):
     return first, last
 
 
-def format_table(nz, fits_column, first, last):
+def format_table(
+    nz,  # the dict returned by load_fits_nz
+    fits_column,  # "Z_LOW" or "Z_MID", the redshift column to write
+    first,  # first redshift cell to write, inclusive
+    last,  # last redshift cell to write, inclusive
+):
     """Format the kept cells as the lines of a cosmolike n(z) text table.
 
     Every number is written with Python's repr(), the shortest decimal
@@ -346,7 +381,11 @@ def format_table(nz, fits_column, first, last):
     return lines
 
 
-def dataset_text_for(dataset_path, lens_file, source_file):
+def dataset_text_for(
+    dataset_path,  # path to the project dataset file
+    lens_file,  # the lens table name to write into nz_lens_file
+    source_file,  # the source table name to write into nz_source_file
+):
     """Return the dataset file text with its two n(z) file names replaced.
 
     The zcenter tables need a dataset file that points at them. The new
@@ -404,22 +443,26 @@ def main():
     """
     parser = argparse.ArgumentParser(
         description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter)
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument(
         "--data",
         required=True,
         choices=sorted(DATASETS.keys()),
-        help="which DES data set to write")
+        help="which DES data set to write",
+    )
     parser.add_argument(
         "--zcolumn",
         required=True,
         choices=sorted(ZCOLUMNS.keys()),
         help="zleft = FITS Z_LOW (photoz_zmid_convention: 0), "
-             "zcenter = FITS Z_MID (photoz_zmid_convention: 1)")
+             "zcenter = FITS Z_MID (photoz_zmid_convention: 1)",
+    )
     parser.add_argument(
         "--overwrite",
         action="store_true",
-        help="replace output files that already exist")
+        help="replace output files that already exist",
+    )
     args = parser.parse_args()
 
     config = DATASETS[args.data]
@@ -442,16 +485,19 @@ def main():
         nz = load_fits_nz(
             fits_path=fits_path,
             extension=f"nz_{sample}",
-            ntomo=ntomo[sample])
+            ntomo=ntomo[sample],
+        )
         first, last = select_rows(
             nz=nz,
             zhigh_max=config[f"{sample}_zhigh_max"],
-            label=label)
+            label=label,
+        )
         lines = format_table(
             nz=nz,
             fits_column=choice["fits_column"],
             first=first,
-            last=last)
+            last=last,
+        )
         # des_y3_lens.nz -> des_y3_lens_zcenter.nz for zcenter;
         # os.path.splitext splits "des_y3_lens.nz" into ("des_y3_lens", ".nz")
         stem, extension = os.path.splitext(config[f"{sample}_file"])
@@ -477,15 +523,18 @@ def main():
             dataset_text_for(
                 dataset_path=dataset_path,
                 lens_file=outputs["lens"]["name"],
-                source_file=outputs["source"]["name"])
+                source_file=outputs["source"]["name"],
+            )
 
     existing = []
     for path in files_to_write:
         if os.path.exists(path):
             existing.append(path)
     if existing and not args.overwrite:
-        sys.exit("these files exist; rerun with --overwrite to replace "
-                 "them:\n  " + "\n  ".join(existing))
+        sys.exit(
+            "these files exist; rerun with --overwrite to replace "
+            "them:\n  " + "\n  ".join(existing),
+        )
 
     # ---- write -------------------------------------------------------------
     for path, text in files_to_write.items():
@@ -496,15 +545,19 @@ def main():
     for sample in ("lens", "source"):
         out = outputs[sample]
         ncells = out["last"] - out["first"] + 1
-        print(f"  {sample}: {ncells} cells (FITS rows {out['first']} to "
-              f"{out['last']}), dz = {out['dz']:.6g}, column 0 = "
-              f"{choice['fits_column']} starting at {out['z_first']!r}")
+        print(
+            f"  {sample}: {ncells} cells (FITS rows {out['first']} to "
+            f"{out['last']}), dz = {out['dz']:.6g}, column 0 = "
+            f"{choice['fits_column']} starting at {out['z_first']!r}",
+        )
     print("\nset in the likelihood block of the yaml:")
     print(f"    photoz_zmid_convention: {choice['photoz_zmid_convention']}")
     if args.zcolumn == "zcenter":
         print(f"    data_file: {zcenter_dataset}")
-        print("\nNOTE: read scripts/README.md (FAQ: Why do the zcenter tables "
-              "not reproduce the zleft tables?) before using these files.")
+        print(
+            "\nNOTE: read scripts/README.md (FAQ: Why do the zcenter tables "
+            "not reproduce the zleft tables?) before using these files.",
+        )
     return 0
 
 

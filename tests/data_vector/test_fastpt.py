@@ -81,12 +81,29 @@ import cocoa_test_utils as u
 # the classes; assigning each return value to the usual module-level
 # name is what makes pytest collect it here, with unchanged test ids.
 TestCfastptVsFastptSweep = u.fastpt_sweep_suite(
-    u, name="TestCfastptVsFastptSweep",
+    u,
+    name="TestCfastptVsFastptSweep",
     cases=(
-        ('test_x27_cfastpt_vs_fastpt_sweep', 27, 'example1', 'example1 (cosmic shear'),
-        ('test_x28_cfastpt_vs_fastpt_sweep_3x2pt', 28, 'example2', 'example2 (3x2pt'),
-        ('test_x29_cfastpt_vs_fastpt_sweep_2x2pt', 29, 'example2_2x2pt', 'example2_2x2pt (2x2pt'),
-    ))
+        (
+            'test_x27_cfastpt_vs_fastpt_sweep',
+            27,
+            'example1',
+            'example1 (cosmic shear',
+        ),
+        (
+            'test_x28_cfastpt_vs_fastpt_sweep_3x2pt',
+            28,
+            'example2',
+            'example2 (3x2pt',
+        ),
+        (
+            'test_x29_cfastpt_vs_fastpt_sweep_2x2pt',
+            29,
+            'example2_2x2pt',
+            'example2_2x2pt (2x2pt',
+        ),
+    ),
+)
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead, so this block stays

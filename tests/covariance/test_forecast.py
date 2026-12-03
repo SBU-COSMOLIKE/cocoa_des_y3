@@ -54,6 +54,8 @@ def test_forecast_adapter(tmp_path):
     # expected_sizes = (900, 525): the real-space and Fourier
     # measurement layouts.
     check_project_forecast(
-        interface=ci, survey=survey, expected_sizes=(900, 525),
+        interface=ci,
+        survey=survey,
+        expected_sizes=(900, 525),
         directory=tmp_path,
     )

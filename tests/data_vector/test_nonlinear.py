@@ -50,11 +50,23 @@ import cocoa_test_utils as u
 # the classes; assigning each return value to the usual module-level
 # name is what makes pytest collect it here, with unchanged test ids.
 TestHalofitVsEE2 = u.nonlinear_suite(
-    u, name="TestHalofitVsEE2",
+    u,
+    name="TestHalofitVsEE2",
     cases=(
-        ('test_nl1_halofit_vs_ee2_cosmic_shear', 'NL1', 'example1', 'example1 (cosmic shear'),
-        ('test_nl2_halofit_vs_ee2_3x2pt', 'NL2', 'example2', 'example2 (3x2pt'),
-    ))
+        (
+            'test_nl1_halofit_vs_ee2_cosmic_shear',
+            'NL1',
+            'example1',
+            'example1 (cosmic shear',
+        ),
+        (
+            'test_nl2_halofit_vs_ee2_3x2pt',
+            'NL2',
+            'example2',
+            'example2 (3x2pt',
+        ),
+    ),
+)
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead, so this block stays

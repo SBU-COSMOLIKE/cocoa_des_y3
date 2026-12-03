@@ -51,9 +51,13 @@ import cocoa_test_utils as u
 # collect it here, with unchanged test ids. The numbers name the
 # methods and the printed reports; the label opens every report line.
 TestExample4ThreeXTwo = u.example_suite(
-    u, name="TestExample4ThreeXTwo", example="example4",
+    u,
+    name="TestExample4ThreeXTwo",
+    example="example4",
     label="des_y1 (3x2pt",
-    numbers=("x19", "x20"), tatt_numbers=("x21", "x22"))
+    numbers=("x19", "x20"),
+    tatt_numbers=("x21", "x22"),
+)
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead, so this block stays

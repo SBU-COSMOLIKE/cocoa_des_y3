@@ -52,7 +52,17 @@ matplotlib.rcParams['legend.labelspacing'] = 0.77
 matplotlib.rcParams['savefig.bbox'] = 'tight'
 matplotlib.rcParams['savefig.format'] = 'pdf'
 
-parameter = [u'omegam',u'sigma8', u'As_1e9', u'ns', u'SS8', u'omegab', u'H0', u'w', u'wa']
+parameter = [
+    u'omegam',
+    u'sigma8',
+    u'As_1e9',
+    u'ns',
+    u'SS8',
+    u'omegab',
+    u'H0',
+    u'w',
+    u'wa',
+]
 # The folder the script runs in; the chains are read from ../chains
 # relative to it, and the temporary chain files are written into it.
 chaindir=os.getcwd()
@@ -62,11 +72,19 @@ chaindir=os.getcwd()
 # the 1D and 2D density estimates; range_confidence sets the confidence
 # limit that fixes each parameter's plotted range. The second set reads
 # the saved files, whose burn-in is already removed (ignore_rows 0).
-analysissettings={'smooth_scale_1D':0.35,'smooth_scale_2D':0.35,'ignore_rows': u'0.5',
-'range_confidence' : u'0.01'}
+analysissettings={
+    'smooth_scale_1D':0.35,
+    'smooth_scale_2D':0.35,
+    'ignore_rows': u'0.5',
+    'range_confidence' : u'0.01',
+}
 
-analysissettings2={'smooth_scale_1D':0.35,'smooth_scale_2D':0.35,'ignore_rows': u'0.0',
-'range_confidence' : u'0.01'}
+analysissettings2={
+    'smooth_scale_1D':0.35,
+    'smooth_scale_2D':0.35,
+    'ignore_rows': u'0.0',
+    'range_confidence' : u'0.01',
+}
 
 # The two chains compared, by the output prefix Cobaya gave them
 root_chains = (
@@ -82,21 +100,41 @@ p = samples.getParams()
 # s8omegamp5 = sigma_8 Omega_m^0.5 is a derived parameter of the
 # chain, and 0.5477225575 = sqrt(0.3), so SS8 = sigma_8 (Omega_m/0.3)^0.5,
 # the S_8 of weak-lensing analyses.
-samples.addDerived(p.omegam*p.H0/100.,name='gamma',label='{\\Omega_m h}')
-samples.addDerived(p.s8omegamp5/0.5477225575,name='SS8',label='{S_8}')
+samples.addDerived(
+    p.omegam*p.H0/100.,
+    name='gamma',
+    label='{\\Omega_m h}',
+)
+samples.addDerived(
+    p.s8omegamp5/0.5477225575,
+    name='SS8',
+    label='{S_8}',
+)
 samples.saveAsText(chaindir + '/.VM_P4_TMP1')
 # --------------------------------------------------------------------------------
 samples=loadMCSamples(chaindir + '/../chains/' + root_chains[1],settings=analysissettings)
 p = samples.getParams()
-samples.addDerived(p.omegam*p.H0/100.,name='gamma',label='{\\Omega_m h}')
-samples.addDerived(p.s8omegamp5/0.5477225575,name='SS8',label='{S_8}')
+samples.addDerived(
+    p.omegam*p.H0/100.,
+    name='gamma',
+    label='{\\Omega_m h}',
+)
+samples.addDerived(
+    p.s8omegamp5/0.5477225575,
+    name='SS8',
+    label='{S_8}',
+)
 samples.saveAsText(chaindir + '/.VM_P4_TMP2')
 # --------------------------------------------------------------------------------
 
 # GetDist triangle-plot settings: tick rotation, contour and legend
 # style, font sizes and the opacity of filled contours; chain_dir is
 # where GetDist looks for the saved chain files.
-g=gplot.getSubplotPlotter(chain_dir=chaindir,analysis_settings=analysissettings2,width_inch=9.5)
+g=gplot.getSubplotPlotter(
+    chain_dir=chaindir,
+    analysis_settings=analysissettings2,
+    width_inch=9.5,
+)
 g.settings.axis_tick_x_rotation=65
 g.settings.lw_contour = 1.2
 g.settings.legend_rect_border = False
@@ -112,24 +150,55 @@ g.legend_labels=False
 # coral, the second as dashed black lines (the third style entry is
 # unused with two chains); legend_loc is in figure coordinates.
 param_3d = None
-g.triangle_plot([chaindir + '/.VM_P4_TMP1', 
+g.triangle_plot(
+    [chaindir + '/.VM_P4_TMP1',
                  chaindir + '/.VM_P4_TMP2'],
-parameter,
-plot_3d_with_param=param_3d,line_args=[
-{'lw': 2.4,'ls': 'solid', 'color':'lightcoral'},
-{'lw': 1.4,'ls': '--', 'color':'black'},
-{'lw': 1.0,'ls': 'solid', 'color': 'indigo'},
-],
-contour_colors=['lightcoral','black','indigo'],
-contour_ls=['solid','--','solid'], 
-contour_lws=[2.4,1.4,1.0],
-filled=[True,False,False],
-shaded=False,
-legend_labels=[
+    parameter,
+    plot_3d_with_param=param_3d,
+    line_args=[
+        {
+            'lw': 2.4,
+            'ls': 'solid',
+            'color':'lightcoral',
+        },
+        {
+            'lw': 1.4,
+            'ls': '--',
+            'color':'black',
+        },
+        {
+            'lw': 1.0,
+            'ls': 'solid',
+            'color': 'indigo',
+        },
+    ],
+    contour_colors=[
+        'lightcoral',
+        'black',
+        'indigo',
+    ],
+    contour_ls=[
+        'solid',
+        '--',
+        'solid',
+    ],
+    contour_lws=[
+        2.4,
+        1.4,
+        1.0,
+    ],
+    filled=[
+        True,
+        False,
+        False,
+    ],
+    shaded=False,
+    legend_labels=[
 'DES-Y1 CS',
 'DES-Y1 3x2pt'
 ],
-legend_loc=(0.48, 0.80))
+    legend_loc=(0.48, 0.80),
+)
 
 # export() without a file name writes <script name>.pdf in the
 # current folder

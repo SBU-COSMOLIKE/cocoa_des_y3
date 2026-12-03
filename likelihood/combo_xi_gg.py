@@ -11,7 +11,10 @@ clustering (gg, entries 800-899). The entries of the other blocks are zero
 in the theory vector and removed from the covariance.
 """
 
-from cobaya.likelihoods.des_y3._cosmolike_prototype_base import _cosmolike_prototype_base, survey
+from cobaya.likelihoods.des_y3._cosmolike_prototype_base import (
+    _cosmolike_prototype_base,
+    survey,
+)
 import cosmolike_des_y3_interface as ci
 import numpy as np
 

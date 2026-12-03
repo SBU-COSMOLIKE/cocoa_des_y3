@@ -12,7 +12,10 @@ entries 400-799) and galaxy clustering w(theta) (the gg block, entries
 removed from the covariance.
 """
 
-from cobaya.likelihoods.des_y3._cosmolike_prototype_base import _cosmolike_prototype_base, survey
+from cobaya.likelihoods.des_y3._cosmolike_prototype_base import (
+    _cosmolike_prototype_base,
+    survey,
+)
 import cosmolike_des_y3_interface as ci
 import numpy as np
 

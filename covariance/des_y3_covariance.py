@@ -36,7 +36,11 @@ from cosmolike_notebook_utils.covariance.forecast import (
 from cosmolike_notebook_utils import covariance as cov
 
 
-def configuration(accuracy_boost=None, gaussian=None, **accuracy_overrides):
+def configuration(
+    accuracy_boost=None,  # common covariance accuracy multiplier; None reads default.yaml
+    gaussian=None,  # Gaussian covariance options for projection and alignments
+    **accuracy_overrides,  # per-setting overrides for default.yaml
+):
     """Return the resolved survey, cosmology and accuracy settings.
 
     The catalog numbers below come from the DES Y3 2pt release; the
@@ -67,13 +71,18 @@ def configuration(accuracy_boost=None, gaussian=None, **accuracy_overrides):
     """
     numerical = cov.load_covariance_accuracy(
         filename=Path(__file__).with_name("default.yaml"),
-        accuracy_boost=accuracy_boost, **accuracy_overrides,
+        accuracy_boost=accuracy_boost,
+        **accuracy_overrides,
     )
 
     # 16 integer edges, logarithmically spaced, give 15 Fourier bands
     # [band_first, band_last] covering multipoles 30 to 4000; both ends of
     # a band are included, so every integer multipole falls in one band.
-    band_edges = np.rint(np.geomspace(30, 4001, 16)).astype(np.int32)
+    band_edges = np.rint(np.geomspace(
+        30,
+        4001,
+        16,
+    )).astype(np.int32)
 
     # The fiducial is shared by G, SSC and cNG; CAMB runs only once. H0 is
     # in km/s/Mpc, As_1e9 = 10^9 A_s, w0pwa = w0 + wa (so wa = 0 here), mnu
@@ -126,30 +135,65 @@ def configuration(accuracy_boost=None, gaussian=None, **accuracy_overrides):
         # distributions in likelihood/params_lens.yaml, from which Cobaya
         # draws starting points.
         "area_deg2": 4143.0,
-        "lens_density_arcmin2": [0.02206991865140178, 0.03811556894595951,
-                                  0.05828770119609519, 0.02945872243588231,
-                                  0.02514319207202297],
-        "source_density_arcmin2": [1.475584985490327, 1.479383426887689,
-                                    1.483671693529899, 1.461247850098986],
-        "sigma_e_component": [0.2435002682964671, 0.2621945854120855,
-                              0.2588927276307921, 0.3096827008528927],
-        "bias": [1.7, 1.7, 1.7, 2.0, 2.0],
+        "lens_density_arcmin2": [
+            0.02206991865140178,
+            0.03811556894595951,
+            0.05828770119609519,
+            0.02945872243588231,
+            0.02514319207202297,
+        ],
+        "source_density_arcmin2": [
+            1.475584985490327,
+            1.479383426887689,
+            1.483671693529899,
+            1.461247850098986,
+        ],
+        "sigma_e_component": [
+            0.2435002682964671,
+            0.2621945854120855,
+            0.2588927276307921,
+            0.3096827008528927,
+        ],
+        "bias": [
+            1.7,
+            1.7,
+            1.7,
+            2.0,
+            2.0,
+        ],
 
         # theta_edges_arcmin: 21 edges, 20 logarithmic angular bins.
         # a_edges: the redshift shells of the super-sample covariance, as
         # scale factors a = 1/(1+z), increasing from the distant boundary
         # (z = 3.1) to the observer (z = 1e-5).
-        "theta_edges_arcmin": np.geomspace(start=2.5, stop=250.0, num=21),
-        "a_edges": 1.0/(1.0+np.array([3.1, 2., 1.5, 1., .7, .4, .2, 1.e-5])),
+        "theta_edges_arcmin": np.geomspace(
+            start=2.5,
+            stop=250.0,
+            num=21,
+        ),
+        "a_edges": 1.0/(1.0+np.array([
+            3.1,
+            2.,
+            1.5,
+            1.,
+            .7,
+            .4,
+            .2,
+            1.e-5,
+        ])),
     }
     settings.update(numerical)
     settings["gaussian"] = gaussian_model(
-        gaussian=gaussian, nsource=len(settings["source_density_arcmin2"]),
+        gaussian=gaussian,
+        nsource=len(settings["source_density_arcmin2"]),
     )
     return settings
 
 
-def initialize(interface, settings):
+def initialize(
+    interface,  # imported cosmolike_des_y3_interface module
+    settings,  # survey, cosmology and accuracy settings from configuration()
+):
     """Run CAMB once and install the complete forecast state without a covariance.
 
     The CAMB run uses settings["cosmology"]; the installed state is the
@@ -166,13 +210,20 @@ def initialize(interface, settings):
         likelihood covariance, data vector and mask are never loaded.
     """
     return initialize_forecast(
-        interface=interface, settings=settings,
+        interface=interface,
+        settings=settings,
         project=Path(__file__).resolve().parents[1],
     )
 
 
-def compute(interface, settings, space="real", rows=None, progress=None,
-            backend=None):
+def compute(
+    interface,  # compiled DES Y3 covariance interface
+    settings,  # survey, cosmology and accuracy settings from configuration()
+    space="real",  # real-space angular bins or Fourier-space E-mode bands
+    rows=None,  # optional [n_rows, 3] subset of (probe, field A, field B)
+    progress=None,  # optional callback receiving the stage and elapsed seconds
+    backend=None,  # direct covariance bindings; None uses the notebook wrappers
+):
     """Return the galaxy/shear forecast with G, SSC, connected and total matrices.
 
     Arguments:
@@ -195,6 +246,10 @@ def compute(interface, settings, space="real", rows=None, progress=None,
         its E-mode spectrum there, no xi_minus).
     """
     return compute_forecast(
-        interface=interface, settings=settings, space=space, rows=rows,
-        progress=progress, backend=backend,
+        interface=interface,
+        settings=settings,
+        space=space,
+        rows=rows,
+        progress=progress,
+        backend=backend,
     )

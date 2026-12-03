@@ -50,9 +50,13 @@ import cocoa_test_utils as u
 # collect it here, with unchanged test ids. The numbers name the
 # methods and the printed reports; the label opens every report line.
 TestExample3CosmicShear = u.example_suite(
-    u, name="TestExample3CosmicShear", example="example3",
+    u,
+    name="TestExample3CosmicShear",
+    example="example3",
     label="des_y1 (cosmic shear",
-    numbers=("x15", "x16"), tatt_numbers=("x17", "x18"))
+    numbers=("x15", "x16"),
+    tatt_numbers=("x17", "x18"),
+)
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead, so this block stays

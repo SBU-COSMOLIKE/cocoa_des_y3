@@ -54,9 +54,13 @@ TATT_MASK_VARIANTS = {
 
 
 if __name__ == "__main__":
-    sys.exit(u.freeze_main(
-        u, script_file=__file__, usage=__doc__,
-        vectors=VECTORS,
-        mask_variants=TATT_MASK_VARIANTS,
-        data_ignore=(".DS_Store", "*.fits"),
-    ))
+    sys.exit(
+        u.freeze_main(
+            u,
+            script_file=__file__,
+            usage=__doc__,
+            vectors=VECTORS,
+            mask_variants=TATT_MASK_VARIANTS,
+            data_ignore=(".DS_Store", "*.fits"),
+        ),
+    )

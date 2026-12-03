@@ -71,7 +71,10 @@ DCHI2_MEASURED = 2.120959e-05
 # the class; assigning its return value to the usual module-level name
 # is what makes pytest collect it here, with unchanged test ids.
 TestNonLimberLowrankGG = u.lowrank_gg_suite(
-    u, name="TestNonLimberLowrankGG", measured=DCHI2_MEASURED)
+    u,
+    name="TestNonLimberLowrankGG",
+    measured=DCHI2_MEASURED,
+)
 
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead, so this block stays

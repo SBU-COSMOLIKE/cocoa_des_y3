@@ -12,7 +12,10 @@ entries 800-899), the whole vector; only the mask of the data set removes
 entries (the scale cuts).
 """
 
-from cobaya.likelihoods.des_y3._cosmolike_prototype_base import _cosmolike_prototype_base, survey
+from cobaya.likelihoods.des_y3._cosmolike_prototype_base import (
+    _cosmolike_prototype_base,
+    survey,
+)
 import cosmolike_des_y3_interface as ci
 import numpy as np
 
