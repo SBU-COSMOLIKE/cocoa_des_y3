@@ -4,7 +4,7 @@ to the shared Cocoa test machinery.
 The machinery itself (frozen-state verification, the chi2 pipeline,
 the worker subprocesses, the race and baryon checks, the
 CFASTPT-vs-FASTPT comparison, and the terminal reports) lives in
-external_modules/code/cosmolike_core/cocoa_testing.py. This file holds
+external_modules/code/cosmolike_core/cocoa_testing/. This file holds
 what belongs to des_y3 alone: the examples table, which covers both DES
 data generations (examples 1 and 2, plus the 2x2pt reduction of example
 2, evaluate the Y3 data set; examples 3 and 4, plus the 2x2pt reduction
@@ -26,7 +26,7 @@ deliberate maintainer action (generate_frozen_reference.py --overwrite).
 Each test quantity is computed in a worker subprocess, a separate Python
 process: CosmoLike keeps the data-vector dimensions in C global variables
 and aborts a process in which a configuration of different dimensions
-initializes after the first (cocoa_testing.py, WORKER ISOLATION).
+initializes after the first (cocoa_testing/, WORKER ISOLATION).
 """
 
 import os
@@ -62,13 +62,13 @@ _CORE_DIR = os.path.abspath(
 if _CORE_DIR not in sys.path:
     sys.path.insert(0, _CORE_DIR)
 import cocoa_testing as _cct
-# cocoa_testing_suites holds the factories that build whole shared
+# cocoa_testing.suites holds the factories that build whole shared
 # test classes bound to this module; the project's test files assign
 # their return values to the module-level names pytest collects
-import cocoa_testing_suites as _cct_suites
-# cocoa_testing_freeze is the shared machinery behind the
+from cocoa_testing import suites as _cct_suites
+# cocoa_testing.freeze is the shared machinery behind the
 # maintainer tool generate_frozen_reference.py
-import cocoa_testing_freeze as _cct_freeze
+from cocoa_testing import freeze as _cct_freeze
 
 # ---- the project data ------------------------------------------------------
 
