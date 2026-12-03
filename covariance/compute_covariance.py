@@ -69,7 +69,7 @@ from cosmolike_notebook_utils.covariance.command_line import run_covariance
 # angular-bin measurement is the native DES Y3 space (YAML covariance.space
 # can select "fourier"); joint=False selects the galaxy/shear adapter rather
 # than the cluster 6x2pt+N one.
-if __name__ == "__main__":
+if "__main__" == __name__:
     run_covariance(
         interface=ci,
         survey=survey,

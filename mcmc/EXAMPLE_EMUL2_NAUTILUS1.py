@@ -46,5 +46,5 @@ from cocoa_hybrid_sampling import run
 
 # __name__ is "__main__" only when this file runs as a script, so an
 # import of this file does not start a run.
-if __name__ == "__main__":
+if "__main__" == __name__:
     run(mode="nautilus", project=project, example=1)

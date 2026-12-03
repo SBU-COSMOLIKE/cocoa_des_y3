@@ -248,7 +248,7 @@ def configure(**overrides):
     """
     if "nonlimber_zmax" in overrides:
         endpoint = float(overrides["nonlimber_zmax"])
-        if not np.isfinite(endpoint) or endpoint < 4.0:
+        if not np.isfinite(endpoint) or 4.0 > endpoint:
             raise ValueError(f"nonlimber_zmax = {endpoint}; choose a finite value >= 4.0")
 
     if overrides.get("photoz_histogram_akima", 0) not in (0, 1):
@@ -375,7 +375,7 @@ def init_cosmolike(
     )
     # galaxy bias exists only with lens galaxies: cosmic shear alone
     # ("xi") skips it, as the likelihood does
-    if CLprobe is not None and CLprobe != "xi":
+    if CLprobe is not None and "xi" != CLprobe:
         ci.init_bias(bias_model=_CONFIG["bias_model"])
     return ini
 
@@ -984,7 +984,7 @@ def C_gg_tomo(
         baryon_sims=baryon_sims,
         allsims_file=allsims,
     )
-    if limber == 1:
+    if 1 == limber:
         return ci.C_gg_tomo_limber(l=ell)
     else:
         return ci.C_gg_tomo(l=ell)

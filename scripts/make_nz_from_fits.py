@@ -150,7 +150,7 @@ def read_dataset_keys(dataset_path):
         for line in f:
             # skip blank lines and lines commented out with '#'
             text = line.strip()
-            if text == "" or text.startswith("#"):
+            if "" == text or text.startswith("#"):
                 continue
             if "=" not in text:
                 continue
@@ -325,12 +325,12 @@ def select_rows(
     """
     ncells = len(nz["Z_LOW"])
     keep = np.ones(ncells, dtype=bool)
-    keep[nz["Z_LOW"] < 0.0] = False
+    keep[0.0 > nz["Z_LOW"]] = False
     if zhigh_max is not None:
         keep[nz["Z_HIGH"] > zhigh_max] = False
     dropped = np.logical_not(keep)
     # any nonzero value in a dropped row is an error, not a trim
-    if np.any(nz["bins"][dropped, :] != 0.0):
+    if np.any(0.0 != nz["bins"][dropped, :]):
         rule = "Z_LOW >= 0"
         if zhigh_max is not None:
             rule = rule + f" and Z_HIGH <= {zhigh_max}"
@@ -412,14 +412,14 @@ def dataset_text_for(
     replaced = {"nz_lens_file": 0, "nz_source_file": 0}
     for i in range(len(lines)):
         key = lines[i].split("=", 1)[0].strip()
-        if key == "nz_lens_file":
+        if "nz_lens_file" == key:
             lines[i] = f"nz_lens_file = {lens_file}\n"
             replaced[key] += 1
-        elif key == "nz_source_file":
+        elif "nz_source_file" == key:
             lines[i] = f"nz_source_file = {source_file}\n"
             replaced[key] += 1
     for key, count in replaced.items():
-        if count != 1:
+        if 1 != count:
             sys.exit(f"{dataset_path}: {key} appears {count} times, "
                      "expected once")
     return "".join(lines)
@@ -516,7 +516,7 @@ def main():
     for sample in ("lens", "source"):
         files_to_write[outputs[sample]["path"]] = "".join(
             outputs[sample]["lines"])
-    if args.zcolumn == "zcenter":
+    if "zcenter" == args.zcolumn:
         stem, extension = os.path.splitext(config["dataset_file"])
         zcenter_dataset = stem + choice["suffix"] + extension
         files_to_write[os.path.join(DATA_DIR, zcenter_dataset)] = \
@@ -552,7 +552,7 @@ def main():
         )
     print("\nset in the likelihood block of the yaml:")
     print(f"    photoz_zmid_convention: {choice['photoz_zmid_convention']}")
-    if args.zcolumn == "zcenter":
+    if "zcenter" == args.zcolumn:
         print(f"    data_file: {zcenter_dataset}")
         print(
             "\nNOTE: read scripts/README.md (FAQ: Why do the zcenter tables "
@@ -561,5 +561,5 @@ def main():
     return 0
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
     sys.exit(main())

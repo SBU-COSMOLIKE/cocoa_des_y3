@@ -112,7 +112,7 @@ class TestHybridEmulator(unittest.TestCase):
             flush=True,
         )
         frozen = project / "tests/fisher_reference"
-        if probe == "3x2pt":
+        if "3x2pt" == probe:
             frozen /= "3x2pt"
         prior = frozen / "prior_50.txt"
         focused = frozen / "focused_25.txt"
@@ -149,5 +149,5 @@ class TestHybridEmulator(unittest.TestCase):
         )
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
     unittest.main(verbosity=2)

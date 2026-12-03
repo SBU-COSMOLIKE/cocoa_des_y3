@@ -211,7 +211,7 @@ def main(
     if args.ladder and args.validate_fisher_steps:
         parser.error("--ladder belongs to the cheap screen, not --validate-fisher-steps.")
     benchmark = project / "tests/fisher_reference"
-    if args.probe == "3x2pt":
+    if "3x2pt" == args.probe:
         benchmark /= "3x2pt"
     benchmark_yaml = benchmark / "benchmark.yaml"
     if args.configuration is None:
@@ -224,13 +224,13 @@ def main(
     if args.mpi:
         from mpi4py import MPI
         mpi_comm = MPI.COMM_WORLD
-    elif int(os.environ.get("OMPI_COMM_WORLD_SIZE", "1")) > 1:
+    elif 1 < int(os.environ.get("OMPI_COMM_WORLD_SIZE", "1")):
         parser.error("Use --mpi with mpirun to distribute work without duplicate writes.")
-    if args.models < 1 or args.limit <= 0:
+    if 1 > args.models or 0 >= args.limit:
         parser.error("models and limit must be positive")
     points_file = args.points.resolve() if args.points is not None else None
     if args.plot_only is not None:
-        if mpi_comm is not None and mpi_comm.Get_rank() != 0:
+        if mpi_comm is not None and 0 != mpi_comm.Get_rank():
             sys.exit(0)
         output = args.plot_only.resolve()
         local = output / "local"
@@ -248,8 +248,8 @@ def main(
     # Use the saved cosmologies for the standard benchmark run.
     # The standard run (benchmark YAML, 50 models, seed 137, no
     # --points table) reads the saved point tables instead of drawing.
-    fixed_benchmark = (standard_configuration and args.models == 50
-                and args.seed == 137 and points_file is None)
+    fixed_benchmark = (standard_configuration and 50 == args.models
+                and 137 == args.seed and points_file is None)
     fisher_reference = args.fisher_reference
     if fisher_reference is not None:
         fisher_reference = fisher_reference.resolve()
@@ -270,7 +270,7 @@ def main(
     # fiducial b_i, limit) and kept as a hard boundary of the bounded
     # Fisher contours.
     amplitude_bias_cuts = {}
-    if standard_configuration and args.probe == "3x2pt":
+    if standard_configuration and "3x2pt" == args.probe:
         scales = (
             1.72716,
             1.65168,
@@ -325,7 +325,7 @@ def main(
         # The saved lens-bin 2 shift is close to zero. Use an absolute step
         # equal to 10% of its benchmark proposal width (0.001 in redshift).
         fisher_steps={"DES_DZ_L2": 0.0001}
-        if fisher and standard_configuration and args.probe == "3x2pt" else None,
+        if fisher and standard_configuration and "3x2pt" == args.probe else None,
         validate_fisher_steps=args.validate_fisher_steps,
         save_fisher_contours=args.save_fisher_contours,
         fisher_reference=None if args.no_fisher else fisher_reference,
@@ -338,5 +338,5 @@ def main(
     )
     sys.exit(1 if failed else 0)
 
-if __name__ == "__main__":
+if "__main__" == __name__:
     main()

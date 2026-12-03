@@ -53,7 +53,7 @@ TATT_MASK_VARIANTS = {
 }
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
     sys.exit(
         u.freeze_main(
             u,

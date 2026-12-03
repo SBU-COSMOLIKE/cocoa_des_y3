@@ -26,7 +26,7 @@ import cosmolike_des_y3_interface as native
 from cocoa_nz_study import main
 
 
-if __name__ == "__main__":
+if "__main__" == __name__:
     main(
         harness=harness,
         native=native,
