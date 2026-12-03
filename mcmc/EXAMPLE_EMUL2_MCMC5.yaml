@@ -12,6 +12,17 @@ likelihood:
     # data_file: the .dataset file naming the data vector, covariance, n(z) files and mask
     data_file: des_y3_real.dataset
 
+    # numerical accuracy
+    # the options below are used only when use_emulator: 0 or 2
+    # integration_accuracy: how many quadrature nodes the line-of-sight integrals use.
+    # Each C_ell is an integral over comoving distance, computed as a weighted sum of the
+    # integrand at fixed Gauss-Legendre nodes. This integer is a level on a ladder of
+    # base node counts; every probe uses the same level, on its own ladder (cosmic
+    # shear: 0 -> 96, 1 -> 128, 2 -> 256, 3 -> 512, ...; galaxy-galaxy lensing: 0 -> 64,
+    # then the same). More nodes = more accurate, slower. accuracyboost, the global
+    # knob for CosmoLike's tables, does not change these node counts
+    integration_accuracy: 1
+
     # table limits
     # the options below are used only when use_emulator: 0 or 2
     # kmax_boltzmann: largest wavenumber [1/Mpc] of the P(k, z) asked of CAMB (or the
