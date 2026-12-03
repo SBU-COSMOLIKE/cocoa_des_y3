@@ -51,7 +51,7 @@ measured.
     12. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
 3. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
     1. [Running the comparison](#emulator_running)
-    2. [Emulator training range](#emulator_training_range)
+    2. [Analysis and emulator bounds](#emulator_training_range)
     3. [Saved comparison figures](#emulator_figures)
     4. [Full 3×2pt](#emulator_3x2pt)
     5. [Benchmarks and the physics guard](#emulator_benchmarks)
@@ -538,7 +538,7 @@ Galaxy-galaxy lensing, measured:
   (3,2) and (4,2), contribute 0.007 and 0.006. The test pins
   $\Delta\chi^2 = 0.01204$ to 5%.
 
-Across the examples' prior box ($\Omega_m$ in $[0.2, 0.5]$,
+Across the prior box used for this scan ($\Omega_m$ in $[0.2, 0.5]$,
 $w_0 + w_a$ in $[-3, -0.01]$; 25 drawn and 5 held models, seed base
 137) with the examples' amplitude cut, which keeps the ratio
 $(A_s/A_s^{\rm fid})(b_i/b_i^{\rm fid})^2 \le 8$ over the sampled
@@ -660,7 +660,8 @@ the H₀ values in the saved point tables.
 
 [compare_emulator_camb.py](../compare_emulator_camb.py) reads the saved
 [benchmark](../fisher_reference/) and its 50 broad and 25 focused cosmologies,
-restricts $`0.2 < \Omega_m < 0.5`$, and fixes $`\sum m_\nu=0.06`$ eV.
+applies $`0.2 < \Omega_m < 0.475`$ and $`0.89 \le n_s \le 1.04`$,
+with $`\sum m_\nu=0.06`$ eV.
 For the broad-prior sample, nuisance parameters stay at the example's
 declared evaluation point. Both routes use plain `mead2020`.
 
@@ -724,11 +725,16 @@ on this slice. It is not a profile-likelihood or marginalized-posterior
 exclusion test, and the prior draws are not posterior samples.
 
 <!-- hybrid-emulator figure -->
-### Emulator training range <a name="emulator_training_range"></a>
+### Analysis and emulator bounds <a name="emulator_training_range"></a>
+
+Each comparison intersects the sampled priors with the analysis limits
+below and the emulator support cuts. Archived points and plots retain the
+ranges recorded when they were generated.
 
 | Parameter | Range |
 | --- | --- |
-| Total matter density | 0.2 < Ωm < 0.5 |
+| Total matter density | 0.2 < Ωm < 0.475 |
+| Scalar spectral index | 0.89 ≤ nₛ ≤ 1.04, within the example prior |
 | Primordial amplitude | 1 < 10⁹ Aₛ ≤ 3.5 |
 | Hubble constant | H₀ < 85 km/s/Mpc |
 | Present dark-energy equation of state in CPL | w₀ > −2 |
