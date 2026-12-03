@@ -599,7 +599,7 @@ for bit (test 9). The noise is $\sigma$ of `get_stencil_noise`
 of five evaluations spaced $h = 0.025$ apart, in $\sqrt{\chi^2}$ units,
 the jitter one evaluation adds to a derivative column.
 
-Measured on 2026-11-18 (OMP 4), $\sigma$ in $\sqrt{\chi^2}$ units:
+Measured with 4 OpenMP threads, $\sigma$ in $\sqrt{\chi^2}$ units:
 
 | stencil noise σ | w₀ | wₐ | `DES_B1_5` |
 |---|---|---|---|

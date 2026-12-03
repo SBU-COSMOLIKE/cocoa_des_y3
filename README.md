@@ -26,28 +26,25 @@ From `Cocoa/Readme` instructions:
 > Cocoa provides several cosmolike projects that can be loaded and compiled using `setup_cocoa.sh` and `compile_cocoa.sh` scripts. To activate them, comment the following lines on `set_installation_options.sh` 
 > 
 >     [Adapted from Cocoa/set_installation_options.sh shell script]
->     (...)
->
->     # ------------------------------------------------------------------------------
->     # The keys below control which cosmolike projects will be installed and compiled
->     # ------------------------------------------------------------------------------
 >     #export IGNORE_COSMOLIKE_LSST_Y1_CODE=1
->     (...)
+>     #export IGNORE_COSMOLIKE_DES_3PCF_CODE=1
 >     export IGNORE_COSMOLIKE_DES_Y3_CODE=1
->
+>     #export IGNORE_COSMOLIKE_DESXPLANCK_CODE=1
+>     export IGNORE_COSMOLIKE_ROMAN_FOURIER_CODE=1
+>     #export IGNORE_COSMOLIKE_ROMAN_REAL_CODE=1
+>     # WARNING: des_y6 is not production ready.
+>     #export IGNORE_COSMOLIKE_DES_Y6_CODE=1
 >     (...)
->     # ------------------------------------------------------------------------------
->     # Cosmolike projects below -------------------------------------------
->     # ------------------------------------------------------------------------------
+>     # Private CosmoLike projects
+>     #export IGNORE_COSMOLIKE_LSSTY1XDESI_CODE=1
+>     export IGNORE_COSMOLIKE_ROMAN_KL_CODE=1
+>     # Generic project for testing CosmoLike cluster code.
+>     # DES cluster data are maintained in the DES Y6 project.
+>     export IGNORE_COSMOLIKE_DES_CLUSTER_CODE=1
 >     (...)
->     export DES_Y3_URL="https://github.com/CosmoLike/cocoa_des_y3.git"
+>     export DES_Y3_URL="https://github.com/SBU-COSMOLIKE/cocoa_des_y3.git"
 >     export DES_Y3_NAME="des_y3"
->     #Pin the project version with at most one of the keys below (COMMIT, BRANCH, or TAG).
->     #If more than one is set, COMMIT wins over BRANCH, and BRANCH wins over TAG.
->     #If none is set, Cocoa loads the latest commit on the repository default branch.
->     #export DES_Y3_GIT_BRANCH="main"
->     #export DES_Y3_GIT_COMMIT="abc"
->     export DES_Y3_GIT_TAG="v5.05"
+>     export DES_Y3_GIT_BRANCH="lowrank_fftlog"
 
 > [!NOTE]
 > In case users need to rerun `setup_cocoa.sh`, Cocoa will not download previously installed packages, cosmolike projects, or large datasets, unless the following keys are set on `set_installation_options.sh`
