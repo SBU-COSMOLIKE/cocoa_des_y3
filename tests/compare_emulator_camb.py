@@ -44,7 +44,7 @@ With --advisory, large delta_chi2 values are only reported, and the run
 fails only on an incomplete calculation (a missing CAMB prediction, no
 valid vector, or an incomplete Fisher calculation). Look
 first at status.txt and summary.txt in the run folder below chains/.
-The procedure itself is cocoa_testing.run_matter_emulator_prior_check
+The procedure itself is shared_test_units.run_matter_emulator_prior_check
 (cosmolike_core); this file only selects the project's benchmark.
 """
 
@@ -71,7 +71,7 @@ sys.path.insert(0, str(interface))
 sys.path.insert(0, str(root / "cobaya"))
 
 import cosmolike_des_y3_interface as ci
-from cocoa_testing import (
+from shared_test_units import (
     run_matter_emulator_prior_check,
     plot_matter_emulator_fisher,
 )

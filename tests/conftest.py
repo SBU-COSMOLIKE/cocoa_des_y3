@@ -4,7 +4,7 @@ conftest.py is pytest's per-folder configuration file: pytest finds it by
 walking up from the collected test files and calls the hook functions it
 defines by their fixed names (pytest_addoption, pytest_configure). It
 therefore has to live in this project's tests folder. Its content is the
-shared implementation in cosmolike_core/cocoa_testing/, bound here the
+shared implementation in cosmolike_core/shared_test_units/, bound here the
 same way cocoa_test_utils.py binds the test harness. The options are
 --high (repeat the CFASTPT-vs-FASTPT sweeps at the high-accuracy settings)
 and --mask (the scale-cut mask of the comparison sweeps); the --mask
@@ -28,7 +28,7 @@ def pytest_addoption(parser):
     """Register --high and --mask on pytest's parser.
 
     The shared implementation and its documentation live in
-    cocoa_testing.conftest_addoption.
+    shared_test_units.conftest_addoption.
 
     Arguments:
       parser = pytest's option parser (supplied by pytest).
@@ -43,7 +43,7 @@ def pytest_configure(config):
     """Copy the option values where the test classes read them.
 
     The shared implementation and its documentation live in
-    cocoa_testing.conftest_configure.
+    shared_test_units.conftest_configure.
 
     Arguments:
       config = pytest's configuration object (supplied by pytest).

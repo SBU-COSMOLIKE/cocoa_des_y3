@@ -57,7 +57,7 @@ if "__main__" == __name__:
 
     import cocoa_test_utils as harness
     import cosmolike_des_y3_interface as native
-    from cocoa_nz_study import main
+    from shared_test_units.redshift_study import main
 
     main(
         harness=harness,

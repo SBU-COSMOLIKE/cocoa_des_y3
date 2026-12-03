@@ -7,7 +7,7 @@ is deliberate, and review the printed chi2 values before committing:
 they become the new references the tests compare against.
 
 The machinery and its documentation live in
-cosmolike_core/cocoa_testing/freeze.py (freeze_main lists the modes
+cosmolike_core/shared_test_units/freeze.py (freeze_main lists the modes
 and the stage order); this script keeps the project's data:
 the generated-vector roster, the per-mask descriptor
 variants and the data-copy ignore patterns.
@@ -44,7 +44,7 @@ VECTORS = u.SYNTHETIC_VECTORS
 
 # The --mask reruns of the comparison sweeps read one frozen TATT
 # dataset descriptor per scale-cut mask: identical to the base TATT
-# descriptor except for its mask_file line. cocoa_testing/ builds the
+# descriptor except for its mask_file line. shared_test_units/ builds the
 # name <TATT dataset stem>_<mask>.dataset from the --mask choice, and
 # this project offers the mask "ones" (fastpt_masks in
 # cocoa_test_utils.py). variant -> (base, mask).
