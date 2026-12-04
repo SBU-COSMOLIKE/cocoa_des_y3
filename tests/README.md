@@ -11,20 +11,21 @@ The DES Y3 tests and optional studies are organized as follows.
   $\Delta\chi^2$ results. Run them separately from the routine tests.
 
 ```mermaid
-flowchart TD
-  A["Compiled project"] --> B["data_vector/: predictions, frozen inputs, diagnostics"]
-  E["frozen/ + manifest_sha256.json"] --> B
-  A --> C["Covariance build: unset IGNORE_COSMOLIKE_DES_Y3_COVARIANCE, recompile"]
-  C --> D["covariance/: forecast assembly checks"]
+flowchart TB
+  A["tests/README.md: run both sectors"] --> B["data_vector/README.md"]
+  A --> C["covariance/README.md"]
+  B --> D["frozen/ + manifest_sha256.json: pinned inputs"]
+  D --> E["Asserted checks: Δχ² drift, race conditions, caches"]
+  D --> F["Advisory reports: accuracy, HMCode2020 vs EE2, emulators"]
+  C --> G["Covariance build enabled"]
+  G --> H["Covariance checks: algebra, quadrature, production"]
 ```
 
-The data-vector sector includes the setting-sequence tests
-(`data_vector/test_cache_consistency.py`): they change cosmolike
-settings in one process, as a notebook does between evaluations, and
-compare every result bit for bit with a separate process that saw only
-the final settings. A change the loaded data layout cannot follow must
-stop with a clear message instead of returning numbers computed from
-the earlier settings.
+Frozen regressions read `frozen/`; numerical scans also use saved
+parameter tables and hybrid checks read the production YAMLs. The
+[data-vector guide](data_vector/README.md#cache_ladder) shows how to
+compare cached and fresh predictions. The covariance sector builds
+independent inputs and requires the covariance-enabled project.
 
 # Table of contents
 
@@ -41,31 +42,31 @@ Run the sectors in separate Python invocations: they initialize different
 compiled-library state. Running one project at a time also avoids importing
 another project's same-named test helpers.
 
-**Step :one:**: activate Cocoa.
+**Step 1:** activate Cocoa.
 
 ```bash
 source start_cocoa.sh
 ```
 
-**Step :two:**: run the data-vector sector.
+**Step 2:** run the data-vector sector.
 
 ```bash
 python -m pytest ./projects/des_y3/tests/data_vector
 ```
 
-**Step :three:**: enable covariance generation.
+**Step 3:** enable covariance generation.
 
 ```bash
 unset IGNORE_COSMOLIKE_DES_Y3_COVARIANCE
 ```
 
-**Step :four:**: compile the project.
+**Step 4:** compile the project.
 
 ```bash
 source ./projects/des_y3/scripts/compile_des_y3.sh
 ```
 
-**Step :five:**: run the covariance sector.
+**Step 5:** run the covariance sector.
 
 ```bash
 python -m pytest ./projects/des_y3/tests/covariance
@@ -87,13 +88,13 @@ Use the activated `Cocoa/` directory, as in [Running the tests](#running_tests).
 
 Hybrid examples can be checked without sampling:
 
-**Step :one:**: check configuration 1.
+**Step 1:** check configuration 1.
 
 ```bash
 python ./projects/des_y3/min/EXAMPLE_EMUL2_MINIMIZE1.py --check
 ```
 
-**Step :two:**: check configuration 2.
+**Step 2:** check configuration 2.
 
 ```bash
 python ./projects/des_y3/min/EXAMPLE_EMUL2_MINIMIZE2.py --check
@@ -106,15 +107,11 @@ The NLA twins, configurations 5 and 6, check the same way with
 
 Two slower numerical checks have their own sections in the data-vector guide:
 
-- [Hybrid-emulator accuracy test](data_vector/README.md#hybrid-emulator-accuracy-test)
-  compares the emulated predictions with CAMB at 50 broad and 25 focused
-  saved cosmologies, with its plots. It refuses the saved references
-  until they are
-  [regenerated](data_vector/README.md#fisher_reference_regeneration)
-  at the examples' physics.
+- [Hybrid-emulator accuracy test](data_vector/README.md#matter_emulator_prior)
+  compares emulated predictions with CAMB at 25 broad and 25 focused joint
+  points per probe. Both measured advisory comparisons completed with all
+  rows scored; the [broad and focused results](data_vector/README.md#emulator_figures)
+  report the distinct scientific verdicts.
 - [FoM convergence](data_vector/README.md#fom-convergence)
-  gives the numerical setting every Fisher forecast uses, measured with
-  `--ladder` runs, and a quick screen: the example settings as an MCMC
-  runs them, then four settings, passing when each of the three
-  estimated Fisher figures of merit changes by less than 1% between the
-  last two.
+  reports the measured four-setting screen for shear and 3×2pt, with
+  non-Limber early exits disabled during derivatives.

@@ -11,8 +11,8 @@ OpenMP accelerates each rank's model evaluations. Keep BLAS at one thread.
 The shared Cocoa test uses the numbered example's cosmological priors,
 restricted to 0.2 < Omega_m < 0.475 and 0.89 <= ns <= 1.04. The physical
 baryon density satisfies Omega_b*(H0/100)^2 < 0.035, with mnu fixed at
-0.06 eV. Nuisance parameters stay at the benchmark's
-example point. Both calculations use plain mead2020 (the HMCode2020
+0.06 eV. Both routes use the same cosmology and nuisance values from each
+saved joint row. Both calculations use plain mead2020 (the HMCode2020
 nonlinear model) as the nonlinear matter power. The EMUL2 candidate
 uses emulated distances and spectra.
 
@@ -27,8 +27,8 @@ measurement noise. It is not the difference between two
 fits to the measured data. A point passes when delta_chi2 < --limit
 (default 1). Failed and nonfinite points are kept and counted, never
 redrawn. With the default arguments the points are the saved tables in
-the probe's folder of tests/fisher_reference/: prior_50.txt (50 broad
-points drawn from the prior) and focused_25.txt (25 points drawn near
+the probe's folder of tests/fisher_reference/: prior_25_joint.txt (25 broad
+points drawn from the prior) and focused_25_joint.txt (25 joint points drawn near
 the fiducial from the saved Fisher forecast).
 
 Use EMULATOR_CODE_DIR and EMULATOR_DATA_DIR to select candidate checkouts.
@@ -116,7 +116,7 @@ def main(
     parser.add_argument(
         "--models",
         type=int,
-        default=50,
+        default=25,
     )
     parser.add_argument(
         "--seed",
@@ -206,7 +206,7 @@ def main(
         parser.add_argument(
             "--lcdm",
             action="store_true",
-            help="Fix w0 = -1 and wa = 0 (the benchmark's fiducial is w0 = -0.9)",
+            help="Build a separate model with w0 = -1 and wa = 0 fixed",
         )
     args = parser.parse_args()
     if args.ladder and args.validate_fisher_steps:
@@ -247,17 +247,17 @@ def main(
     output_dir = args.output.resolve() if args.output is not None else None
     local_points = args.local_points.resolve() if args.local_points is not None else None
     # Use the saved cosmologies for the standard benchmark run.
-    # The standard run (benchmark YAML, 50 models, seed 137, no
+    # The standard run (benchmark YAML, 25 models, seed 137, no
     # --points table) reads the saved point tables instead of drawing.
-    fixed_benchmark = (standard_configuration and 50 == args.models
+    fixed_benchmark = (standard_configuration and 25 == args.models
                 and 137 == args.seed and points_file is None)
     fisher_reference = args.fisher_reference
     if fisher_reference is not None:
         fisher_reference = fisher_reference.resolve()
-    if fixed_benchmark and (not fisher or args.save_fisher_contours):
-        points_file = benchmark / "prior_50.txt"
+    if fixed_benchmark and not fisher:
+        points_file = benchmark / "prior_25_joint.txt"
         if local_points is None:
-            local_points = benchmark / "focused_25.txt"
+            local_points = benchmark / "focused_25_joint.txt"
         for required_table in (points_file, local_points):
             if not required_table.is_file():
                 parser.error(f"Required benchmark table is missing: {required_table}")
@@ -270,8 +270,17 @@ def main(
     # so each cut is declared as (amplitude, bias, reference 10^9 A_s,
     # fiducial b_i, limit) and kept as a hard boundary of the bounded
     # Fisher contours.
+    from cobaya.yaml import yaml_load_file
+
+    source = yaml_load_file(str(project / args.configuration))
     amplitude_bias_cuts = {}
-    if standard_configuration and "3x2pt" == args.probe:
+    fisher_steps = None
+    if "3x2pt" == args.probe:
+        shift = source["params"].get("DES_DZ_L2", {})
+        if fisher and isinstance(shift, dict) and "prior" in shift:
+            # This near-zero shift uses 10% of its 0.001 redshift proposal.
+            fisher_steps = {"DES_DZ_L2": 0.1 * shift["proposal"]}
+        priors = source.get("prior", {})
         scales = (
             1.72716,
             1.65168,
@@ -281,7 +290,16 @@ def main(
         )
         for index, scale in enumerate(scales, start=1):
             bias = f"DES_B1_{index}"
-            amplitude_bias_cuts[f"amplitude_cut_{bias}"] = (
+            cut = f"amplitude_cut_{bias}"
+            if cut not in priors:
+                continue
+            expected = (
+                f"lambda As_1e9, {bias}: 0.0 if "
+                f"(As_1e9/2.1)*({bias}/{scale})**2 <= 8 else -np.inf"
+            )
+            if priors[cut] != expected:
+                parser.error(f"{cut} differs from the bounded Fisher prior")
+            amplitude_bias_cuts[cut] = (
                 "As_1e9",
                 bias,
                 2.1,
@@ -289,12 +307,12 @@ def main(
                 8.0,
             )
     if args.lcdm:
-        # The CPL benchmark's fiducial is w0 = -0.9, wa = 0, so its Fisher
-        # matrix cannot give the LCDM FoM target (w0 = -1 and wa = 0
-        # fixed). This run fixes them in a temporary copy of the
-        # configuration; its folder is removed when the process ends.
+        # A separate fixed-dark-energy model can be requested for an
+        # independent LCDM forecast. The current benchmark already has
+        # the LCDM fiducial, so its Fisher also reports the conditional
+        # fixed-dark-energy target without this separate run.
         from tempfile import TemporaryDirectory
-        from cobaya.yaml import yaml_dump, yaml_load_file
+        from cobaya.yaml import yaml_dump
 
         settings = yaml_load_file(str(project / args.configuration))
         params = settings["params"]
@@ -323,10 +341,7 @@ def main(
         limit=args.limit,
         fisher=fisher,
         fisher_accuracy_ladder=ladders[args.ladder] if args.ladder else None,
-        # The saved lens-bin 2 shift is close to zero. Use an absolute step
-        # equal to 10% of its benchmark proposal width (0.001 in redshift).
-        fisher_steps={"DES_DZ_L2": 0.0001}
-        if fisher and standard_configuration and "3x2pt" == args.probe else None,
+        fisher_steps=fisher_steps,
         validate_fisher_steps=args.validate_fisher_steps,
         save_fisher_contours=args.save_fisher_contours,
         fisher_reference=None if args.no_fisher else fisher_reference,

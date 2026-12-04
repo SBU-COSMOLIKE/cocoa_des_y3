@@ -200,6 +200,28 @@ ACCURACY_KNOBS = [
 # NMODELS_EXAMPLES lists (EXAMPLES key, figure label) pairs.
 NMODELS_CURRENT_PRIOR = True
 NMODELS_EXAMPLES = (("example2", "DES Y3 - 3×2pt"),)
+# Preserve the original rows that satisfy the current physical prior.
+# The 20 replacements use independent seeds 187 through 206.
+NMODELS_POINT_TABLES = {
+    "example2": (
+        "nmodels_points_example2.npz",
+        "6120026a70e361fec57033803c8a0108f0b9627178be9aa8ce8d271c387f07f2",
+    ),
+}
+# The 25 complete CPL and nuisance draws use the bounded joint Fisher
+# calibration; this digest keeps the focused comparison on those exact rows.
+NMODELS_FOCUSED_POINT_TABLES = {
+    "example2": (
+        "nmodels_focused_example2.npz",
+        "2e98ce4765efce6ff61f0e12704382bba5568086ed486d52078adcf71773ef5b",
+    ),
+}
+NATIVE_SCAN_CAMB = {
+    "AccuracyBoost": 1.05,
+    "k_per_logint": 10,
+    "kmax": 10.0,
+}
+
 
 
 # example1/2 (and example2's 2x2pt reduction) evaluate the DES-Y3
@@ -231,6 +253,8 @@ EXAMPLES = {
         "frozen_module": "frozen_config_example2.py",
         "provenance": "EXAMPLE_EVALUATE2.yaml",
         "nmodels_fisher": "fisher_reference/3x2pt/contours.json",
+        "nmodels_focused_fisher": "fisher_reference/3x2pt/contours.json",
+        "nmodels_broad_scores": "data_vector/figures/accuracy_nmodels_example2_seed137.txt",
         "likelihood": "des_y3.combo_3x2pt",
         "tatt_dataset": "tatt_des_y3.dataset",
         "nla_dataset": "synthetic_des_y3.dataset",

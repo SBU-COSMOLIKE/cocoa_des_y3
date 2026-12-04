@@ -173,7 +173,7 @@ _CONFIG = {
     "nonlimber_tolerance_gg": 0.002,
     "nonlimber_tolerance_gs": 0.01,
     # FKEM multipole cap, separate from the low-rank engine cap.
-    "lmax_nonlimber": 150,
+    "lmax_nonlimber": 225,
     # Upper redshift, independent of sampling; matches this project YAML.
     "nonlimber_zmax": 4.0,
     "lmax": 50000,              # base of the internal C_ell tables
@@ -479,6 +479,7 @@ def _set_state(
         k_per_logint=k_per_logint,
         CAMBAccuracyBoost=CAMBAccuracyBoost,
         CLAccuracyBoost=CLAccuracyBoost,
+        camb_grid_reference_boost=1.05,
         non_linear_emul=non_linear_emul,
     )
     # the accuracy combination every wrapper shares: the overall boost
@@ -638,9 +639,9 @@ def C_ss_tomo_limber(
     M=None,                   # shear calibration m, one per source bin; None = fiducial
     baryon_sims=None,         # hydro simulation that contaminates P(k), or None
     AccuracyBoost=1.0,        # overall accuracy multiplier (CAMB and CosmoLike)
-    kmax=5.0,                 # largest wavenumber of the CAMB P(k) table [1/Mpc]
+    kmax=10.0,                 # largest wavenumber of the CAMB P(k) table [1/Mpc]
     k_per_logint=10,          # CAMB wavenumbers per log interval
-    CAMBAccuracyBoost=1.0,    # CAMB accuracy multiplier
+    CAMBAccuracyBoost=1.05,    # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
     CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
@@ -723,9 +724,9 @@ def xi(
     M=None,                   # shear calibration m, one per source bin; None = fiducial
     baryon_sims=None,         # hydro simulation that contaminates P(k), or None
     AccuracyBoost=1.0,        # overall accuracy multiplier (CAMB and CosmoLike)
-    kmax=5.0,                 # largest wavenumber of the CAMB P(k) table [1/Mpc]
+    kmax=10.0,                 # largest wavenumber of the CAMB P(k) table [1/Mpc]
     k_per_logint=10,          # CAMB wavenumbers per log interval
-    CAMBAccuracyBoost=1.0,    # CAMB accuracy multiplier
+    CAMBAccuracyBoost=1.05,    # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
     CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
@@ -818,9 +819,9 @@ def C_gs_tomo_limber(
     galaxy_bias_bk=None,      # k^2 (derivative) bias, one per lens bin; None = zeros
     baryon_sims=None,         # hydro simulation that contaminates P(k), or None
     AccuracyBoost=1.0,        # overall accuracy multiplier (CAMB and CosmoLike)
-    kmax=5.0,                 # largest wavenumber of the CAMB P(k) table [1/Mpc]
+    kmax=10.0,                 # largest wavenumber of the CAMB P(k) table [1/Mpc]
     k_per_logint=10,          # CAMB wavenumbers per log interval
-    CAMBAccuracyBoost=1.0,    # CAMB accuracy multiplier
+    CAMBAccuracyBoost=1.05,    # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
     CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
@@ -921,9 +922,9 @@ def C_gg_tomo(
     galaxy_bias_bk=None,      # k^2 (derivative) bias, one per lens bin; None = zeros
     baryon_sims=None,         # hydro simulation that contaminates P(k), or None
     AccuracyBoost=1.0,        # overall accuracy multiplier (CAMB and CosmoLike)
-    kmax=5.0,                 # largest wavenumber of the CAMB P(k) table [1/Mpc]
+    kmax=10.0,                 # largest wavenumber of the CAMB P(k) table [1/Mpc]
     k_per_logint=10,          # CAMB wavenumbers per log interval
-    CAMBAccuracyBoost=1.0,    # CAMB accuracy multiplier
+    CAMBAccuracyBoost=1.05,    # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
     CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
@@ -1015,9 +1016,9 @@ def gamma_t(
     PM=None,                  # point-mass amplitudes, one per lens bin; None = PM_FID
     baryon_sims=None,         # hydro simulation that contaminates P(k), or None
     AccuracyBoost=1.0,        # overall accuracy multiplier (CAMB and CosmoLike)
-    kmax=5.0,                 # largest wavenumber of the CAMB P(k) table [1/Mpc]
+    kmax=10.0,                 # largest wavenumber of the CAMB P(k) table [1/Mpc]
     k_per_logint=10,          # CAMB wavenumbers per log interval
-    CAMBAccuracyBoost=1.0,    # CAMB accuracy multiplier
+    CAMBAccuracyBoost=1.05,    # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
     CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
@@ -1128,9 +1129,9 @@ def w_theta(
     galaxy_bias_bk=None,      # k^2 (derivative) bias, one per lens bin; None = zeros
     baryon_sims=None,         # hydro simulation that contaminates P(k), or None
     AccuracyBoost=1.0,        # overall accuracy multiplier (CAMB and CosmoLike)
-    kmax=5.0,                 # largest wavenumber of the CAMB P(k) table [1/Mpc]
+    kmax=10.0,                 # largest wavenumber of the CAMB P(k) table [1/Mpc]
     k_per_logint=10,          # CAMB wavenumbers per log interval
-    CAMBAccuracyBoost=1.0,    # CAMB accuracy multiplier
+    CAMBAccuracyBoost=1.05,    # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
     CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
@@ -1224,9 +1225,9 @@ def get_chi2(
     PM=None,                  # point-mass amplitudes, one per lens bin; None = PM_FID
     baryon_sims=None,         # hydro simulation that contaminates P(k), or None
     AccuracyBoost=1.0,        # overall accuracy multiplier (CAMB and CosmoLike)
-    kmax=5.0,                 # largest wavenumber of the CAMB P(k) table [1/Mpc]
+    kmax=10.0,                 # largest wavenumber of the CAMB P(k) table [1/Mpc]
     k_per_logint=10,          # CAMB wavenumbers per log interval
-    CAMBAccuracyBoost=1.0,    # CAMB accuracy multiplier
+    CAMBAccuracyBoost=1.05,    # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
     CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
@@ -1336,7 +1337,7 @@ def dlnC_dlss_tomo_limber(
     AccuracyBoost=1.0,        # overall accuracy multiplier (CAMB and CosmoLike)
     kmax=10.0,                # largest wavenumber of the CAMB P(k) table [1/Mpc]
     k_per_logint=10,          # CAMB wavenumbers per log interval
-    CAMBAccuracyBoost=1.0,    # CAMB accuracy multiplier
+    CAMBAccuracyBoost=1.05,    # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
     CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
@@ -1419,7 +1420,7 @@ def dlnxi_dlnk_pm_tomo_limber(
     AccuracyBoost=1.0,        # overall accuracy multiplier (CAMB and CosmoLike)
     kmax=10.0,                # largest wavenumber of the CAMB P(k) table [1/Mpc]
     k_per_logint=10,          # CAMB wavenumbers per log interval
-    CAMBAccuracyBoost=1.0,    # CAMB accuracy multiplier
+    CAMBAccuracyBoost=1.05,    # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
     CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
@@ -1505,7 +1506,7 @@ def rf_C_ss_tomo_limber(
     AccuracyBoost=1.0,        # overall accuracy multiplier (CAMB and CosmoLike)
     kmax=10.0,                # largest wavenumber of the CAMB P(k) table [1/Mpc]
     k_per_logint=10,          # CAMB wavenumbers per log interval
-    CAMBAccuracyBoost=1.0,    # CAMB accuracy multiplier
+    CAMBAccuracyBoost=1.05,    # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
     CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
@@ -1591,7 +1592,7 @@ def rf_xi_tomo_limber(
     AccuracyBoost=1.0,        # overall accuracy multiplier (CAMB and CosmoLike)
     kmax=10.0,                # largest wavenumber of the CAMB P(k) table [1/Mpc]
     k_per_logint=10,          # CAMB wavenumbers per log interval
-    CAMBAccuracyBoost=1.0,    # CAMB accuracy multiplier
+    CAMBAccuracyBoost=1.05,    # CAMB accuracy multiplier
     CLAccuracyBoost=1.0,      # CosmoLike table-density multiplier
     CLIntegrationAccuracy=0,  # CosmoLike integration-accuracy level
     non_linear_emul=None,     # nonlinear P(k): 1 = EE2, 2 = halofit; None = _CONFIG
@@ -1863,8 +1864,8 @@ def get_dv(
     M = [param[16], param[17], param[18], param[19]]
     # positional arguments of _set_state: omegam, omegab, H0, ns, As_1e9
     # (param[4] down to param[0]), w = w0 and w0pwa = w0 + wa,
-    # AccuracyBoost, kmax = 5.0 [1/Mpc], k_per_logint = 10,
-    # CAMBAccuracyBoost = 1, CLAccuracyBoost = 1,
+    # AccuracyBoost, kmax = 10.0 [1/Mpc], k_per_logint = 10,
+    # CAMBAccuracyBoost = 1.05, CLAccuracyBoost = 1,
     # CLIntegrationAccuracy = 0 and the configured non_linear_emul
     _set_state(
         param[4],
@@ -1875,9 +1876,9 @@ def get_dv(
         param[5],
         param[5] + param[6],
         AccuracyBoost,
-        5.0,
+        10.0,
         10,
-        1.0,
+        1.05,
         1.0,
         0,
         _CONFIG["non_linear_emul"],
@@ -1947,9 +1948,9 @@ def get_dv_3x2pt(
         param[5],
         param[5] + param[6],
         AccuracyBoost,
-        5.0,
+        10.0,
         10,
-        1.0,
+        1.05,
         1.0,
         0,
         _CONFIG["non_linear_emul"],
@@ -2379,9 +2380,10 @@ def compute_probes(
         w=w,
         w0pwa=w0pwa,
         mnu=mnu,
-        kmax=5.0,
+        kmax=10.0,
         k_per_logint=10,
-        CAMBAccuracyBoost=1.0,
+        CAMBAccuracyBoost=1.05,
+        camb_grid_reference_boost=1.05,
         non_linear_emul=_CONFIG["non_linear_emul"],
     )
     # a private copy of ln P_nonlinear, modified in place below

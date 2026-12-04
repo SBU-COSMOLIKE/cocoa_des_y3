@@ -1,0 +1,16 @@
+# Same selected stencil columns and full ordinary Fisher at every setting.
+# Unmeasured higher-accuracy contributions are unknown.
+# One block per FoM target; the verdict compares the last two settings (relative tolerance 0.01).
+target	pair	setting	stage	likelihood_accuracyboost	integration_accuracy	nonlimber_accuracyboost	CAMB_AccuracyBoost	k_per_logint	estimated_FoM_over_ordinary	estimated_fractional_change_from_previous	verdict	numerical_settings_file
+w0_wa	w,w0pwa	Default	default_accuracy	1.0	0	1.0	1.05	10	1	0	-	numerical_settings.txt
+w0_wa	w,w0pwa	Higher	refined_accuracy	2.0	1	1.0	2.0	50	0.99903198895170842	-0.0009680110482915838	-	refined_accuracy_numerical_settings.txt
+w0_wa	w,w0pwa	Highest	confirmation_accuracy	3.0	2	1.0	3.0	75	0.99894208186103972	-8.9994206054488934e-05	-	confirmation_accuracy_numerical_settings.txt
+w0_wa	w,w0pwa	Highest+1	top_accuracy	4.0	3	1.0	4.0	100	0.99892413560837356	-1.7965258438890075e-05	passed	top_accuracy_numerical_settings.txt
+As_Om_w0wa	As_1e9,omegam	Default	default_accuracy	1.0	0	1.0	1.05	10	1	0	-	numerical_settings.txt
+As_Om_w0wa	As_1e9,omegam	Higher	refined_accuracy	2.0	1	1.0	2.0	50	0.99907022784270405	-0.00092977215729594942	-	refined_accuracy_numerical_settings.txt
+As_Om_w0wa	As_1e9,omegam	Highest	confirmation_accuracy	3.0	2	1.0	3.0	75	0.99899996452854789	-7.0328703826838534e-05	-	confirmation_accuracy_numerical_settings.txt
+As_Om_w0wa	As_1e9,omegam	Highest+1	top_accuracy	4.0	3	1.0	4.0	100	0.99898643059159764	-1.3547484915665819e-05	passed	top_accuracy_numerical_settings.txt
+As_Om_lcdm	As_1e9,omegam	Default	default_accuracy	1.0	0	1.0	1.05	10	1	0	-	numerical_settings.txt
+As_Om_lcdm	As_1e9,omegam	Higher	refined_accuracy	2.0	1	1.0	2.0	50	0.99966705633461095	-0.00033294366538905162	-	refined_accuracy_numerical_settings.txt
+As_Om_lcdm	As_1e9,omegam	Highest	confirmation_accuracy	3.0	2	1.0	3.0	75	0.9996640977249307	-2.9595950586935871e-06	-	confirmation_accuracy_numerical_settings.txt
+As_Om_lcdm	As_1e9,omegam	Highest+1	top_accuracy	4.0	3	1.0	4.0	100	0.99966420858551408	1.108978342490019e-07	passed	top_accuracy_numerical_settings.txt

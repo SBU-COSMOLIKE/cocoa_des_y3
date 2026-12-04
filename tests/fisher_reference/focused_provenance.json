@@ -1,0 +1,25 @@
+{
+  "benchmark_sha256": "916e6a6a6d43faa44ac7d0883bbd35f3df1361bc217f8562fe6f8593a18cc07b",
+  "broad_table_sha256": "078dc3d15abed3c740a4df1198bd0aa764b895bebd33f3867b43088790a29913",
+  "emul2_example": "EXAMPLE_EMUL2_EVALUATE1.yaml",
+  "emul2_example_sha256": "5327a5fbe7f4cbb961b863910877a38d0c51b4bae1220de3995dec373363d4ad",
+  "emul2_support": {
+    "emulator_ns_cap": "lambda ns: 0.0 if ns <= 1.0625 else -np.inf",
+    "emulator_omegabh2_cap": "lambda omegab, H0: 0.0 if omegab*(H0/100)**2 < 0.035 else -np.inf",
+    "emulator_w0pwa_cap": "lambda w0pwa: 0.0 if w0pwa <= -0.7 else -np.inf",
+    "emulator_w_cap": "lambda w: 0.0 if w >= -1.35 else -np.inf"
+  },
+  "focused_rows": 25,
+  "focused_table_sha256": "02827c8bff21e2c9341656369fc8bb4c1323d8f70b2aed294e3cdb11408db6d0",
+  "probe": "shear",
+  "sample_archive_sha256": "2b252579f9c22ebbaae9bfed79348a3ff96119087c7ebc1955fccb0a93b8a813",
+  "seed": 10137,
+  "selection": "weighted bounded Fisher draws after exact matched EMUL2 support cuts",
+  "selection_record_sha256": "ab9bcdc7ec3dec342cc66b4f7ed2afb895f077d1249fc5dec346d625419533fa",
+  "sigma8_window": [
+    0.6,
+    1.0
+  ],
+  "sigma8_window_discarded": 1,
+  "support_eligible_rows": 25
+}

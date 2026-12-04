@@ -1,10 +1,81 @@
-timing: true
-debug: false
-stop_at_error: true
+sampler:
+  evaluate:
+    sampler_type: uncorrelated
+    N: 1
+    override:
+      As_1e9: 2.1
+      ns: 0.96605
+      H0: 67.32
+      omegab: 0.04
+      omegam: 0.3
+      w0pwa: -1.0
+      w: -1.0
+      DES_DZ_S1: 0.0414632
+      DES_DZ_S2: 0.00147332
+      DES_DZ_S3: 0.0237035
+      DES_DZ_S4: -0.0773436
+      DES_M1: 0.0191832
+      DES_M2: -0.0431752
+      DES_M3: -0.034961
+      DES_M4: -0.0158096
+      DES_A1_1: 0.606102
+      DES_A1_2: -1.51541
+      DES_A2_1: 0.01
+      DES_A2_2: -1.5448080290038528
+      DES_BTA_1: 0.8154011496506723
+    seed: null
+    version: null
+    supports_periodic_params: false
+theory:
+  camb:
+    version: null
+    path: ./external_modules/code/CAMB
+    speed: 0.3
+    stop_at_error: false
+    extra_args:
+      halofit_version: mead2020
+      AccuracyBoost: 1.05
+      lens_potential_accuracy: 1.0
+      kmax: 10
+      k_per_logint: 10
+      nnu: 3.046
+      standard_neutrino_neff: 3.046
+      num_massive_neutrinos: 1
+      dark_energy_model: ppf
+      accurate_massive_neutrino_transfers: false
+      neutrino_hierarchy: degenerate
+      MassiveNuMethod: Nu_best
+      meffsterile: 0.0
+      TCMB: 2.7255
+      bbn_predictor: PRIMAT_Yp_DH_ErrorMC_2021.dat
+      Alens: 1.0
+      omk: 0.0
+      recombination_model: Recfast
+      reionization_model: TanhReionization
+      non_linear_model: Halofit
+      initial_power_model: InitialPowerLaw
+      lSampleBoost: 1.0
+      lAccuracyBoost: 1.0
+      DoLateRadTruncation: true
+      lens_margin: 150
+      k_eta_fac: 2.5
+      lens_k_eta_reference: 18000.0
+    ignore_obsolete: false
+    use_renames: true
+    external_primordial_pk: false
+    use_non_linear_ratio: false
+    renames:
+      omegabh2: ombh2
+      omegach2: omch2
+      omegal: omega_de
+      omegak: omk
+      yhe: YHe
+      yheused: YHe
+      YpBBN: Y_p
+      omegan2: omnuh2
 likelihood:
   des_y3.cosmic_shear:
     path: ./external_modules/data/des_y3
-    growth_k: 0.05
     data_file: des_y3_real.dataset
     accuracyboost: 1.0
     internal_accuracyboost: 1.0
@@ -13,25 +84,36 @@ likelihood:
     pk_z_refinement: 1
     nonlimber_tolerance_gg: 0.002
     nonlimber_tolerance_gs: 0.01
-    lmax_nonlimber: 150
+    lmax_nonlimber: 225
     integration_accuracy: 1
+    integration_accuracy_ss: 1.0
+    integration_accuracy_gs: 1.0
+    integration_accuracy_gg: 1.0
     photoz_histogram_akima: 0
     photoz_histogram_akima_factor: 3
     photoz_interpolation_type: 0
     photoz_zmid_convention: 0
+    adopt_limber_gs: 1
+    adopt_limber_gg: 0
+    include_HOD_GX: 0
+    include_halo_IA: 0
+    nonlimber_lowrank_gg: 0
+    nonlimber_lowrank_rank: 5
+    nonlimber_lowrank_lmax: 150
     lmax: 50000
     kmax_boltzmann: 5.0
-    non_linear_emul: 2
+    growth_k: 0.05
     speed: 5
-    external_nz_modeling: 0
     use_emulator: 0
     debug: false
+    non_linear_emul: 2
+    external_nz_modeling: 0
     IA_redshift_evolution: 3
     IA_model: 1
     IA_code: 0
+    use_baryon_pca: false
     add_baryons_on_dv: false
     which_bsims_add_on_dv: antilles-2
-    use_baryon_pca: false
     create_baryon_pca: false
     baryon_pca_select_sims: antilles-2-99/antilles-101-378/antilles-380-400
     filename_baryon_pca: ./projects/des_y3/chains/pca.txt
@@ -214,13 +296,8 @@ likelihood:
     stop_at_error: false
     version: null
 prior:
-  emulator_omegabh2_cap: "lambda omegab, H0: 0.0 if omegab*(H0/100)**2 < 0.035 else -np.inf"
-  # ns inside the training box of emulmps/npce_emul and w0wa_mead2020 (metadata.joblib)
-  emulator_ns_cap: "lambda ns: 0.0 if ns <= 1.0625 else -np.inf"
-  # w0 inside the range where the w0wa H(z) network of emulbaosn (BAO_SN_RES/w0wa) is accurate
-  emulator_w_cap: "lambda w: 0.0 if w >= -1.35 else -np.inf"
-  # w0 + wa inside the range where the same network is accurate
-  emulator_w0pwa_cap: "lambda w0pwa: 0.0 if w0pwa <= -0.7 else -np.inf"
+  emulator_omegabh2_cap: 'lambda omegab, H0: 0.0 if omegab*(H0/100)**2 < 0.035 else
+    -np.inf'
 params:
   As_1e9:
     prior:
@@ -236,8 +313,8 @@ params:
     renames: A
   ns:
     prior:
-      min: 0.87
-      max: 1.07
+      min: 0.89
+      max: 1.04
     ref:
       dist: norm
       loc: 0.96605
@@ -268,7 +345,7 @@ params:
   omegam:
     prior:
       min: 0.20000000000000004
-      max: 0.4999999999999999
+      max: 0.47499999999999987
     ref:
       dist: norm
       loc: 0.316
@@ -281,7 +358,7 @@ params:
   w0pwa:
     prior:
       min: -3
-      max: -0.40000000000000013  # Exclusive w0 + wa < -0.4.
+      max: -0.40000000000000013
     ref:
       dist: norm
       loc: -0.99
@@ -532,75 +609,7 @@ params:
   DES_BARYON_Q4:
     value: 0.0
     latex: Q4_\mathrm{DES}^4
-theory:
-  camb:
-    version: null
-    path: ./external_modules/code/CAMB
-    speed: 0.3
-    stop_at_error: false
-    extra_args:
-      halofit_version: mead2020
-      AccuracyBoost: 1.0
-      num_massive_neutrinos: 1
-      nnu: 3.046
-      dark_energy_model: ppf
-      accurate_massive_neutrino_transfers: false
-      k_per_logint: 10
-      kmax: 5
-      lens_potential_accuracy: 1.0
-      standard_neutrino_neff: 3.046
-      neutrino_hierarchy: degenerate
-      MassiveNuMethod: Nu_best
-      meffsterile: 0.0
-      TCMB: 2.7255
-      bbn_predictor: PRIMAT_Yp_DH_ErrorMC_2021.dat
-      Alens: 1.0
-      omk: 0.0
-      recombination_model: Recfast
-      reionization_model: TanhReionization
-      non_linear_model: Halofit
-      initial_power_model: InitialPowerLaw
-      lSampleBoost: 1.0
-      lAccuracyBoost: 1.0
-      DoLateRadTruncation: true
-      lens_margin: 150
-      k_eta_fac: 2.5
-      lens_k_eta_reference: 18000.0
-    ignore_obsolete: false
-    use_renames: true
-    external_primordial_pk: false
-    use_non_linear_ratio: false
-    renames:
-      omegabh2: ombh2
-      omegach2: omch2
-      omegal: omega_de
-      omegak: omk
-      yhe: YHe
-      yheused: YHe
-      YpBBN: Y_p
-      omegan2: omnuh2
-sampler:
-  evaluate:
-    N: 1
-    override:
-      As_1e9: 2.1
-      ns: 0.96605
-      H0: 67.32
-      omegab: 0.04
-      omegam: 0.3
-      w0pwa: -0.9
-      w: -0.9
-      DES_DZ_S1: 0.0414632
-      DES_DZ_S2: 0.00147332
-      DES_DZ_S3: 0.0237035
-      DES_DZ_S4: -0.0773436
-      DES_M1: 0.0191832
-      DES_M2: -0.0431752
-      DES_M3: -0.034961
-      DES_M4: -0.0158096
-      DES_A1_1: 0.606102
-      DES_A1_2: -1.51541
-      DES_A2_1: 0.01
-      DES_A2_2: -1.5448080290038528
-      DES_BTA_1: 0.8154011496506723
+timing: true
+debug: false
+stop_at_error: true
 output: ./projects/des_y3/chains/EXAMPLE_EVALUATE1

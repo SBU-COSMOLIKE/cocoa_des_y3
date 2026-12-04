@@ -1,9 +1,9 @@
-"""E5: hybrid matter-emulator comparison and bounded Fisher accuracy plot.
+"""Validate eight EMUL2 provider graphs and two E5 prediction comparisons.
 
 Run from activated Cocoa with python -m pytest and this file's path.
 For cosmic shear (benchmark from EXAMPLE_EVALUATE1) and full 3x2pt, the
 test runs tests/compare_emulator_camb.py on that probe's saved benchmark:
-fifty broad points of the prior and twenty-five focused points near the
+twenty-five broad points of the prior and twenty-five focused points near the
 fiducial, drawn from the saved Fisher forecast. At each point it scores
 the emulated prediction against a fresh CAMB prediction with
 delta_chi2 = (m_EMUL2 - m_CAMB)^T C^-1 (m_EMUL2 - m_CAMB), where m is
@@ -19,6 +19,77 @@ fail it. Accuracy exceedances in the broad prior sample remain advisory.
 import os
 import sys
 import unittest
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+os.environ.setdefault("OMP_NUM_THREADS", os.environ.get("COCOA_TEST_OMP_THREADS", "4"))
+
+
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "EXAMPLE_EMUL2_EVALUATE1.yaml",
+        "EXAMPLE_EMUL2_EVALUATE2.yaml",
+        "EXAMPLE_EMUL2_EVALUATE5.yaml",
+        "EXAMPLE_EMUL2_EVALUATE6.yaml",
+        "mcmc/EXAMPLE_EMUL2_MCMC1.yaml",
+        "mcmc/EXAMPLE_EMUL2_MCMC2.yaml",
+        "mcmc/EXAMPLE_EMUL2_MCMC5.yaml",
+        "mcmc/EXAMPLE_EMUL2_MCMC6.yaml",
+    ],
+)
+def test_emul2_runtime_providers(filename):
+    """Check the original DES Y3 model, then its explicit sigma8(z=0) request."""
+    from ctypes import CDLL
+    from pathlib import Path
+
+    import numpy as np
+    import cocoa_test_utils as u
+    import cosmolike_des_y3_interface as ci
+    from cobaya.yaml import yaml_load_file
+    from shared_test_units.emulator import check_emul2_providers
+
+    u.require_cocoa_environment()
+    project = Path(__file__).resolve().parents[2]
+    info = yaml_load_file(str(project / filename))
+    sampler = info.pop("sampler")
+    info.pop("output", None)
+    get_threads = CDLL(ci.__file__).omp_get_max_threads
+    expected_threads = int(os.environ["OMP_NUM_THREADS"])
+    with u.make_model(info) as model:
+        thread_counts = [get_threads()]
+        original = check_emul2_providers(model)
+        assert "input" == original["H0"]
+        assert "emulrdrag" == original["rdrag"]
+        if "evaluate" in sampler:
+            point = sampler["evaluate"]["override"]
+            posterior = model.logposterior(point, cached=False)
+        else:
+            point, posterior = model.get_valid_point(
+                max_tries=50 * model.prior.d(),
+                random_state=np.random.default_rng(42),
+            )
+        assert np.isfinite(posterior.logpost), filename
+        thread_counts.append(get_threads())
+        assert original == check_emul2_providers(model)
+
+        # Exercise the additional normalization only after verifying the
+        # unmodified model: adding a requirement can change Cobaya's suppliers.
+        model.add_requirements({"sigma8_z": {"z": [0.0]}})
+        assert "emulmps" == check_emul2_providers(model)["sigma8_z"]
+        posterior = model.logposterior(point, cached=False)
+        assert np.isfinite(posterior.logpost), filename
+        thread_counts.append(get_threads())
+        assert "emulmps" == check_emul2_providers(model)["sigma8_z"]
+        sigma8 = np.asarray(model.provider.get_sigma8_z([0.0]))
+        assert (1,) == sigma8.shape and np.isfinite(sigma8[0]) and 0 < sigma8[0]
+        print(
+            f"{filename}: {original}, sigma8_z(0)={sigma8[0]:.4f}, "
+            f"native OpenMP after build and both evaluations={thread_counts}"
+        )
+        assert thread_counts[1:] == [expected_threads] * 2
+
 
 
 class TestHybridEmulator(unittest.TestCase):
@@ -48,7 +119,7 @@ class TestHybridEmulator(unittest.TestCase):
         self._compare_hybrid_emulator("3x2pt")
 
     def _compare_hybrid_emulator(self, probe):
-        """Run the fixed 50 broad and 25 focused points for one probe.
+        """Run the fixed 25 broad and 25 focused points for one probe.
 
         Arguments:
           probe = "shear" or "3x2pt": the benchmark folder of
@@ -58,6 +129,8 @@ class TestHybridEmulator(unittest.TestCase):
         change the fraction of passing points even when CAMB succeeds.
         """
         from datetime import datetime, timezone
+        from hashlib import sha256
+        import json
         from pathlib import Path
         import subprocess
 
@@ -112,10 +185,21 @@ class TestHybridEmulator(unittest.TestCase):
         frozen = project / "tests/fisher_reference"
         if "3x2pt" == probe:
             frozen /= "3x2pt"
-        prior = frozen / "prior_50.txt"
-        focused = frozen / "focused_25.txt"
+        prior = frozen / "prior_25_joint.txt"
+        focused = frozen / "focused_25_joint.txt"
+        reference = json.loads((frozen / "reference.json").read_text())
+        provenance = reference.get("focused_draw", {})
+        for path, key in (
+            (prior, "broad_table_sha256"),
+            (focused, "focused_table_sha256"),
+        ):
+            self.assertEqual(
+                sha256(path.read_bytes()).hexdigest(),
+                provenance.get(key),
+                f"{path}: E5 point table differs from its focused-draw provenance",
+            )
         # A missing row changes the denominator even when CAMB itself succeeds.
-        for path, count in ((prior, 50), (focused, 25)):
+        for path, count in ((prior, 25), (focused, 25)):
             rows = [
                 s
                 for s in path.read_text().splitlines()

@@ -91,7 +91,7 @@ params:
   omegam:
     prior:
       min: 0.20000000000000004
-      max: 0.475
+      max: 0.47499999999999987
     ref:
       dist: norm
       loc: 0.316

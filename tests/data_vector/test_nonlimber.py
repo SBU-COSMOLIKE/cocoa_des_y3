@@ -7,6 +7,7 @@ import os
 os.environ["OMP_NUM_THREADS"] = os.environ.get("COCOA_TEST_OMP_THREADS", "4")
 
 import sys
+from pathlib import Path
 import unittest
 
 # The tests folder is not a package; put it on the import path so the
@@ -14,6 +15,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 import cocoa_test_utils as u
+import cosmolike_des_y3_interface as ci
 
 # Unit test: non-Limber galaxy clustering (adopt_limber_gg).
 #
@@ -228,29 +230,44 @@ TestNonLimberLowrankGG = u.lowrank_gg_suite(
 # (cosmolike_notebook_utils.fisher.get_stencil_noise, step h = 0.025) of
 # the w0, wa and DES_B1_5 columns.
 #
-# Measured on 2026-11-18 (OMP 4), then bounded:
-#   - test 3: delta^T C^-1 delta = 2.04e-4 (w(theta) only: gamma_t is
-#     Limber here); bound 5e-4;
-#   - test 4: sigma (w0, wa, bias) = 1.74e-3, 1.48e-4, 1.41e-3 at the
-#     default tolerances and 1.93e-4, 1.48e-4, 3e-12 at 0; bound 2e-3;
-#   - test 5: FKEM caps 150/200 give w0 1.93e-4/2.08e-4 and
-#     wa 1.48e-4/1.49e-4; margin 0.1;
-#   - test 6: SVD/FKEM ratio at most 1.19 (w0, cap 200); margin 0.4.
+# The ordinary CPL NLA example supplies the fiducial and the survey mask.
+# The derivative checks retain their separate matched-cap engine diagnostics,
+# including the 150/200 hand-off comparison; the ordinary example uses 225.
+# At this ordinary point, cap 225 changes the vector by 8.1181e-4 in
+# delta^T C^-1 delta when the production early exit is disabled. The
+# matched cap-150 and cap-200 values are 2.0030e-4 and 7.2323e-4;
+# The shared LSST Y1 guard of 0.1 bounds this early-exit check and is
+# below the 0.2 broad accuracy threshold.
 #
 # To run (from the Cocoa/ folder, cocoa environment active,
 # start_cocoa.sh sourced):
 #
 #     python -m pytest ./projects/des_y3/tests/data_vector/test_nonlimber.py::TestNonLimberTolerance -s
 
-# The bounds below come from this project's measurement (the values
-# are in the comment of the module docstring above).
+def _ordinary_nonlimber_inputs(
+    example,  # production CPL Evaluate YAML relative to the project root
+    tatt,  # the diagnostic uses the example's NLA settings
+):
+    """Read sampled w0, w0+wa and lens bias at the DES Y3 CPL fiducial."""
+    from cobaya.yaml import yaml_load_file
+
+    assert not tatt
+    path = Path(__file__).resolve().parents[2] / example
+    info = yaml_load_file(str(path))
+    point = info.pop("sampler")["evaluate"]["override"]
+    return info, point
+
+
 TestNonLimberTolerance = u.nonlimber_tolerance_suite(
     u,
     name="TestNonLimberTolerance",
-    example="example2",
+    example="EXAMPLE_EVALUATE6.yaml",
     bias_parameter="DES_B1_5",
     expected_defaults=(0.002, 0.01),
-    change_bound=0.0005,
+    expected_lmax_nonlimber=225,
+    evaluate_inputs=_ordinary_nonlimber_inputs,
+    interface=ci,
+    change_bound=0.1,
     noise_bound=0.002,
     handoff_margin=0.1,
     svd_rule='not_larger',

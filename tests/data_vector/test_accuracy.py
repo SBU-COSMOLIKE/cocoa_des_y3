@@ -1,45 +1,17 @@
-"""Accuracy advisory checks A1-A12: default vs high-accuracy settings.
+"""Check the accuracy of the DES Y3 and Y1 data-vector predictions.
 
-Every reference in this suite is computed with the examples' default
-numerical settings. These checks answer: how much numerical error do
-those defaults carry? Each one re-evaluates a frozen configuration at
-its frozen point with the numerical knobs pushed far beyond the
-defaults (cosmolike: accuracyboost 3, internal_accuracyboost 2,
-integration_accuracy 10, lmax 200000, kmax_boltzmann 40; CAMB:
-AccuracyBoost 2.0, k_per_logint 50, kmax 50; the exact values live in
-cocoa_test_utils.HIGH_ACCURACY_*) and reports
+A0 changes one numerical control at a time. A1–A6 compare ordinary
+and refined DES Y3 shear, 2×2pt and 3×2pt predictions for NLA and
+TATT. A7–A12 repeat this comparison for DES Y1. At a common physical
+point, the distance is delta.T @ precision @ delta on the retained rows.
 
-    delta chi2 = chi2(high accuracy) - chi2(default, frozen)
-
-There is no pass/fail: how much numerical error an analysis tolerates
-is a judgment call. The twelve checks cover the three probes with
-both IA models, on the DES-Y3 data (A1-A6) and on the DES-Y1 data
-(A7-A12):
-
-  A1. des_y3 cosmic shear (example1), NLA        A2. cosmic shear, TATT
-  A3. des_y3 2x2pt (example2_2x2pt), NLA         A4. 2x2pt, TATT
-  A5. des_y3 3x2pt (example2), NLA               A6. 3x2pt, TATT
-  A7. des_y1 cosmic shear (example3), NLA        A8. cosmic shear, TATT
-  A9. des_y1 2x2pt (example4_2x2pt), NLA        A10. 2x2pt, TATT
- A11. des_y1 3x2pt (example4), NLA              A12. 3x2pt, TATT
-
-Every check evaluates against a data vector generated at the frozen
-point with its own intrinsic-alignment model (the synthetic NLA or the
-TATT vector, written at freeze time), so the chi2 sits at a minimum
-and the delta is a stable, quadratic response instead of a linear one.
-Check A0 runs first: the same comparison one knob (one numerical
-setting of cocoa_test_utils.ACCURACY_KNOBS) at a time.
-
-A high-accuracy evaluation takes minutes, not seconds: the whole file
-is far slower than the rest of the suite. To run only this file (from
-the Cocoa/ folder, cocoa environment active, start_cocoa.sh sourced):
-
-    python -m pytest ./projects/des_y3/tests/data_vector/test_accuracy.py
-
-and to run the rest of the suite without it:
-
-    python -m pytest ./projects/des_y3/tests --ignore \\
-        ./projects/des_y3/tests/data_vector/test_accuracy.py
+AX99 compares ordinary and pushed predictions at the 50 named DES Y3
+joint-prior draws. The native quadrature check holds CAMB fixed and
+compares 17 numerical settings with level 7 at ten of those draws;
+independent level-7 local grids validate its reference.
+It uses six DES Y3 probe/IA configurations and tests delta chi2 < 0.2
+in every case. These are comparisons between model vectors. The
+published survey measurements are kept as supplied.
 """
 
 import os
@@ -51,11 +23,22 @@ os.environ["OMP_NUM_THREADS"] = os.environ.get("COCOA_TEST_OMP_THREADS", "4")
 import sys
 import unittest
 
+# This mode measures one target vector and never runs a race or timing test.
+# The shared harness otherwise requires at least two OpenMP threads.
+if (sys.argv[1:2] == ["diagnose"] and
+        "--reference-only-local" in sys.argv and
+        os.environ.get("COCOA_TEST_OMP_THREADS") == "1"):
+    os.environ["COCOA_ACCURACY_ONLY_SINGLE_THREAD"] = "1"
+
 # The tests folder is not a package; put it on the import path so the
 # shared harness resolves no matter where pytest was launched from.
 sys.path.insert(0, os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 import cocoa_test_utils as u
+import numpy as np
+import shared_test_units as cct
+from shared_test_units import projection_suites
+from shared_test_units.suites import nmodels_draw
 
 # The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the advisory class; assigning its return value to the usual
@@ -155,8 +138,138 @@ TestAccuracyAdvisory = u.accuracy_suite(
     knob_scan="example2",
 )
 
+# The six likelihoods, in the order of the A-checks. Each entry names its
+# frozen configuration (a key of u.EXAMPLES, which holds the MCMC example
+# settings), the intrinsic-alignment model (tatt False = NLA, True = TATT)
+# and the label of the figure.
+NATIVE_FAMILIES = {
+    "shear_nla": {
+        "example": "example1",
+        "tatt": False,
+        "label": "cosmic shear, NLA",
+    },
+    "shear_tatt": {
+        "example": "example1",
+        "tatt": True,
+        "label": "cosmic shear, TATT",
+    },
+    "2x2pt_nla": {
+        "example": "example2_2x2pt",
+        "tatt": False,
+        "label": "2x2pt, NLA",
+    },
+    "2x2pt_tatt": {
+        "example": "example2_2x2pt",
+        "tatt": True,
+        "label": "2x2pt, TATT",
+    },
+    "3x2pt_nla": {
+        "example": "example2",
+        "tatt": False,
+        "label": "3x2pt, NLA",
+    },
+    "3x2pt_tatt": {
+        "example": "example2",
+        "tatt": True,
+        "label": "3x2pt, TATT",
+    },
+}
+
+
+def _native_points():
+    """Choose physical tails and two measured accuracy failures in DES Y3.
+
+    All fifty DES Y3 draws vary the cosmology and nuisances. Select the five
+    largest fiducial-normalized galaxy clustering amplitudes, then the three
+    largest NLA redshift exponents, then the two largest complete-model
+    prediction distances among the remaining points. The last two retain
+    known broad-prior failures in the native-only scan. Stable sorting breaks
+    ties by original row order. The focused input pins the score-file hash.
+    """
+    points, held = nmodels_draw(u=u, example="example2")
+    assert 50 == len(points) and not any(held)
+    table, _ = u.NMODELS_POINT_TABLES["example2"]
+    with np.load(os.path.join(u.TESTS_DIR, table), allow_pickle=False) as saved:
+        seeds = saved["seeds"].copy()
+    score_file = os.path.join(
+        u.TESTS_DIR, u.EXAMPLES["example2"]["nmodels_broad_scores"],
+    )
+    focused_file, focused_hash = u.NMODELS_FOCUSED_POINT_TABLES["example2"]
+    focused_path = os.path.join(u.TESTS_DIR, focused_file)
+    assert u.sha256_of(focused_path) == focused_hash
+    with np.load(focused_path, allow_pickle=False) as saved:
+        assert saved["broad_scores_sha256"].item() == u.sha256_of(score_file)
+    scores = np.loadtxt(score_file, ndmin=2)
+    assert scores.shape == (50, 3) and np.isfinite(scores).all()
+    assert np.all(scores[:, 2] >= 0)
+    np.testing.assert_array_equal(scores[:, 0], [point["omegam"] for point in points])
+    fiducial = u.load_frozen_point("example2")
+    amplitudes = [
+        cct.largest_amplitude_ratio(point=point, fiducial=fiducial)
+        for point in points
+    ]
+    np.testing.assert_allclose(scores[:, 1], amplitudes, rtol=1e-12)
+    rows = sorted(range(len(points)), key=amplitudes.__getitem__, reverse=True)[:5]
+    remaining = [index for index in range(len(points)) if index not in rows]
+    exponents = [point["DES_A1_2"] for point in points]
+    remaining.sort(key=exponents.__getitem__, reverse=True)
+    rows.extend(remaining[:3])
+    remaining = [index for index in range(len(points)) if index not in rows]
+    remaining.sort(key=lambda index: scores[index, 2], reverse=True)
+    rows.extend(remaining[:2])
+    selected = []
+    for index in rows:
+        selected.append((int(seeds[index]), points[index]))
+    return selected
+
+
+def plot_native_integration(directory):
+    """The plotter redraws the DES quadrature figure from saved survey tables.
+
+    The six family tables contain the measured distances and times, so a
+    figure edit does not require another likelihood run.
+
+    Arguments:
+      directory = folder holding the six measured native tables and selection.
+
+    Returns:
+      None. The function writes native_integration_candidates.png there.
+    """
+    from shared_test_units.figures import plot_native_integration as draw
+
+    draw(
+        directory=directory,
+        families=NATIVE_FAMILIES,
+        n_candidates=None,
+        tolerance=u.CHI2_TOLERANCE,
+    )
+
+
+TestNativeIntegrationAccuracy = projection_suites.native_integration_suite(
+    u=u,
+    survey="DES Y3 real space",
+    families=NATIVE_FAMILIES,
+    select_points=_native_points,
+    candidates=projection_suites.NATIVE_EXTENDED_CANDIDATES,
+    reference_setting=projection_suites.NATIVE_EXTENDED_REFERENCE,
+    finer_setting=projection_suites.NATIVE_EXTENDED_FINER,
+)
+
+
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead, so this block stays
 # idle under pytest
 if "__main__" == __name__:
-    unittest.main(verbosity=2)
+    if sys.argv[1:2] == ["diagnose"]:
+        from shared_test_units.accuracy_diagnostic import main
+
+        main(u=u, argv=sys.argv[2:], extended=True)
+    elif sys.argv[1:2] == ["--redraw-native"]:
+        import argparse
+
+        parser = argparse.ArgumentParser(description="Redraw the DES Y3 native integration comparison.")
+        parser.add_argument("--redraw-native", required=True, metavar="TABLE_DIRECTORY")
+        args = parser.parse_args()
+        plot_native_integration(directory=args.redraw_native)
+    else:
+        unittest.main(verbosity=2)

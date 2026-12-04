@@ -48,7 +48,7 @@ nonlimber_tolerance_gs: 0.01
 # (non-Limber, FKEM) C_ell below this multipole, Limber above (core default 150).
 # Larger = more exact multipoles, slower;
 # used only when adopt_limber_gg: 0 or adopt_limber_gs: 0
-lmax_nonlimber: 150
+lmax_nonlimber: 225
 # integration_accuracy: quadrature nodes of the line-of-sight integrals (each C_ell is
 # a weighted sum of its integrand at fixed Gauss-Legendre nodes in comoving distance).
 # This integer is a level; each probe has its own ladder of node counts (cosmic shear:
