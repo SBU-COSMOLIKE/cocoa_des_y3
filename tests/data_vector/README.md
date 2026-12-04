@@ -181,9 +181,10 @@ Results go to new folders under
 `core_suite.rc`, `cost_base/complete.rc` and `cost_refined/complete.rc`
 mark completed stages, and the SLURM log name contains the job ID.
 
-A project lock file (an advisory lock) stops a second submission of
-this script while one runs. Ordinary pytest can write to the default
-project files, so do not run pytest by hand while this job runs.
+> [!NOTE]
+> A project lock file (an advisory lock) stops a second submission of
+> this script while one runs. Ordinary pytest can write to the default
+> project files, so do not run pytest by hand while this job runs.
 
 The script redraws the native integration figure from
 `$run_dir/native` and passes
@@ -221,10 +222,11 @@ five, with four OpenMP threads per rank. These placements are examples
 for UofA, not measured scaling results. At the end, the job redraws the
 refined cost figure from its saved record.
 
-The script does not run every standalone diagnostic in this guide.
-Run the E5 emulator comparison and the N-random-models regeneration
-separately, with the commands under [E5](#emulator_running) and
-[N-random-models plots](#nmodels_figure).
+> [!NOTE]
+> The script does not run every standalone diagnostic in this guide.
+> Run the E5 emulator comparison and the N-random-models regeneration
+> separately, with the commands under [E5](#emulator_running) and
+> [N-random-models plots](#nmodels_figure).
 
 ## The tests <a name="the_tests"></a>
 
