@@ -36,6 +36,7 @@ measured.
 # Table of contents
 
 1. [Running the tests](#run_tests)
+    1. [UofA core suite and MPI accuracy campaign](#uofa_mpi_accuracy)
 2. [The tests](#the_tests)
     1. [Unnumbered checks](#unnumbered_checks)
     2. [CAMB settings of the checks](#camb_baseline)
@@ -112,6 +113,62 @@ Under unittest the `--high` and `--mask` options below do not exist;
 the FAST-PT and Halofit vs EE2 checks then run at their defaults
 unless `COCOA_FASTPT_HIGH` and `COCOA_FASTPT_MASK` are exported.
 
+
+### UofA core suite and MPI accuracy campaign <a name="uofa_mpi_accuracy"></a>
+
+From the `Cocoa/` directory after `source start_cocoa.sh`, submit one job:
+
+```bash
+sbatch projects/des_y3/tests/data_vector/run_uofa.sbatch
+```
+
+The [SLURM script](run_uofa.sbatch) requests an exclusive 96-core node.
+It runs the ordinary data-vector pytest suite at four OpenMP threads,
+excluding the duplicate native integration class. It then runs the native
+scan at 12 MPI ranks × 8 threads, the timed cost grid at 12 ranks × 4
+threads, and refinement at 2 ranks × 4 threads. Every rank uses one BLAS
+thread. The 12-rank cost grid uses 48 of the allocated cores; this is a
+conservative placement pending a UofA binding check. The same job's saved
+native selection is used in the refined comparison. DES Y3 also evaluates local ×4 and ×5 accuracy-only reference vectors
+at two OpenMP threads before the four-thread refinement; those vectors
+carry no timing claim.
+
+Results go to fresh
+`projects/des_y3/chains/mpi_accuracy/$SLURM_JOB_ID/` leaves. The
+`core_suite.rc`, `cost_base/complete.rc` and `cost_refined/complete.rc`
+files mark completed stages; the SLURM log name also contains the job ID.
+An advisory project lock prevents concurrent submissions of this script;
+ordinary pytest may write project-default files. Do not overlap a manual
+pytest run with this job.
+
+The script redraws the native figure from `$run_dir/native` and gives
+refinement `$run_dir/native/native_integration_selection.txt`. To
+redraw after the job, set `job_id` to the ID printed by `sbatch`:
+
+```bash
+job_id=YOUR_JOB_ID
+run_dir="projects/des_y3/chains/mpi_accuracy/$job_id"
+python projects/des_y3/tests/data_vector/test_accuracy.py \
+  --redraw-native "$run_dir/native"
+python projects/des_y3/tests/data_vector/test_accuracy.py \
+  diagnose --replot "$run_dir/cost_refined"
+```
+
+Pass your site's account or partition with `sbatch` options if required;
+no personal allocation is hardcoded. Under one hour on a 96-core node is
+an unmeasured target, and the job requests four hours of scheduler time.
+
+The job also runs standard FoM screens and bounded Fisher contour
+calibrations for shear and 3×2pt. These use separate fresh outputs because
+the standard FoM and contour benchmark can have different fiducials.
+Shear uses seven MPI ranks, 3×2pt uses five, and each rank uses four
+OpenMP threads; these placements are UofA examples, not measured scaling
+results. The job redraws the refined cost figure from its saved record.
+
+The E5 emulator comparison and standalone N-model regeneration remain
+separate; use the commands under [E5](#emulator_running) and
+[N-model plots](#nmodels_figure). This script does not execute every
+standalone diagnostic in this guide.
 
 ## The tests <a name="the_tests"></a>
 
