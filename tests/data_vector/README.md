@@ -379,24 +379,36 @@ python -m pytest -s -v projects/des_y3/tests/data_vector/test_matter_power.py \
 
 ### HMCode2020 and EuclidEmulator2 <a name="halofit_ee2"></a>
 
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_halofit_ee2):
-NL1 evaluates the DES-Y3 cosmic-shear data vector and NL2 the DES-Y3
-3x2pt one, in the NLA configuration, with both nonlinear-power
-sources at the ten shared cosmologies. `non_linear_emul: 2` selects
-CAMB's nonlinear model, HMCode2020 (`halofit_version: mead2020`), the
-frozen contract's setting; `non_linear_emul: 1` selects
-EuclidEmulator2. At each cosmology the run prints
-$\Delta\chi^2 = \delta^{\rm T} C^{-1} \delta$, where $\delta$ is the
-difference between the two data vectors after the mask and $C$ the
-covariance.
+**Mechanism.** NL1 predicts DES Y3 cosmic shear and NL2 predicts its full
+3×2pt data vector at ten common cosmologies. At each point, the same
+linear CAMB power, intrinsic alignments, redshift distributions and
+scale cuts enter three calculations of the nonlinear matter power.
 
-![The ten cosmologies, colored by the Halofit-vs-EE2 difference](halofit_vs_ee2_points.png)
+| Nonlinear prescription | Matter power used in the prediction |
+| --- | --- |
+| EuclidEmulator2 (EE2) | Linear CAMB power times EE2's gravity-only boost at $`z<10`$. At $`z\geq10`$ the reference uses gravity-only HMCode2020. |
+| HMCode2020 | CAMB with `halofit_version: mead2020` at every redshift. |
+| HMCode2020 with feedback | CAMB with `halofit_version: mead2020_feedback` and $`\log_{10}(T_{\rm AGN}/{\rm K})=7.7`$. |
 
-> [!NOTE]
-> Pending: the median and range of the two distances per probe, the
-> figure `figures/hmcode2020_vs_ee2.png` and its records
-> `figures/nonlinear_example1.txt` and `figures/nonlinear_example2.txt`
-> are to be measured.
+For either HMCode prediction, define $`\delta m=m_{\rm HMCode}-m_{\rm EE2}`$.
+The squared distance $`\Delta\chi^2=\delta m^T C^{-1}\delta m`$ uses the
+survey precision for the selected mask. The feedback comparison includes
+both the change of gravity-only prescription and the response to feedback.
+These are physical model differences. The checks require finite,
+nonnegative distances and verify that activating feedback changes the
+predicted data vector. The median and range below cover the ten
+cosmologies with the frozen survey mask.
+
+| Probe | Gravity-only HMCode2020, median (range) | HMCode2020 with feedback, median (range) |
+| --- | ---: | ---: |
+| Cosmic shear | 0.351 (0.00714–0.975) | 0.535 (0.0744–1.26) |
+| 3×2pt | 3.99 (0.201–11.7) | 3.78 (0.520–11.0) |
+
+![Distances from the EuclidEmulator2 prediction across ten cosmologies](figures/hmcode2020_vs_ee2.png)
+
+[Cosmic shear values](figures/nonlinear_example1.txt) ·
+[3×2pt values](figures/nonlinear_example2.txt) ·
+[PDF figure](figures/hmcode2020_vs_ee2.pdf)
 
 **Step 1:** From the activated `Cocoa/` directory, run both probes with
 the frozen survey mask.
@@ -406,12 +418,16 @@ python -m pytest -s -v projects/des_y3/tests/data_vector/test_matter_power.py \
   -k TestHalofitVsEE2
 ```
 
-The `--mask=ones` option repeats the check with every data-vector
-element:
+The two files in `projects/des_y3/chains/nonlinear_comparison/frozen/`
+retain $`\Omega_m`$, $`n_s`$, $`10^9 A_s`$ and both distances for each
+cosmology. The `--mask=ones` option repeats the check with every
+data-vector element and writes a separate pair of tables under `ones/`.
+
+**Step 2:** Redraw the prediction distances from the two saved tables.
 
 ```bash
-python -m pytest -s -v projects/des_y3/tests/data_vector/test_matter_power.py \
-  -k TestHalofitVsEE2 --mask=ones
+python projects/des_y3/tests/data_vector/test_matter_power.py \
+  --redraw projects/des_y3/chains/nonlinear_comparison/frozen
 ```
 
 ### The EE2 modification tests <a name="ee2_tests"></a>

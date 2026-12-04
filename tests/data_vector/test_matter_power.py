@@ -8,6 +8,7 @@ os.environ["OMP_NUM_THREADS"] = os.environ.get("COCOA_TEST_OMP_THREADS", "4")
 
 import sys
 import unittest
+from pathlib import Path
 
 # The tests folder is not a package; put it on the import path so the
 # shared harness resolves no matter where pytest was launched from.
@@ -266,4 +267,21 @@ TestHalofitVsEE2 = u.nonlinear_suite(
 
 
 if "__main__" == __name__:
-    unittest.main(verbosity=2)
+    if "--ee2-benchmark" in sys.argv[1:] or "--redraw-ee2" in sys.argv[1:]:
+        from shared_test_units.ee2_benchmark import main
+
+        main(u, sys.argv[1:])
+    elif "--redraw" in sys.argv[1:]:
+        import argparse
+        from shared_test_units.figures import redraw_nonlinear_comparison
+
+        parser = argparse.ArgumentParser(description="Redraw the nonlinear comparison.")
+        parser.add_argument(
+            "--redraw",
+            type=Path,
+            required=True,
+            metavar="TABLE_DIRECTORY",
+        )
+        print(redraw_nonlinear_comparison(directory=parser.parse_args().redraw))
+    else:
+        unittest.main(verbosity=2)
