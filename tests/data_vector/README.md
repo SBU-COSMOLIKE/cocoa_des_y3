@@ -103,13 +103,13 @@ measured.
 Use Bash in the main `cocoa/Cocoa/` directory with the Cocoa Conda
 environment activated.
 
-**Step :one:**: Load Cocoa.
+**Step 1:** Load Cocoa.
 
 ```bash
 source start_cocoa.sh
 ```
 
-**Step :two:**: Set four OpenMP threads and one BLAS thread.
+**Step 2:** Set four OpenMP threads and one BLAS thread.
 
 - Linux
 
@@ -123,7 +123,7 @@ source start_cocoa.sh
         OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
-**Step :three:**: Run the data-vector tests.
+**Step 3:** Run the data-vector tests.
 
 ```bash
 python -m pytest -s projects/des_y3/tests/data_vector
@@ -170,13 +170,13 @@ The script redraws the native figure from `$run_dir/native` and gives
 refinement `$run_dir/native/native_integration_selection.txt`. To
 redraw after the job, replace `JOB_ID` with the ID printed by `sbatch`.
 
-**Step :one:**: Redraw the native integration figure:
+**Step 1:** Redraw the native integration figure:
 
 ```bash
 python projects/des_y3/tests/data_vector/test_accuracy.py --redraw-native projects/des_y3/chains/mpi_accuracy/JOB_ID/native
 ```
 
-**Step :two:**: Redraw the refined cost figure:
+**Step 2:** Redraw the refined cost figure:
 
 ```bash
 python projects/des_y3/tests/data_vector/test_accuracy.py diagnose --replot projects/des_y3/chains/mpi_accuracy/JOB_ID/cost_refined
@@ -363,14 +363,14 @@ integration error, not a FAST-PT grid deficiency.
 > boosts is a convergence test, not a need. cfastpt (`IA_code: 0`)
 > remains the reference implementation.
 
-**Step :one:**: Compare the two implementations at the default CAMB and CosmoLike settings.
+**Step 1:** Compare the two implementations at the default CAMB and CosmoLike settings.
 
 ```bash
 python -m pytest -s -v projects/des_y3/tests/data_vector/test_matter_power.py \
   -k TestCfastptVsFastptSweep
 ```
 
-**Step :two:**: Repeat the comparison with the higher accuracy settings.
+**Step 2:** Repeat the comparison with the higher accuracy settings.
 
 ```bash
 python -m pytest -s -v projects/des_y3/tests/data_vector/test_matter_power.py \
@@ -398,7 +398,7 @@ covariance.
 > `figures/nonlinear_example1.txt` and `figures/nonlinear_example2.txt`
 > are to be measured.
 
-**Step :one:**: From the activated `Cocoa/` directory, run both probes with
+**Step 1:** From the activated `Cocoa/` directory, run both probes with
 the frozen survey mask.
 
 ```bash
@@ -434,7 +434,7 @@ row executes EE2's OpenMP-threaded compute. Measured:
   mask: max $\Delta\chi^2 = 3.0\times10^{-8}$, with a max
   fractional data-vector difference of $7.4\times10^{-6}$.
 
-**Step :one:**: Run the race check with EE2 on.
+**Step 1:** Run the race check with EE2 on.
 
 ```bash
 python -m pytest -s -v projects/des_y3/tests/data_vector/test_matter_power.py \
@@ -451,7 +451,7 @@ E1–E4 frozen emulator-score regressions. E5 measures the full
 EMUL2–CAMB prediction distance on the two
 [joint point samples](#emulator_benchmarks).
 
-**Step :one:**: Run the provider checks from the [activated environment](#run_tests).
+**Step 1:** Run the provider checks from the [activated environment](#run_tests).
 
 ```bash
 python -m pytest -s -v projects/des_y3/tests/data_vector/test_emul2.py -k test_emul2_runtime_providers
@@ -477,7 +477,7 @@ bins. It keeps large-angle bins until the high-wavenumber fraction reaches
 that lowering the scale threshold keeps nested angular bins, and that
 disabling the cut restores the prediction.
 
-**Step :one:**: Run the Limber, FKEM and low-rank SVD projections together.
+**Step 1:** Run the Limber, FKEM and low-rank SVD projections together.
 
 ```bash
 python -m pytest -s -v projects/des_y3/tests/data_vector/test_nonlimber.py::TestWggScaleCut
@@ -578,7 +578,7 @@ Use Bash in the main `cocoa/Cocoa/` directory with Cocoa loaded
 (`source start_cocoa.sh`). The broad-prior timing comparison requires
 eight OpenMP threads and one BLAS thread.
 
-**Step :one:**: Set eight OpenMP threads and one BLAS thread.
+**Step 1:** Set eight OpenMP threads and one BLAS thread.
 
 - Linux
 
@@ -592,14 +592,14 @@ eight OpenMP threads and one BLAS thread.
         OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
-**Step :two:**: Measure the targeted tail errors and native costs.
+**Step 2:** Measure the targeted tail errors and native costs.
 
 ```bash
 python -m pytest -s -v projects/des_y3/tests/data_vector/test_accuracy.py \
   -k native_integration
 ```
 
-**Step :three:**: Redraw the published plot from its measured text tables without model runs.
+**Step 3:** Redraw the published plot from its measured text tables without model runs.
 
 ```bash
 python projects/des_y3/tests/data_vector/test_accuracy.py \
@@ -640,7 +640,7 @@ for grid fractions down to 0.27.
 Use the activated `Cocoa/` directory and setup in
 [Running the tests](#run_tests).
 
-**Step :one:**: Choose which tests to run.
+**Step 1:** Choose which tests to run.
 
 **A0–A12 accuracy checks only**
 
@@ -693,49 +693,49 @@ not a claim over every prior point. Blue circles pass the dual-reference
 
 To reproduce the measurement from activated `Cocoa/`, choose fresh output folders and run each step in order. Each command uses one BLAS thread.
 
-**Step :one:**: Inspect the base configuration before evaluating models.
+**Step 1:** Inspect the base configuration before evaluating models.
 
 ```bash
 OMP_NUM_THREADS=4 OMP_THREAD_LIMIT=4 COCOA_TEST_OMP_THREADS=4 OPENBLAS_NUM_THREADS=1 python projects/des_y3/tests/data_vector/test_accuracy.py diagnose --seed 147 --dry-run
 ```
 
-**Step :two:**: Measure the base configurations.
+**Step 2:** Measure the base configurations.
 
 ```bash
 OMP_NUM_THREADS=4 OMP_THREAD_LIMIT=4 COCOA_TEST_OMP_THREADS=4 OPENBLAS_NUM_THREADS=1 python projects/des_y3/tests/data_vector/test_accuracy.py diagnose --seed 147 --output /tmp/des_y3_seed147_base
 ```
 
-**Step :three:**: Inspect the local ×4 accuracy-only reference.
+**Step 3:** Inspect the local ×4 accuracy-only reference.
 
 ```bash
 OMP_NUM_THREADS=2 OMP_THREAD_LIMIT=2 COCOA_TEST_OMP_THREADS=2 OPENBLAS_NUM_THREADS=1 python projects/des_y3/tests/data_vector/test_accuracy.py diagnose --seed 147 --reference-only-local 4 --dry-run --output /tmp/des_y3_seed147_local4
 ```
 
-**Step :four:**: Calculate the local ×4 accuracy-only reference.
+**Step 4:** Calculate the local ×4 accuracy-only reference.
 
 ```bash
 OMP_NUM_THREADS=2 OMP_THREAD_LIMIT=2 COCOA_TEST_OMP_THREADS=2 OPENBLAS_NUM_THREADS=1 python projects/des_y3/tests/data_vector/test_accuracy.py diagnose --seed 147 --reference-only-local 4 --output /tmp/des_y3_seed147_local4
 ```
 
-**Step :five:**: Inspect the local ×5 accuracy-only reference.
+**Step 5:** Inspect the local ×5 accuracy-only reference.
 
 ```bash
 OMP_NUM_THREADS=2 OMP_THREAD_LIMIT=2 COCOA_TEST_OMP_THREADS=2 OPENBLAS_NUM_THREADS=1 python projects/des_y3/tests/data_vector/test_accuracy.py diagnose --seed 147 --reference-only-local 5 --dry-run --output /tmp/des_y3_seed147_local5
 ```
 
-**Step :six:**: Calculate the local ×5 accuracy-only reference.
+**Step 6:** Calculate the local ×5 accuracy-only reference.
 
 ```bash
 OMP_NUM_THREADS=2 OMP_THREAD_LIMIT=2 COCOA_TEST_OMP_THREADS=2 OPENBLAS_NUM_THREADS=1 python projects/des_y3/tests/data_vector/test_accuracy.py diagnose --seed 147 --reference-only-local 5 --output /tmp/des_y3_seed147_local5
 ```
 
-**Step :seven:**: Inspect the four-thread rescore.
+**Step 7:** Inspect the four-thread rescore.
 
 ```bash
 OMP_NUM_THREADS=4 OMP_THREAD_LIMIT=4 COCOA_TEST_OMP_THREADS=4 OPENBLAS_NUM_THREADS=1 python projects/des_y3/tests/data_vector/test_accuracy.py diagnose --seed 147 --refine-from /tmp/des_y3_seed147_base --native-selection projects/des_y3/tests/data_vector/figures/native_integration_selection.txt --accuracy-only-anchor /tmp/des_y3_seed147_local4 --accuracy-only-finer /tmp/des_y3_seed147_local5 --dry-run --output /tmp/des_y3_seed147_refined
 ```
 
-**Step :eight:**: Run the four-thread rescore.
+**Step 8:** Run the four-thread rescore.
 
 ```bash
 OMP_NUM_THREADS=4 OMP_THREAD_LIMIT=4 COCOA_TEST_OMP_THREADS=4 OPENBLAS_NUM_THREADS=1 python projects/des_y3/tests/data_vector/test_accuracy.py diagnose --seed 147 --refine-from /tmp/des_y3_seed147_base --native-selection projects/des_y3/tests/data_vector/figures/native_integration_selection.txt --accuracy-only-anchor /tmp/des_y3_seed147_local4 --accuracy-only-finer /tmp/des_y3_seed147_local5 --output /tmp/des_y3_seed147_refined
@@ -780,7 +780,7 @@ CosmoLike requests power to `kmax_boltzmann × accuracyboost`.
 Use the activated `Cocoa/` directory and the thread settings in
 [Running the tests](#run_tests).
 
-**Step :one:**: Compare all 75 MCMC-settings predictions with the saved vectors.
+**Step 1:** Compare all 75 MCMC-settings predictions with the saved vectors.
 
 ```bash
 python -m pytest -s projects/des_y3/tests/data_vector/test_accuracy.py -k nmodels
@@ -793,13 +793,13 @@ values. `COCOA_ACCURACY_NMODELS_FIGURES` selects another figure directory.
 vectors with the same point banks and numerical settings, regenerate the
 broad and focused archives in that order.
 
-**Step :one:**: Regenerate the broad archive.
+**Step 1:** Regenerate the broad archive.
 
 ```bash
 python projects/des_y3/tests/generate_frozen_reference.py --nmodels example2
 ```
 
-**Step :two:**: Regenerate the focused archive.
+**Step 2:** Regenerate the focused archive.
 
 ```bash
 python projects/des_y3/tests/generate_frozen_reference.py --nmodels-focused example2
@@ -870,14 +870,14 @@ fiducial `omegab: 0.04`; and the double-power-law point is chosen to
 keep the baryon fraction inside SP(k)'s calibrated band over the full
 redshift grid.
 
-**Step :one:**: Compare the accuracy settings for each feedback model.
+**Step 1:** Compare the accuracy settings for each feedback model.
 
 ```bash
 python -m pytest -s -v projects/des_y3/tests/data_vector/test_matter_power.py \
   -k TestBaryonAccuracyAdvisory
 ```
 
-**Step :two:**: Check the frozen feedback predictions.
+**Step 2:** Check the frozen feedback predictions.
 
 ```bash
 python -m pytest -s -v projects/des_y3/tests/data_vector/test_matter_power.py \
@@ -927,14 +927,14 @@ matters at this precision.
 Use the activated Cocoa directory and the thread settings in
 [Running the tests](#run_tests).
 
-**Step :one:**: Run the convention and restoration assertions.
+**Step 1:** Run the convention and restoration assertions.
 
 ```bash
 python -m pytest -s -v \
   projects/des_y3/tests/data_vector/test_photoz_conventions.py::TestPhotozConventions::test_photoz_conventions
 ```
 
-**Step :two:** (optional): Regenerate both figures in a new output
+**Step 2 (optional):** Regenerate both figures in a new output
 directory, which keeps the published images intact.
 
 ```bash
@@ -1025,7 +1025,7 @@ Galaxy clustering, measured:
 Use the activated Cocoa directory and the thread settings in
 [Running the tests](#run_tests).
 
-**Step :one:**: Run the projection comparisons.
+**Step 1:** Run the projection comparisons.
 
 ```bash
 python -m pytest -s -v \
@@ -1078,7 +1078,7 @@ exercise the FAST-PT tables that NLA never uses.
 Use the activated Cocoa directory and the thread settings in
 [Running the tests](#run_tests).
 
-**Step :one:**: Run the cache checks.
+**Step 1:** Run the cache checks.
 
 ```bash
 python -m pytest -s -v projects/des_y3/tests/data_vector/test_cache_consistency.py \
@@ -1112,7 +1112,7 @@ same process.
 Use the activated Cocoa directory and the thread settings in
 [Running the tests](#run_tests).
 
-**Step :one:**: Run the setting sequences.
+**Step 1:** Run the setting sequences.
 
 ```bash
 python -m pytest -s -v projects/des_y3/tests/data_vector/test_cache_consistency.py \
@@ -1161,7 +1161,7 @@ The $w_0$ noise falls from $7.355\times10^{-4}$ to
 $2.165\times10^{-4}$ when the exit is disabled. At cap 200, SVD's
 $w_0$ noise is 1.02 times FKEM's, within the test's 1.4 bound.
 
-**Step :one:**: Run the tolerance checks.
+**Step 1:** Run the tolerance checks.
 
 ```bash
 python -m pytest -s -v projects/des_y3/tests/data_vector/test_nonlimber.py \
@@ -1319,26 +1319,26 @@ separate candidate checkouts, use the following commands from activated
 Cocoa. The nonlinear files must exist under `emulmps/w0wa_mead2020/`
 in the selected data checkout.
 
-**Step :one:**: select the candidate code checkout.
+**Step 1:** select the candidate code checkout.
 
 ```bash
 export EMULATOR_CODE_DIR=/path/to/emulators_code
 ```
 
-**Step :two:**: select the candidate model-data checkout.
+**Step 2:** select the candidate model-data checkout.
 
 ```bash
 export EMULATOR_DATA_DIR=/path/to/emulators_data_lcdm
 ```
 
-**Step :three:**: choose the OpenMP thread count. The driver keeps BLAS
+**Step 3:** choose the OpenMP thread count. The driver keeps BLAS
 at one thread and sets TensorFlow before importing the numerical libraries.
 
 ```bash
 export OMP_NUM_THREADS=4
 ```
 
-**Step :four:**: run the comparison.
+**Step 4:** run the comparison.
 
 ```bash
 python projects/des_y3/tests/compare_emulator_camb.py --advisory
@@ -1376,7 +1376,7 @@ exclusion test, and the prior draws are not posterior samples.
 <a name="emulator_mpi"></a>**Run with MPI.** 
 For MPI, run from the main `Cocoa/` directory with the environment activated.
 
-**Step :one:**: Set four OpenMP threads and one BLAS thread per rank.
+**Step 1:** Set four OpenMP threads and one BLAS thread per rank.
 
 - Linux
 
@@ -1390,7 +1390,7 @@ For MPI, run from the main `Cocoa/` directory with the environment activated.
         OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
-**Step :two:**: Run the comparison with two MPI ranks.
+**Step 2:** Run the comparison with two MPI ranks.
 
 - Linux
 
@@ -1414,7 +1414,7 @@ network installation.
 
 ### Plot a saved comparison <a name="emulator_plot"></a>
 
-**Step :one:**: From activated Cocoa, redraw a completed comparison directory.
+**Step 1:** From activated Cocoa, redraw a completed comparison directory.
 
 ```bash
 python projects/des_y3/tests/compare_emulator_camb.py --plot-only /path/to/run
@@ -1439,7 +1439,7 @@ Use the activated `Cocoa/` directory and the thread settings of
 [FoM convergence](#fom-convergence). The commands below use the macOS
 launcher; on Linux, use the `mpirun` options of that section.
 
-**Step :one:**: Compute a candidate reference for one benchmark.
+**Step 1:** Compute a candidate reference for one benchmark.
 
 - shear
 
@@ -1458,7 +1458,7 @@ launcher; on Linux, use the `mpirun` options of that section.
 The run writes the candidate to `reference/` inside the output folder;
 `tests/fisher_reference/` is not changed.
 
-**Step :two:**: To redraw only the focused table from an existing bounded
+**Step 2:** To redraw only the focused table from an existing bounded
 Fisher sample, use the same support-filtered generator. The paths below
 are the saved calibrations for the published references:
 
@@ -1488,7 +1488,7 @@ The shear draw replaced one out-of-window candidate; the 3×2pt draw replaced
 none. A second shear run from the saved sample produced a byte-identical
 focused table.
 
-**Step :three:**: Review the candidate table and provenance, and the contours if
+**Step 3:** Review the candidate table and provenance, and the contours if
 the full Fisher run was used. Then replace the corresponding files under
 `tests/fisher_reference/`.
 
@@ -1646,7 +1646,7 @@ The default is cosmic shear. Use `--probe 3x2pt` for 3×2pt.
 
 Run from the main `Cocoa/` directory with the Cocoa environment activated.
 
-**Step :one:**: Set four OpenMP threads and one BLAS thread per rank.
+**Step 1:** Set four OpenMP threads and one BLAS thread per rank.
 
 - Linux
 
@@ -1662,7 +1662,7 @@ Run from the main `Cocoa/` directory with the Cocoa environment activated.
         OPENBLAS_NUM_THREADS=1 \
           OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
-**Step :two:**: Run the check with two MPI ranks.
+**Step 2:** Run the check with two MPI ranks.
 
 - Linux
 
@@ -1679,7 +1679,7 @@ Run from the main `Cocoa/` directory with the Cocoa environment activated.
 The run directory contains `fisher/fom_accuracy.tsv`, the effective
 settings, and the measured and omitted columns.
 
-**Step :three:**: Reproduce the two measured four-setting tables with fresh
+**Step 3:** Reproduce the two measured four-setting tables with fresh
 `--output` folders. Each run writes `fisher/fom_accuracy.tsv`. The commands
 below use the macOS launcher; on Linux, use the `mpirun` options of Step 2.
 
@@ -1772,12 +1772,12 @@ We assume users are in the Conda cocoa environment from a previous
 `conda activate cocoa` command, that the shell is bash, and that the
 current folder is the cocoa main folder `cocoa/Cocoa`.
 
-**Step :one:**: activate the private Python environment by sourcing
+**Step 1:** activate the private Python environment by sourcing
 the script `start_cocoa.sh`
 
     source start_cocoa.sh
 
-**Step :two:**: rebuild the snapshot
+**Step 2:** rebuild the snapshot
 
     python ./projects/des_y3/tests/generate_frozen_reference.py --overwrite
 
@@ -1788,7 +1788,7 @@ not regenerate the baryonic-feedback vectors of the drift tests. It keeps the st
 regenerate those with `--nmodels` when that check asks for it. No step
 writes `frozen/emulator_precision/`, so `--overwrite` removes it.
 
-**Step :three:**: regenerate the baryonic-feedback vectors and re-pin
+**Step 3:** regenerate the baryonic-feedback vectors and re-pin
 the manifest
 
     python ./projects/des_y3/tests/generate_frozen_reference.py --baryons
