@@ -915,10 +915,12 @@ and how to write the tables with either z column.
 
 | Convention | Result |
 | --- | --- |
-| default | reproduces the frozen reference of the cosmic-shear NLA configuration, $`\chi^2 = 1.03\times10^{-4}`$ |
-| linear | $`\Delta\chi^2 = 3.1\times10^{-4}`$ |
-| Steffen | $`\Delta\chi^2 = 1.6\times10^{-5}`$ |
-| Z_MID | $`\Delta\chi^2 = 0.30`$ |
+| default | $`\chi^2 = 1.03\times10^{-4}`$, the [frozen reference](../frozen/reference_chi2.json) |
+| linear | $`\Delta\chi^2 = 4.1\times10^{-4}`$ |
+| Steffen | $`\Delta\chi^2 = 2.12\times10^{-5}`$ |
+| Z_MID | $`\Delta\chi^2 = 0.291`$ |
+
+[Saved measured values](figures/photoz_conventions_example1.json)
 
 Either interpolant change is far below the survey's statistical
 precision; the half-bin z-column reading is the one convention that
