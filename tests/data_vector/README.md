@@ -325,44 +325,25 @@ point (no scale cuts), the strictest comparison.
 
 #### Accuracy of the FAST-PT grids <a name="fastpt_minimum"></a>
 
-> [!NOTE]
-> With one shared grid and no upsampling (the first row of the table
-> below), the difference reaches $\Delta\chi^2 = 4.3$ across the prior.
+The recorded FFT comparison holds the projection settings fixed and
+varies the TATT parameters at 30 common points. Each entry is the largest prediction
+distance from CFASTPT over those points, with the frozen mask. The refined
+calculation doubles both FAST-PT grid boosts, from 1 to 2.
 
-| output table (points) | internal grid (points) | max Δχ² | Runtime / first row |
-|---|---|---|---|
-| 1,100 | 1,100 (shared) | 4.32 | 1.00 |
-| 1,024,900 (`accuracyboost: 1`, the default) | 1,100 (the default) | 0.000948 | 1.40 |
-| 2,048,900 (`accuracyboost: 2`) | 1,300 (`internal_accuracyboost: 2`) | 0.000892 | 1.60 |
+| Probe | Default FAST-PT grids, max Δχ² | Refined FAST-PT grids, max Δχ² |
+| --- | ---: | ---: |
+| Cosmic shear | 2.6×10⁻⁵ | 2.0×10⁻⁵ |
+| 3×2pt | 2.8×10⁻⁵ | 2.2×10⁻⁵ |
+| 2×2pt | 3.0×10⁻⁶ | 3.0×10⁻⁶ |
 
-Runtime ratios use the first row of this table as the baseline, with the
-same timed scope and machine. They compare sampling costs within this
-project; absolute runtimes depend on the machine.
+[Saved 30-point distances at both CAMB and CosmoLike settings](figures/fastpt_grid_comparison.json)
 
-![The 30 comparison points, colored by the per-point difference](cfastpt_vs_fastpt_points.png)
+![CFASTPT versus the default and refined FAST-PT grids at 30 TATT points, under the MCMC and raised numerical settings](figures/fastpt_grid_comparison.png)
 
-Measured:
-
-- Test 28 (3x2pt): max $\Delta\chi^2 = 0.0010$ at the defaults,
-  $0.000013$ at the pushed camb/cosmolike settings.
-- Test 29 (2x2pt): $0.00010$ and $0.000001$, the mildest of the
-  three, with the TATT tables entering through galaxy-galaxy
-  lensing alone.
-- `--mask=ones` (no scale cuts, all 900 points weighted): every
-  sweep still passes. Cosmic shear measures max
-  $\Delta\chi^2 = 0.055$ at the default camb/cosmolike settings,
-  3x2pt 0.062, and 2x2pt 0.011; at the pushed settings they fall
-  to 0.00004, 0.00006, and 0.00003.
-
-The default-settings values are insensitive to the FAST-PT boosts
-(cosmic shear's 0.055 is fifty-seven times its baseline-mask
-value): the unmasked small scales amplify cosmolike's default
-integration error, not a FAST-PT grid deficiency.
-
-> [!NOTE]
-> The fastpt defaults hold this accuracy on their own; raising the
-> boosts is a convergence test, not a need. cfastpt (`IA_code: 0`)
-> remains the reference implementation.
+At both CAMB and CosmoLike settings, every recorded distance is below
+the 0.2 accuracy threshold. Raising those settings and refining the
+FAST-PT grid both reduce the largest cosmic-shear and 3×2pt distances.
+Values printed as zero are shown at $`5\times10^{-7}`$ in the figure.
 
 **Step 1:** Compare the two implementations at the default CAMB and CosmoLike settings.
 
@@ -376,6 +357,14 @@ python -m pytest -s -v projects/des_y3/tests/data_vector/test_matter_power.py \
 ```bash
 python -m pytest -s -v projects/des_y3/tests/data_vector/test_matter_power.py \
   -k TestCfastptVsFastptSweep --high=1
+```
+
+**Step 3:** Redraw the saved comparison.
+
+```bash
+python external_modules/code/cosmolike_core/shared_test_units/plot_fastpt_sweep.py \
+  projects/des_y3/tests/data_vector/figures/fastpt_grid_comparison.json \
+  projects/des_y3/tests/data_vector/figures/fastpt_grid_comparison.png
 ```
 
 ### HMCode2020 and EuclidEmulator2 <a name="halofit_ee2"></a>
