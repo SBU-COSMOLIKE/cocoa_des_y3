@@ -37,9 +37,19 @@ import cocoa_test_utils as u
 from shared_test_units import figures as figs
 
 if "__main__" == __name__:
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--output-dir",
+        default=FIGURES,
+        help="folder for the two PNGs (default: beside this script)",
+    )
+    args = parser.parse_args()
+    os.makedirs(args.output_dir, exist_ok=True)
     figs.photoz_convention_figures(
         u,
-        out_dir=FIGURES,
+        out_dir=args.output_dir,
         kind="real",
         # 4 source bins, 20 log-spaced angular bins between the two
         # theta [arcmin] values, the scale-cut mask of the frozen contract, and
@@ -55,4 +65,6 @@ if "__main__" == __name__:
             "3x2pt_baseline.mask",
         ),
         grid=(2, 5),
+        zmid_ylim=None,
+        interp_ylim=None,
     )

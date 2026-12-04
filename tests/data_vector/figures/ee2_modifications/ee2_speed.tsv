@@ -1,0 +1,5 @@
+implementation	OpenMP_threads	mean_ms	speedup_vs_upstream
+upstream serial	serial	313.43433	1
+Cocoa	1	50.087871	6.2576893
+Cocoa	4	21.573496	14.528676
+Cocoa	8	19.900196	15.750314

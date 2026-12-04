@@ -434,21 +434,42 @@ python projects/des_y3/tests/data_vector/test_matter_power.py \
 
 <a name="ee2_race"></a>
 
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_ee2):
-the gate that compiles the pre-modification EuclidEmulator2 build and
-compares the two builds' data vectors runs as the lsst_y1 project's
-test 18 and is not repeated here. Test 30 is the race check with EE2
-on, on the DES-Y3 cosmic-shear configuration (`non_linear_emul: 1`);
-every other race check in the table runs with halofit
-(`non_linear_emul: 2`, the frozen contract's setting), so only this
-row executes EE2's OpenMP-threaded compute. Measured:
+[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_ee2).
+EE2 multiplies the linear matter power by a nonlinear boost. Cocoa reuses
+the emulator and its trained coefficients across cosmologies. Its C++
+implementation interpolates independent redshift, wavenumber and principal
+component entries in parallel, with no shared mutable interpolation
+accelerator. Bilinear interpolation replaces bicubic interpolation, so
+agreement in the final shear prediction must be measured.
+[C++ implementation](https://github.com/vivianmiranda/EuclidEmulator2/blob/77084311ef6ce94b44f731281b157be75260c8ad/src/emulator.cxx) ·
+[Python interface](https://github.com/vivianmiranda/EuclidEmulator2/blob/77084311ef6ce94b44f731281b157be75260c8ad/src/euclidemu2.pyx)
 
-- Test 30: the fresh and 10th-in-a-row fiducial agree to all eight
-  printed decimals.
-- The modified EE2 build against the unmodified EuclidEmulator2, at ten
-  fixed cosmologies on this project's cosmic shear under the frozen
-  mask: max $\Delta\chi^2 = 3.0\times10^{-8}$, with a max
-  fractional data-vector difference of $7.4\times10^{-6}$.
+The matched comparison uses ten cosmic-shear NLA cosmologies under the
+frozen DES Y3 mask. Its largest prediction distance is
+$`3.51\times10^{-8}`$ (limit 0.2). The race check returns to the
+fiducial after nine other evaluations; fresh and repeated fit χ² agree
+to eight printed decimals.
+
+Time just the boost returned to the likelihood on the same 111-redshift
+by 1,500-wavenumber grid. Each implementation gets one warm-up followed
+by ten changing cosmologies with one BLAS thread. The table gives the
+change in mean boost time relative to the original serial implementation.
+Negative values mean faster execution. CAMB and the survey projection
+are outside this timer.
+
+| EE2 implementation | OpenMP threads | Change in mean boost time |
+| --- | ---: | ---: |
+| Original | Serial | 0% |
+| Cocoa | 1 | −84% |
+| Cocoa | 4 | −93% |
+| Cocoa | 8 | −94% |
+
+Cocoa returned identical boost arrays across these thread counts.
+The largest difference from the original boost was 0.58% on this grid.
+The color below gives the separate shear prediction distance after
+projection and application of the survey covariance.
+
+![Ten shear comparisons against the original EE2 across matter density and primordial amplitude](figures/ee2_modifications/ee2_modifications.png)
 
 **Step 1:** Run the race check with EE2 on.
 
@@ -456,6 +477,24 @@ row executes EE2's OpenMP-threaded compute. Measured:
 python -m pytest -s -v projects/des_y3/tests/data_vector/test_matter_power.py \
   -k TestEE2Race
 ```
+
+**Step 2:** Repeat the matched comparison and timing in a new directory.
+
+```bash
+python projects/des_y3/tests/data_vector/test_matter_power.py \
+  --ee2-benchmark /tmp/des_y3_ee2
+```
+
+**Step 3:** Redraw without evaluating cosmologies from that run's saved
+vectors and timing record.
+
+```bash
+python projects/des_y3/tests/data_vector/test_matter_power.py --redraw-ee2 /tmp/des_y3_ee2
+```
+
+[Matched timing table](figures/ee2_modifications/ee2_speed.tsv) ·
+[Measured grids and revisions](figures/ee2_modifications/ee2_timing.json) ·
+[Shear vectors and precision](figures/ee2_modifications/ee2_predictions.npz)
 
 ### Emulator provider checks (`test_emul2.py`) <a name="advisory_checks"></a>
 
