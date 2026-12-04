@@ -247,6 +247,7 @@ The table below says what each file does.
 | [test_matter_power.py](test_matter_power.py) | Compare the C and Python perturbation (FAST-PT) calculations. |
 | [test_matter_power.py](test_matter_power.py) | Compare HMCode2020 with EuclidEmulator2 and repeat the EE2 fiducial after other points (race check). |
 | [test_matter_power.py](test_matter_power.py) | Compare the baryonic-feedback routes with refined settings and with their frozen predictions. |
+| [test_scale_cut_diagnostics.py](test_scale_cut_diagnostics.py) | Compute the response of the shear spectra to each matter-power scale and check its cumulative fraction. |
 | [test_nonlimber.py](test_nonlimber.py) | Split each clustering spectrum at a wavenumber cut and check the retained angular bins. |
 | [test_nonlimber.py](test_nonlimber.py) | Change the angular projection of galaxy–galaxy lensing and measure the prediction difference. |
 | [test_nonlimber.py](test_nonlimber.py) | Change the angular projection of galaxy clustering and measure the prediction difference. |
@@ -517,12 +518,55 @@ Read the provider mapping for `emulmps` (matter power), `emulbaosn`
 must equal your configured count. A missing provider, nonfinite
 prediction or wrong count fails this wiring check.
 
-### Scale-cut diagnostics <a name="scale_cut_diagnostics"></a>
+### Scale-cut diagnostics (`test_scale_cut_diagnostics.py`) <a name="scale_cut_diagnostics"></a>
 
-> [!NOTE]
-> Pending: DES Y3 has no `test_scale_cut_diagnostics.py`, so the shear
-> response to each matter-power scale and its figure
-> `figures/scale_cut_responses.png` are not yet available here.
+**Which matter-power scales contribute to shear?** At the frozen TATT
+cosmic-shear fiducial, the notebook can query the normalized response
+per logarithmic wavenumber of a shear spectrum $C_\ell$ or correlation
+$\xi_\pm(\theta)$. Its cumulative response is the fraction of the
+*absolute* response up to a chosen wavenumber. These diagnostics describe
+a measurement's sensitivity; running them does not remove any survey bins.
+
+**Run the four shear checks.**
+
+```bash
+python -m pytest -s -v projects/des_y3/tests/data_vector/test_scale_cut_diagnostics.py
+```
+
+- `test_dlnC_ss_dlnk` and `test_dlnxi_dlnk` require finite Fourier and
+  real-space responses and compare individual queries with the matching
+  entries from a batch calculation.
+- `test_rf_C_ss` and `test_rf_xi` check the cumulative responses. The EE
+  and $\xi_+$ arrays must stay between $-10^{-6}$ and 1.01, allowing
+  integration error near the endpoints. For the populated EE entries the
+  largest cutoff must give at least the smallest-cutoff result, to
+  $10^{-6}$. The Fourier grid includes $\ell=3$ and 10 to exercise the
+  low-multipole integration branch.
+
+**Plot the shear responses.** Evaluate the frozen shear model and save the
+PNG and its adjacent array file:
+
+```bash
+python projects/des_y3/tests/data_vector/test_scale_cut_diagnostics.py \
+  --plot /tmp/scale_cut_responses.png
+```
+
+To redraw from those arrays without evaluating a model:
+
+```bash
+python projects/des_y3/tests/data_vector/test_scale_cut_diagnostics.py \
+  --redraw /tmp/scale_cut_responses.png
+```
+
+![Fourier and angular shear responses to matter-power scales](figures/scale_cut_responses.png)
+
+The default uses 497 log-spaced wavenumbers plus the three test nodes.
+The top panels show where each signed response peaks; each curve is
+divided by its largest absolute value over the displayed range. The
+lower panels show the accumulated fraction of the full absolute response
+from low to high wavenumber. For source bins 1 and 2 at 56.6 arcmin, modes
+up to $k=0.2\,h\,\mathrm{Mpc}^{-1}$ contribute 81% of the absolute
+$\xi_+$ response and 2.2% of the $\xi_-$ response. [Saved curves](figures/scale_cut_responses.npz)
 
 **Clustering scale cuts.** The UV-fraction cut splits each lens-bin
 spectrum at $`k_{\rm max}/D(z)`$, with $D(z)$ the linear growth normalized
