@@ -698,10 +698,30 @@ draws per configuration. Each draw varies the cosmology and the
 nuisance parameters together. The MCMC settings must give
 $`\Delta\chi^2<0.2`$ at every focused point.
 
-> [!NOTE]
-> The DES Y3 `test_accuracy.py` has no focused native check
-> (`-k focused_native_accuracy` selects nothing), so the focused results
-> at the MCMC settings have no measured values.
+The focused native check uses the 25 published bounded TATT Fisher
+draws for each probe. The shear rows vary 20 sampled coordinates; the
+3×2pt rows vary 30. The NLA checks use the same rows projected onto
+their sampled coordinates, with the three TATT-only inputs fixed at
+zero. Each row keeps its original Fisher archive index. The reference
+uses level 7 with local multipliers (2, 2, 2); the
+[broad-prior check](#native_integration_results) independently compares
+that reference with local multipliers (4, 4, 4).
+
+| Probe and alignment model | Largest focused $`\Delta\chi^2`$ | Fisher archive row |
+| --- | ---: | ---: |
+| Cosmic shear, NLA | 0.00562 | 76071 |
+| Cosmic shear, TATT | 0.00577 | 76071 |
+| 3×2pt, NLA | 0.01259 | 48080 |
+| 3×2pt, TATT | 0.01119 | 189374 |
+
+All 100 scored predictions pass the 0.2 limit. NLA and TATT share the
+same 25 source rows per probe, so these are 50 distinct Fisher draws.
+[Shear scores](figures/focused_shear_nla.txt) ·
+[Shear TATT scores](figures/focused_shear_tatt.txt) ·
+[3×2pt scores](figures/focused_3x2pt_nla.txt) ·
+[3×2pt TATT scores](figures/focused_3x2pt_tatt.txt) ·
+[Shear Fisher inputs](../fisher_reference/focused_nuisance_25.npz) ·
+[3×2pt Fisher inputs](../fisher_reference/3x2pt/focused_nuisance_25.npz)
 
 #### Broad-prior stress points <a name="native_integration_selection"></a>
 
@@ -746,10 +766,19 @@ likelihood relative to its own main reference.
 #### Running the native integration check <a name="native_integration_running"></a>
 
 Use Bash in the main `cocoa/Cocoa/` directory with Cocoa activated
-(`source start_cocoa.sh`). The broad-prior timing comparison uses eight
-OpenMP threads and one BLAS thread.
+(`source start_cocoa.sh`). The focused check uses four OpenMP threads;
+the broad-prior timing comparison uses eight. Both use one BLAS thread.
 
-**Step 1:** Set eight OpenMP threads and one BLAS thread.
+**Step 1:** Check all 25 focused rows in each of the four probe and
+alignment-model combinations.
+
+```bash
+COCOA_TEST_OMP_THREADS=4 OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=1 \
+  python -m pytest -s -v projects/des_y3/tests/data_vector/test_accuracy.py \
+  -k focused_native_accuracy
+```
+
+**Step 2:** Set eight OpenMP threads and one BLAS thread.
 
 - Linux
 
@@ -763,14 +792,14 @@ OpenMP threads and one BLAS thread.
         OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
-**Step 2:** Measure the targeted tail errors and native costs.
+**Step 3:** Measure the targeted tail errors and native costs.
 
 ```bash
 python -m pytest -s -v projects/des_y3/tests/data_vector/test_accuracy.py \
   -k native_integration
 ```
 
-**Step 3:** Redraw the published plot from its measured text tables without model runs.
+**Step 4:** Redraw the published plot from its measured text tables without model runs.
 
 ```bash
 python projects/des_y3/tests/data_vector/test_accuracy.py \
@@ -1197,21 +1226,16 @@ Galaxy-galaxy lensing, measured:
   (3,2) and (4,2), contribute 0.007 and 0.006. The test requires
   $`\Delta\chi^2 = 0.01204`$ within 5%.
 
-The scan uses this prior box: $`\Omega_m`$ in $`[0.2, 0.5]`$ and
-$`w_0 + w_a`$ in $`[-3, -0.01]`$, with 25 drawn and 5 held models and
-seed base 137. It applies the amplitude cut of the examples, which
-keeps $`(A_s/A_s^{\rm fid})(b_i/b_i^{\rm fid})^2 \le 8`$ over the
-sampled lens bins. In this box, the Limber choice holds at every held
-model (maximum $`\Delta\chi^2 = 0.152`$ at cap 150) but not at every
-drawn one: 10 of 25 drawn models are at or above 0.2, with a maximum
-of $`\Delta\chi^2 = 0.842`$.
-
-The drawn models above 0.2 have large NLA amplitudes or redshift
-powers (`DES_A1_1`, `DES_A1_2`, flat in $`[-5, 5]`$, up to 4.8 in
-magnitude), and they are accepted. The galaxy–shear intrinsic-alignment
-(GI) term has a Limber error 2 to 3 times that of clustering, because
-the intrinsic shear follows the tidal field. This error grows with the
-alignment amplitudes while the covariance stays at the fiducial.
+The [current-cap scan](figures/galaxy_shear_limber_scan.json) repeats
+the Limber comparison at the 50 broad and 25 focused joint draws of
+the [N-random-models check](#nmodels_check), with all other MCMC
+settings fixed and `lmax_nonlimber: 225`. All 25 focused points pass:
+the largest $`\Delta\chi^2`$ is **0.01375**. Twelve of the 50 broad
+draws exceed 0.2, with a maximum of **1.0615**. Those broad failures
+describe the prior tails; the focused result is the MCMC acceptance
+check. The [saved vectors and precision products](figures/galaxy_shear_limber_scan.npz)
+reproduce all 75 distances. The earlier cap-150, 25-drawn-plus-5-held
+study is superseded by this current-cap measurement.
 
 Galaxy clustering, measured:
 
@@ -1230,6 +1254,14 @@ Use the activated Cocoa directory and the thread settings in
 python -m pytest -s -v \
   projects/des_y3/tests/data_vector/test_nonlimber.py::TestNonLimberGG \
   projects/des_y3/tests/data_vector/test_nonlimber.py::TestNonLimberGGL
+```
+
+**Step 2:** Measure the galaxy–shear Limber choice across the current
+broad and focused draws.
+
+```bash
+python projects/des_y3/tests/data_vector/galaxy_shear_limber_scan.py \
+  --output /tmp/des_y3_galaxy_shear_limber_scan.json
 ```
 
 **Low-rank clustering.** The low-rank SVD engine computes the

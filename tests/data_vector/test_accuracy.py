@@ -37,6 +37,7 @@ if "__main__" == __name__:
 os.environ["OMP_NUM_THREADS"] = os.environ.get("COCOA_TEST_OMP_THREADS", "4")
 
 import unittest
+import pytest
 
 # This mode measures one target vector and never runs a race or timing test.
 # The shared harness otherwise requires at least two OpenMP threads.
@@ -269,6 +270,29 @@ TestNativeIntegrationAccuracy = projection_suites.native_integration_suite(
     reference_setting=projection_suites.NATIVE_EXTENDED_REFERENCE,
     finer_setting=projection_suites.NATIVE_EXTENDED_FINER,
 )
+
+
+_FOCUSED_NATIVE_BANKS = {
+    "shear_nla": ("", "nla_projection", "7379e3f2515ad07b2cc4740fd53af36d857a0d01a72f0f86fbbfd1a195c1dca3"),
+    "shear_tatt": ("", "", "fddfd6e8b77014f156983b0c5248ac8f9acd0fc278e6f3f5c8a7e22bde5078e3"),
+    "3x2pt_nla": ("3x2pt", "nla_projection", "5a799dc484dd49a9ad6fa3e8c98094b91d325c87b30b45efc38284e0a72a0fcf"),
+    "3x2pt_tatt": ("3x2pt", "", "2d27cef7d28b818b7467ebcd4599ad717bf555302ec010fdf6cec11b2614c2a3"),
+}
+
+
+@pytest.mark.parametrize("family", tuple(_FOCUSED_NATIVE_BANKS))
+def test_focused_native_accuracy(family):
+    """Compare all 25 published joint Fisher draws with fixed CAMB grids."""
+    probe_dir, ia_dir, table_hash = _FOCUSED_NATIVE_BANKS[family]
+    directory = os.path.join(u.TESTS_DIR, "fisher_reference", probe_dir, ia_dir)
+    projection_suites.check_focused_native_accuracy(
+        u=u,
+        family=family,
+        config=NATIVE_FAMILIES[family],
+        directory=directory,
+        table_hash=table_hash,
+        reference_setting=projection_suites.NATIVE_EXTENDED_REFERENCE,
+    )
 
 
 # __name__ is "__main__" only when this file runs directly as a

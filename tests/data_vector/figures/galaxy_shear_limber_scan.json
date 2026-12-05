@@ -1,0 +1,417 @@
+{
+  "survey": "DES Y3 3x2pt NLA",
+  "comparison": "adopt_limber_gs=1 versus 0, all other MCMC controls fixed",
+  "lmax_nonlimber": 225,
+  "camb": {
+    "halofit_version": "mead2020",
+    "nnu": 3.046,
+    "standard_neutrino_neff": 3.046
+  },
+  "broad_table_sha256": "6120026a70e361fec57033803c8a0108f0b9627178be9aa8ce8d271c387f07f2",
+  "focused_table_sha256": "2e98ce4765efce6ff61f0e12704382bba5568086ed486d52078adcf71773ef5b",
+  "precision_sha256": "88c80bb705731459234059cbb6f479a0b2061b50f2102ce652405ea7ce3100ef",
+  "threshold_delta_chi2": 0.2,
+  "groups": {
+    "broad": {
+      "count": 50,
+      "maximum_delta_chi2": 1.061516370259406,
+      "rows_above_threshold": [
+        4,
+        7,
+        14,
+        18,
+        22,
+        36,
+        38,
+        42,
+        43,
+        45,
+        48,
+        50
+      ]
+    },
+    "focused": {
+      "count": 25,
+      "maximum_delta_chi2": 0.013751573713748421,
+      "rows_above_threshold": []
+    }
+  },
+  "rows": [
+    {
+      "group": "broad",
+      "row": 1,
+      "delta_chi2": 0.007335132127117677
+    },
+    {
+      "group": "broad",
+      "row": 2,
+      "delta_chi2": 0.1379266934458913
+    },
+    {
+      "group": "broad",
+      "row": 3,
+      "delta_chi2": 0.04021010977499179
+    },
+    {
+      "group": "broad",
+      "row": 4,
+      "delta_chi2": 0.3770539644436319
+    },
+    {
+      "group": "broad",
+      "row": 5,
+      "delta_chi2": 0.005508707020783189
+    },
+    {
+      "group": "broad",
+      "row": 6,
+      "delta_chi2": 0.009412506656071655
+    },
+    {
+      "group": "broad",
+      "row": 7,
+      "delta_chi2": 1.061516370259406
+    },
+    {
+      "group": "broad",
+      "row": 8,
+      "delta_chi2": 0.0762759893937989
+    },
+    {
+      "group": "broad",
+      "row": 9,
+      "delta_chi2": 0.03814330857123043
+    },
+    {
+      "group": "broad",
+      "row": 10,
+      "delta_chi2": 0.017905188692826295
+    },
+    {
+      "group": "broad",
+      "row": 11,
+      "delta_chi2": 0.07072996692775671
+    },
+    {
+      "group": "broad",
+      "row": 12,
+      "delta_chi2": 0.1706576090204196
+    },
+    {
+      "group": "broad",
+      "row": 13,
+      "delta_chi2": 0.0022825685846274164
+    },
+    {
+      "group": "broad",
+      "row": 14,
+      "delta_chi2": 0.6133372884348314
+    },
+    {
+      "group": "broad",
+      "row": 15,
+      "delta_chi2": 0.1971819660851209
+    },
+    {
+      "group": "broad",
+      "row": 16,
+      "delta_chi2": 0.0121707405931262
+    },
+    {
+      "group": "broad",
+      "row": 17,
+      "delta_chi2": 0.15242402739374125
+    },
+    {
+      "group": "broad",
+      "row": 18,
+      "delta_chi2": 0.472059484380106
+    },
+    {
+      "group": "broad",
+      "row": 19,
+      "delta_chi2": 0.0032923836517417433
+    },
+    {
+      "group": "broad",
+      "row": 20,
+      "delta_chi2": 0.023578375886059766
+    },
+    {
+      "group": "broad",
+      "row": 21,
+      "delta_chi2": 0.19734775665799498
+    },
+    {
+      "group": "broad",
+      "row": 22,
+      "delta_chi2": 0.8058337326211213
+    },
+    {
+      "group": "broad",
+      "row": 23,
+      "delta_chi2": 0.0045675852481839455
+    },
+    {
+      "group": "broad",
+      "row": 24,
+      "delta_chi2": 0.022446771772343246
+    },
+    {
+      "group": "broad",
+      "row": 25,
+      "delta_chi2": 0.005376726144193514
+    },
+    {
+      "group": "broad",
+      "row": 26,
+      "delta_chi2": 0.0012044796092122543
+    },
+    {
+      "group": "broad",
+      "row": 27,
+      "delta_chi2": 0.05707194351243802
+    },
+    {
+      "group": "broad",
+      "row": 28,
+      "delta_chi2": 0.006446377169814534
+    },
+    {
+      "group": "broad",
+      "row": 29,
+      "delta_chi2": 0.13859227047163883
+    },
+    {
+      "group": "broad",
+      "row": 30,
+      "delta_chi2": 0.0672496659360273
+    },
+    {
+      "group": "broad",
+      "row": 31,
+      "delta_chi2": 0.013464579202140699
+    },
+    {
+      "group": "broad",
+      "row": 32,
+      "delta_chi2": 0.024221099043509678
+    },
+    {
+      "group": "broad",
+      "row": 33,
+      "delta_chi2": 0.061785330157396526
+    },
+    {
+      "group": "broad",
+      "row": 34,
+      "delta_chi2": 0.09410783303345185
+    },
+    {
+      "group": "broad",
+      "row": 35,
+      "delta_chi2": 0.07660860965268058
+    },
+    {
+      "group": "broad",
+      "row": 36,
+      "delta_chi2": 0.24865612731147502
+    },
+    {
+      "group": "broad",
+      "row": 37,
+      "delta_chi2": 0.008609475351513496
+    },
+    {
+      "group": "broad",
+      "row": 38,
+      "delta_chi2": 0.2908341248106283
+    },
+    {
+      "group": "broad",
+      "row": 39,
+      "delta_chi2": 0.012665565814044866
+    },
+    {
+      "group": "broad",
+      "row": 40,
+      "delta_chi2": 0.13346636934732162
+    },
+    {
+      "group": "broad",
+      "row": 41,
+      "delta_chi2": 0.01047243015625901
+    },
+    {
+      "group": "broad",
+      "row": 42,
+      "delta_chi2": 0.38174552972685644
+    },
+    {
+      "group": "broad",
+      "row": 43,
+      "delta_chi2": 0.2227079727646638
+    },
+    {
+      "group": "broad",
+      "row": 44,
+      "delta_chi2": 0.014395789477468123
+    },
+    {
+      "group": "broad",
+      "row": 45,
+      "delta_chi2": 0.8991249200180074
+    },
+    {
+      "group": "broad",
+      "row": 46,
+      "delta_chi2": 0.009152494189012572
+    },
+    {
+      "group": "broad",
+      "row": 47,
+      "delta_chi2": 0.00879928726376731
+    },
+    {
+      "group": "broad",
+      "row": 48,
+      "delta_chi2": 0.757051005977244
+    },
+    {
+      "group": "broad",
+      "row": 49,
+      "delta_chi2": 0.002251343352295206
+    },
+    {
+      "group": "broad",
+      "row": 50,
+      "delta_chi2": 0.255787496771409
+    },
+    {
+      "group": "focused",
+      "row": 1,
+      "delta_chi2": 0.007108019914018965
+    },
+    {
+      "group": "focused",
+      "row": 2,
+      "delta_chi2": 0.01215115236461601
+    },
+    {
+      "group": "focused",
+      "row": 3,
+      "delta_chi2": 0.007919553381274414
+    },
+    {
+      "group": "focused",
+      "row": 4,
+      "delta_chi2": 0.009291536278493776
+    },
+    {
+      "group": "focused",
+      "row": 5,
+      "delta_chi2": 0.012906039322348649
+    },
+    {
+      "group": "focused",
+      "row": 6,
+      "delta_chi2": 0.0066129316407378905
+    },
+    {
+      "group": "focused",
+      "row": 7,
+      "delta_chi2": 0.010473400423980183
+    },
+    {
+      "group": "focused",
+      "row": 8,
+      "delta_chi2": 0.013751573713748421
+    },
+    {
+      "group": "focused",
+      "row": 9,
+      "delta_chi2": 0.009025929620067026
+    },
+    {
+      "group": "focused",
+      "row": 10,
+      "delta_chi2": 0.009472099542581372
+    },
+    {
+      "group": "focused",
+      "row": 11,
+      "delta_chi2": 0.009892486951203483
+    },
+    {
+      "group": "focused",
+      "row": 12,
+      "delta_chi2": 0.008502907367397936
+    },
+    {
+      "group": "focused",
+      "row": 13,
+      "delta_chi2": 0.009023289472003001
+    },
+    {
+      "group": "focused",
+      "row": 14,
+      "delta_chi2": 0.011902211892746433
+    },
+    {
+      "group": "focused",
+      "row": 15,
+      "delta_chi2": 0.006752442892427212
+    },
+    {
+      "group": "focused",
+      "row": 16,
+      "delta_chi2": 0.010147912487438529
+    },
+    {
+      "group": "focused",
+      "row": 17,
+      "delta_chi2": 0.012055147776000086
+    },
+    {
+      "group": "focused",
+      "row": 18,
+      "delta_chi2": 0.009876173527010295
+    },
+    {
+      "group": "focused",
+      "row": 19,
+      "delta_chi2": 0.009585567586509507
+    },
+    {
+      "group": "focused",
+      "row": 20,
+      "delta_chi2": 0.01301563301805803
+    },
+    {
+      "group": "focused",
+      "row": 21,
+      "delta_chi2": 0.01104215136113148
+    },
+    {
+      "group": "focused",
+      "row": 22,
+      "delta_chi2": 0.009403132398867083
+    },
+    {
+      "group": "focused",
+      "row": 23,
+      "delta_chi2": 0.011433838048284094
+    },
+    {
+      "group": "focused",
+      "row": 24,
+      "delta_chi2": 0.008516934609090731
+    },
+    {
+      "group": "focused",
+      "row": 25,
+      "delta_chi2": 0.012352852443083607
+    }
+  ],
+  "deltas_and_precision_products": "galaxy_shear_limber_scan.npz"
+}
