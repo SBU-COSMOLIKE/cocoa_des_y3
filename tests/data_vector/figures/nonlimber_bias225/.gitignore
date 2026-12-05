@@ -1,0 +1,6 @@
+# Regenerable sampler and per-process checkpoints. Keep them locally for resume.
+bounded_samples.npz
+fkem_rank*.npz
+svd*_rank*.npz
+*_partial.npz
+*.tmp.npz
