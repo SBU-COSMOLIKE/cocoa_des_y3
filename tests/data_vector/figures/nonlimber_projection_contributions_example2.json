@@ -1,0 +1,37 @@
+{
+  "description": "DES Y3 example2 NLA fiducial, 3x2pt; measured by TestNonLimberGG and TestNonLimberGGL on 2026-12-05",
+  "command": "python -m pytest -s -v projects/des_y3/tests/data_vector/test_nonlimber.py::TestNonLimberGG projects/des_y3/tests/data_vector/test_nonlimber.py::TestNonLimberGGL",
+  "lmax_nonlimber": 225,
+  "galaxy_clustering": {
+    "default": "non-Limber FKEM",
+    "comparison": "Limber",
+    "full_vector_delta_chi2": 9.264010,
+    "lens_bin_block_delta_chi2": {
+      "4": 4.4631,
+      "3": 2.3855,
+      "2": 1.6953,
+      "1": 0.5861,
+      "0": 0.1812
+    }
+  },
+  "galaxy_shear": {
+    "default": "Limber",
+    "comparison": "non-Limber FKEM",
+    "full_vector_delta_chi2": 0.012274,
+    "lens_source_pair_block_delta_chi2": {
+      "3,2": 0.0067,
+      "4,2": 0.0063,
+      "4,3": 0.0020,
+      "1,1": 0.0012,
+      "1,0": 0.0006,
+      "2,1": 0.0006,
+      "0,0": 0.0005,
+      "2,2": 0.0002,
+      "3,3": 0.0001,
+      "2,0": 0.0001,
+      "2,3": 0.0000,
+      "0,1": 0.0000
+    }
+  },
+  "note": "Block distances use each bin or pair alone. They do not sum to the full-vector distance because the covariance has cross-block terms. Per-block values are rounded to the precision printed by the test."
+}

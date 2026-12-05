@@ -1219,11 +1219,12 @@ uses the exact projection by default (`adopt_limber_gg: 0`), because
 the narrow lens distributions make the Limber approximation fail at low
 $`\ell`$ for the clustering auto spectra.
 
-Galaxy-galaxy lensing, measured:
+Galaxy-galaxy lensing, measured at the example2 fiducial
+([saved projection record](figures/nonlimber_projection_contributions_example2.json)):
 
-- $`\Delta\chi^2 = 0.012`$ for the Y3 3×2pt data vector (example2),
+- $`\Delta\chi^2 = 0.012274`$ for the Y3 3×2pt data vector (example2),
   far below the statistical precision of the survey; the largest pairs,
-  (3,2) and (4,2), contribute 0.007 and 0.006. The test requires
+  (3,2) and (4,2), contribute 0.0067 and 0.0063. The test requires
   $`\Delta\chi^2 = 0.01204`$ within 5%.
 
 The [current-cap scan](figures/galaxy_shear_limber_scan.json) repeats
@@ -1239,10 +1240,10 @@ study is superseded by this current-cap measurement.
 
 Galaxy clustering, measured:
 
-- $`\Delta\chi^2 = 9.26`$ for the Y3 3×2pt data vector (example2),
-  against 0.012 for the same comparison in galaxy–galaxy lensing. The
+- $`\Delta\chi^2 = 9.264010`$ for the Y3 3×2pt data vector (example2),
+  against 0.012274 for the same comparison in galaxy–galaxy lensing. The
   test requires $`\Delta\chi^2 = 9.262`$ within 5%.
-- Lens bins 4, 3, 2, 1, 0 contribute 4.56, 2.44, 1.75, 0.61, 0.19
+- Lens bins 4, 3, 2, 1, 0 contribute 4.4631, 2.3855, 1.6953, 0.5861, 0.1812
   (the block of each bin alone).
 
 Use the activated Cocoa directory and the thread settings in
@@ -1396,7 +1397,8 @@ predictions, whitened (multiplied by the inverse square root of the
 covariance, so every data point has unit variance), in units of
 $`\sqrt{\chi^2}`$.
 
-Measured with 4 OpenMP threads, $`\sigma`$ in $`\sqrt{\chi^2}`$ units:
+Measured with 4 OpenMP threads, $`\sigma`$ in $`\sqrt{\chi^2}`$ units
+([saved measurement record](figures/nonlimber_tolerance_stencils.json)):
 
 | stencil noise σ | w₀ | wₐ | `DES_B1_5` |
 |---|---|---|---|

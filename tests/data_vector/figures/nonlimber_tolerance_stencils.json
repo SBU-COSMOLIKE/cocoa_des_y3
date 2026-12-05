@@ -1,0 +1,22 @@
+{
+  "description": "DES Y3 CPL NLA point from EXAMPLE_EVALUATE6.yaml; measurements printed by TestNonLimberTolerance on 2026-12-05",
+  "command": "python -m pytest -s -v projects/des_y3/tests/data_vector/test_nonlimber.py -k TestNonLimberTolerance",
+  "result": "10 passed in the tolerance class; 12 passed including the two fiducial projection checks",
+  "openmp_threads": 4,
+  "stencil_spacing": 0.025,
+  "noise_units": "sqrt(chi2)",
+  "noise_columns": ["w0", "wa", "DES_B1_5"],
+  "stencil_noise": {
+    "FKEM_cap225_default_tolerances": [0.0007355, 0.0009000, 0.001523],
+    "FKEM_cap225_zero_tolerances": [0.0002165, 0.0009001, 1.466e-12],
+    "FKEM_cap150_zero_tolerances": [0.0002083, 0.0009001, 1.475e-12],
+    "FKEM_cap200_zero_tolerances": [0.0002144, 0.0009001, 1.473e-12],
+    "SVD_rank5_cap150_zero_tolerances": [0.0002081, 0.0008992, 1.486e-12],
+    "SVD_rank5_cap200_zero_tolerances": [0.0002185, 0.0008989, 1.480e-12]
+  },
+  "default_tolerances": {"gg": 0.002, "gs": 0.01},
+  "default_to_zero_delta_chi2": 0.00081181,
+  "cap200_vs_150_zero_tolerance_delta_chi2": 0.00050820,
+  "accuracyboost_2_effective_tolerances": {"gg": 0.000666667, "gs": 0.00333333},
+  "accuracyboost_3_effective_tolerances": {"gg": 0.0004, "gs": 0.002}
+}
