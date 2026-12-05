@@ -1276,6 +1276,84 @@ for bit.
 python -m pytest -s -v projects/des_y3/tests/data_vector/test_nonlimber.py::TestNonLimberLowrankGG
 ```
 
+**Does the clustering-engine difference persist with quadratic galaxy bias?**
+The study frees the five quadratic biases `DES_B2_*` independently in
+$`(-3,3)`$, alongside the other 30 sampled CPL, TATT and nuisance
+coordinates. It compares FKEM with SVD ranks 5 and 16 at the matched
+clustering cap 225, radial boost 1 and both early exits off. The
+five-point Fisher derivatives use native accuracy boost 2 and
+integration level 7. The example2 fiducial has zero TATT tidal
+amplitude and therefore no response to its slope; for this study the
+three TATT coordinates start at the interior values of the
+[saved DES Fisher benchmark](../fisher_reference/3x2pt/benchmark.yaml).
+The five quadratic biases receive nonzero centers; the other
+example2 fiducial coordinates and the survey covariance are unchanged.
+
+The [saved point bank](figures/nonlimber_bias225/bias_points.npz) has
+25 broad and 25 joint Fisher-focused draws. The color in the plot is
+the FKEM–rank-16 prediction distance; solid and dashed curves are the
+68% and 95% marginalized Fisher contours with the priors applied.
+
+![DES Y3 TATT: FKEM versus SVD with five independently varying quadratic galaxy biases](figures/nonlimber_bias225/bias_comparison.png)
+
+All 25 focused points pass $`\Delta\chi^2<0.2`$ for both FKEM–SVD
+comparisons. Their largest FKEM–rank-16 distance is **0.000497**;
+all 25 broad points pass as well, with a maximum of **0.0173**.
+The largest rank-5–rank-16 distance is $`1.09\times10^{-5}`$.
+These are relative engine distances, so they do not measure either
+engine's absolute error.
+[Saved distances](figures/nonlimber_bias225/bias_comparison.json) ·
+[Vectors and precision](figures/nonlimber_bias225/bias_comparison.npz)
+
+<details><summary>Reproduce the free-bias comparison</summary>
+
+Use the [activated Cocoa directory](#run_tests), four OpenMP threads
+and one BLAS thread. Use the same fresh output directory in every step.
+
+**Step 1:** Check the source model, fiducial and priors.
+
+```bash
+python projects/des_y3/tests/data_vector/test_nonlimber.py \
+  --bias-study preflight --output /tmp/des_y3_bias225
+```
+
+**Step 2:** Check the five quadratic-bias derivative steps.
+
+```bash
+python projects/des_y3/tests/data_vector/test_nonlimber.py \
+  --bias-study steps --output /tmp/des_y3_bias225
+```
+
+**Step 3:** Build the local Fisher matrix.
+
+```bash
+python projects/des_y3/tests/data_vector/test_nonlimber.py \
+  --bias-study fisher --output /tmp/des_y3_bias225
+```
+
+**Step 4:** Select the broad and focused points.
+
+```bash
+python projects/des_y3/tests/data_vector/test_nonlimber.py \
+  --bias-study points --output /tmp/des_y3_bias225
+```
+
+**Step 5:** Draw the marginalized Fisher contours.
+
+```bash
+python projects/des_y3/tests/data_vector/test_nonlimber.py \
+  --bias-study contours --output /tmp/des_y3_bias225
+```
+
+**Step 6:** Score FKEM and the two SVD ranks on those same points.
+
+```bash
+python projects/des_y3/tests/data_vector/test_nonlimber.py \
+  --bias-study compare --output /tmp/des_y3_bias225
+```
+
+</details>
+
 **Radial endpoint.** `test_nonlimber_endpoint.py` checks the end of the
 non-Limber radial grid, `nonlimber_zmax`. The project value is 4.0,
 values below 4.0 are rejected, and returning to 4.0 restores the

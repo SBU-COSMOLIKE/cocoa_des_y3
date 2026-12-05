@@ -320,4 +320,36 @@ TestWggScaleCut = u.w_gg_scale_cut_suite(
 
 
 if "__main__" == __name__:
-    unittest.main(verbosity=2)
+    if "--bias-study" in sys.argv[1:]:
+        from shared_test_units.nonlimber_bias import BiasStudy, plot_windows
+
+        study = BiasStudy(
+            likelihood="des_y3.combo_3x2pt",
+            survey_name="DES Y3 (TATT)",
+            linear_names=tuple(f"DES_B1_{i}" for i in range(1, 6)),
+            bias_names=tuple(f"DES_B2_{i}" for i in range(1, 6)),
+            dimension=35,
+            amplitude=2.1,
+            cap=225,
+            radial=1,
+            fisher_integration=7,
+            sizes_getter="compute_data_vector_3x2pt_real_sizes",
+            sampled_cpl=True,
+            ia_model=1,
+            # The example's A2_1 = BTA_1 = 0 NLA limit has no A2_2
+            # response. Use the saved interior TATT Fisher benchmark center.
+            center_adjustments={
+                "DES_A2_1": (0.0, 0.01),
+                "DES_A2_2": (0.0, -1.5448080290038528),
+                "DES_BTA_1": (0.0, 0.8154011496506723),
+            },
+        )
+        study.main(
+            u=u,
+            ci=ci,
+            argv=sys.argv[1:],
+            windows_stage=study.windows_stage,
+            plot_windows=plot_windows,
+        )
+    else:
+        unittest.main(verbosity=2)
