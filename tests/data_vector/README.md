@@ -637,6 +637,41 @@ higher one, and turning the cut off restores the prediction.
 python -m pytest -s -v projects/des_y3/tests/data_vector/test_nonlimber.py::TestWggScaleCut
 ```
 
+**Which clustering modes survive a wavenumber cut?** The figure below
+splits the clustering power and angular correlation into modes below
+(IR) and above (UV) each $`k_{\rm cut}/D(z)`$. It uses the third lens bin
+at the same nonzero quadratic-bias TATT point for FKEM and rank-16 SVD.
+Both engines use the matched non-Limber cap 225 and have their early
+exits off. The ordinate is $`|{\rm UV}|/(|{\rm IR}|+|{\rm UV}|)`$; the
+513 logarithmically spaced cuts run from 0.015 to
+$`4\,h\,\mathrm{Mpc}^{-1}`$. The stored arrays retain all five lens bins.
+
+![DES Y3 clustering modes above a wavenumber cut for FKEM and rank-16 SVD](figures/nonlimber_bias225/clustering_windows.png)
+
+At the saved cutoff nearest $`0.2\,h\,\mathrm{Mpc}^{-1}`$, the UV
+fraction of $`w(\theta)`$ is about 16% at 5.7 arcmin, 12% at 28 arcmin,
+and 3.1% at 90 arcmin for either engine. FKEM and SVD nearly overlap at
+this point. Thus a fixed wavenumber cut affects the smallest angular
+bins most strongly; the figure shows the scale dependence behind the
+UV-fraction cut tested above. The IR and UV arrays reconstruct the full
+signal to numerical precision at every saved cutoff.
+
+[Saved clustering-window arrays](figures/nonlimber_bias225/clustering_windows.npz)
+
+**Step 2:** Recompute the windows and figure in a fresh directory.
+
+```bash
+python projects/des_y3/tests/data_vector/test_nonlimber.py \
+  --bias-study windows --samples 513 --output /tmp/des_y3_bias225
+```
+
+**Step 3:** Redraw from those arrays without evaluating the model.
+
+```bash
+python projects/des_y3/tests/data_vector/test_nonlimber.py \
+  --bias-study redraw-windows --output /tmp/des_y3_bias225
+```
+
 ### Native integration accuracy (`test_accuracy.py`) <a name="native_integration_accuracy"></a>
 
 [**Mechanism.**](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy)
