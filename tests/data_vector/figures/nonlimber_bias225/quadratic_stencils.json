@@ -28,6 +28,6 @@
   "zero_switch": {
     "name": "DES_B2_1",
     "epsilon": 1e-05,
-    "even_jump_delta_chi2_at_zero": 0.12225645251735143
+    "even_jump_delta_chi2_at_zero": 9.184636040283104e-21
   }
 }

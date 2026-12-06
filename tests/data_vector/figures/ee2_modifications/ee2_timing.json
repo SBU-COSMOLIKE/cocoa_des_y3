@@ -30,7 +30,7 @@
       ],
       "mean_seconds": 0.050087870983406904,
       "binary_sha256": "e8fd4c2c1bc4372a1b60fbbde2be99b096bad5d4d733c03226bbc9d0b070ece2",
-      "binary": "/Users/vivianmiranda/data/COCOA/november2026/sbu_cosmolike/cocoa/Cocoa/.local/lib/python3.11/site-packages/euclidemu2.cpython-311-darwin.so",
+      "binary": "euclidemu2.cpython-311-darwin.so",
       "training_sha256": "624cd867c334e99439443fc3b2bc9dc9e3d04da3875346b7f17cd32e66f8ed01"
     },
     "cocoa4": {
@@ -53,7 +53,7 @@
       ],
       "mean_seconds": 0.02157349563203752,
       "binary_sha256": "e8fd4c2c1bc4372a1b60fbbde2be99b096bad5d4d733c03226bbc9d0b070ece2",
-      "binary": "/Users/vivianmiranda/data/COCOA/november2026/sbu_cosmolike/cocoa/Cocoa/.local/lib/python3.11/site-packages/euclidemu2.cpython-311-darwin.so",
+      "binary": "euclidemu2.cpython-311-darwin.so",
       "training_sha256": "624cd867c334e99439443fc3b2bc9dc9e3d04da3875346b7f17cd32e66f8ed01"
     },
     "cocoa8": {
@@ -76,7 +76,7 @@
       ],
       "mean_seconds": 0.019900195905938743,
       "binary_sha256": "e8fd4c2c1bc4372a1b60fbbde2be99b096bad5d4d733c03226bbc9d0b070ece2",
-      "binary": "/Users/vivianmiranda/data/COCOA/november2026/sbu_cosmolike/cocoa/Cocoa/.local/lib/python3.11/site-packages/euclidemu2.cpython-311-darwin.so",
+      "binary": "euclidemu2.cpython-311-darwin.so",
       "training_sha256": "624cd867c334e99439443fc3b2bc9dc9e3d04da3875346b7f17cd32e66f8ed01"
     },
     "original": {
@@ -99,7 +99,7 @@
       ],
       "mean_seconds": 0.31343433312140406,
       "binary_sha256": "15580d890be1a111d21b8e1d40bd16fcc42ac867364329f588de9f90551131ad",
-      "binary": "/private/var/folders/8m/fbnlt6rs00g8g5nshfw27mfw0000gn/T/ee2_test_zfy054g6/upstream/lib/python3.11/site-packages/euclidemu2.cpython-311-darwin.so",
+      "binary": "euclidemu2.cpython-311-darwin.so",
       "training_sha256": "624cd867c334e99439443fc3b2bc9dc9e3d04da3875346b7f17cd32e66f8ed01"
     }
   },

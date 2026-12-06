@@ -1,0 +1,45 @@
+# Non-Limber settings scan: des_y3 example2 (real space)
+# script: tests/data_vector/nonlimber_settings_scan.py
+# configuration: EXAMPLE_EVALUATE2.yaml, the N-random-models example as that check evaluates it
+# points: tests/nmodels_points_example2.npz (sha256 6120026a70e361fec57033803c8a0108f0b9627178be9aa8ce8d271c387f07f2), 50 points: 50 drawn, 0 held
+# CAMB: halofit_version mead2020, AccuracyBoost 1.05, lens_potential_accuracy 1.0, kmax 10, k_per_logint 10, nnu 3.046, standard_neutrino_neff 3.046, num_massive_neutrinos 1, dark_energy_model ppf, accurate_massive_neutrino_transfers False, neutrino_hierarchy degenerate, MassiveNuMethod Nu_best, meffsterile 0.0, TCMB 2.7255, bbn_predictor PRIMAT_Yp_DH_ErrorMC_2021.dat, Alens 1.0, omk 0.0, recombination_model Recfast, reionization_model TanhReionization, non_linear_model Halofit, initial_power_model InitialPowerLaw, lSampleBoost 1.0, lAccuracyBoost 1.0, DoLateRadTruncation True, lens_margin 150, k_eta_fac 2.5, lens_k_eta_reference 18000.0, runtime {'nnu': 3.0460000000000003, 'AccuracyBoost': 1.05, 'k_per_logint': 10, 'kmax': 10.0}
+# likelihood as run: accuracyboost 1.0, integration_accuracy 0, integration_accuracy_ss 1.0, integration_accuracy_gs 1.0, integration_accuracy_gg 1.0, nonlimber_zmax 4.0, nonlimber_accuracyboost 1.0, adopt_limber_gg 0, adopt_limber_gs 1, nonlimber_lowrank_gg 0, lmax_nonlimber 225, nonlimber_tolerance_gs 0.01, nonlimber_tolerance_gg 0.002
+# threads: 4 OpenMP per process, 1 process(es)
+# reference: lmax_nonlimber 400, radial boost 4, tolerances (gs, gg) = (0, 0), the exit off
+# delta chi2 = (d - d_ref)^T C^-1 (d - d_ref), C^-1 the masked inverse covariance; '> 0.2' counts the points above 0.2
+# time: one cosmolike data-vector computation after a table refresh, mean +- standard error over the 50 points
+
+| cap | radial boost | tol gs | tol gg | tol in use gg/gs | held: max / median / > 0.2 | drawn: max / median / > 0.2 | all: max | time [ms] | passes | note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 150 | 1 | 0.01 | 0.002 | 0.002/0.01 | no held points | 0.254 / 0.0204 / 2 of 50 | 0.254 | 63.6 +- 0.2 | no |  |
+| 150 | 1 | 0.0005 | 0.0005 | 0.0005/0.0005 | no held points | 0.18 / 0.0148 / 0 of 50 | 0.18 | 63.1 +- 0.3 | yes | fastest passing, NATIVE-TIME CHOICE |
+| 150 | 1 | 0.0001 | 0.0001 | 0.0001/0.0001 | no held points | 0.183 / 0.014 / 0 of 50 | 0.183 | 63.7 +- 0.2 | yes |  |
+| 150 | 1 | 0 | 0 | 0/0 | no held points | 0.183 / 0.0129 / 0 of 50 | 0.183 | 64.4 +- 0.3 | yes |  |
+| 150 | 4 | 0.01 | 0.002 | 0.002/0.01 | no held points | 0.254 / 0.0203 / 2 of 50 | 0.254 | 89.4 +- 0.7 | no |  |
+| 150 | 4 | 0.0005 | 0.0005 | 0.0005/0.0005 | no held points | 0.18 / 0.0148 / 0 of 50 | 0.18 | 92.2 +- 0.5 | yes |  |
+| 150 | 4 | 0.0001 | 0.0001 | 0.0001/0.0001 | no held points | 0.182 / 0.014 / 0 of 50 | 0.182 | 94.4 +- 0.3 | yes |  |
+| 150 | 4 | 0 | 0 | 0/0 | no held points | 0.181 / 0.013 / 0 of 50 | 0.181 | 95.8 +- 0.3 | yes |  |
+| 225 | 1 | 0.01 | 0.002 | 0.002/0.01 | no held points | 0.25 / 0.013 / 2 of 50 | 0.25 | 67.0 +- 0.5 | no |  |
+| 225 | 1 | 0.0005 | 0.0005 | 0.0005/0.0005 | no held points | 0.176 / 0.00703 / 0 of 50 | 0.176 | 69.4 +- 0.3 | yes |  |
+| 225 | 1 | 0.0001 | 0.0001 | 0.0001/0.0001 | no held points | 0.119 / 0.00522 / 0 of 50 | 0.119 | 71.2 +- 0.3 | yes |  |
+| 225 | 1 | 0 | 0 | 0/0 | no held points | 0.0583 / 0.00405 / 0 of 50 | 0.0583 | 72.8 +- 0.3 | yes |  |
+| 225 | 4 | 0.01 | 0.002 | 0.002/0.01 | no held points | 0.25 / 0.013 / 2 of 50 | 0.25 | 99.8 +- 1.4 | no |  |
+| 225 | 4 | 0.0005 | 0.0005 | 0.0005/0.0005 | no held points | 0.176 / 0.00701 / 0 of 50 | 0.176 | 112.0 +- 4.1 | yes |  |
+| 225 | 4 | 0.0001 | 0.0001 | 0.0001/0.0001 | no held points | 0.119 / 0.00501 / 0 of 50 | 0.119 | 114.5 +- 0.5 | yes |  |
+| 225 | 4 | 0 | 0 | 0/0 | no held points | 0.0564 / 0.00396 / 0 of 50 | 0.0564 | 119.1 +- 0.2 | yes |  |
+| 400 | 1 | 0.01 | 0.002 | 0.002/0.01 | no held points | 0.25 / 0.0089 / 2 of 50 | 0.25 | 74.8 +- 0.6 | no |  |
+| 400 | 1 | 0.0005 | 0.0005 | 0.0005/0.0005 | no held points | 0.176 / 0.00321 / 0 of 50 | 0.176 | 80.4 +- 0.7 | yes |  |
+| 400 | 1 | 0.0001 | 0.0001 | 0.0001/0.0001 | no held points | 0.112 / 0.00186 / 0 of 50 | 0.112 | 86.4 +- 0.9 | yes |  |
+| 400 | 1 | 0 | 0 | 0/0 | no held points | 0.00133 / 2.65e-05 / 0 of 50 | 0.00133 | 94.9 +- 2.8 | yes |  |
+| 400 | 4 | 0.01 | 0.002 | 0.002/0.01 | no held points | 0.25 / 0.00899 / 2 of 50 | 0.25 | 113.4 +- 2.3 | no |  |
+| 400 | 4 | 0.0005 | 0.0005 | 0.0005/0.0005 | no held points | 0.176 / 0.00328 / 0 of 50 | 0.176 | 135.0 +- 2.3 | yes |  |
+| 400 | 4 | 0.0001 | 0.0001 | 0.0001/0.0001 | no held points | 0.112 / 0.00161 / 0 of 50 | 0.112 | 152.3 +- 1.4 | yes |  |
+| 400 | 4 | 0 | 0 | 0/0 | no held points | 0 / 0 / 0 of 50 | 0 | 174.8 +- 0.3 | yes | reference |
+
+# rule: the fastest setting whose largest delta chi2 over all 50 points is <= 0.2; settings within 2 standard errors of its time (paired over the points) tie; choose the stricter tied setting
+# time-ranked setting: lmax_nonlimber 150, radial boost 1, nonlimber_tolerance_gs 0.0005, nonlimber_tolerance_gg 0.0005
+# shipped (likelihood/combo_3x2pt.yaml): lmax_nonlimber 225, nonlimber_accuracyboost 1.0, nonlimber_tolerance_gs 0.01, nonlimber_tolerance_gg 0.002
+# nonlimber_tolerance_gs is not compared: gamma_t is Limber (adopt_limber_gs 1), so it does not reach the data vector
+# broad-prior ranking guides postprocessing; the focused bank decides MCMC acceptance
+# native-time choice differs from MCMC setting: lmax_nonlimber: shipped 225, chosen 150; nonlimber_tolerance_gg: shipped 0.002, chosen 0.0005
+# verdict: COMPLETE, all broad points scored

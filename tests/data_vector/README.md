@@ -662,6 +662,8 @@ FKEM and rank-16 SVD use the matched non-Limber cap 225 and have their
 early exits off. The ordinate is $`|{\rm UV}|/(|{\rm IR}|+|{\rm UV}|)`$. The
 513 logarithmically spaced cuts run from 0.015 to
 $`4\,h\,\mathrm{Mpc}^{-1}`$. The stored arrays retain all five lens bins.
+The upper row shows the FKEM fraction; the lower row shows SVD minus
+FKEM in percentage points.
 
 ![DES Y3 clustering modes above a wavenumber cut for FKEM and rank-16 SVD](figures/nonlimber_bias225/clustering_windows.png)
 
@@ -1325,9 +1327,9 @@ settings fixed.
 
 All 25 focused points pass: the largest $`\Delta\chi^2`$ is
 **0.01375**. Twelve of the 50 broad draws exceed 0.2, with a maximum of
-**1.0615**. Those broad failures describe the prior tails. The focused
-result is the MCMC acceptance check. The scan is advisory: no test
-asserts the 0.2 limit on its result. The
+**1.0615**. The focused result is the MCMC acceptance check; the scan
+asserts the $`0.2`$ bound on all 25 points. The broad failures favor
+`adopt_limber_gs: 0` for postprocessing across the wider prior. The
 [saved vectors and precision products](figures/galaxy_shear_limber_scan.npz)
 reproduce all 75 distances.
 
@@ -1355,7 +1357,7 @@ focused draws.
 
 ```bash
 python projects/des_y3/tests/data_vector/galaxy_shear_limber_scan.py \
-  --output /tmp/des_y3_galaxy_shear_limber_scan.json
+  --output projects/des_y3/tests/data_vector/figures/galaxy_shear_limber_scan.json
 ```
 
 **Low-rank clustering.** The low-rank SVD engine computes the
@@ -1385,7 +1387,8 @@ The study frees the five quadratic biases `DES_B2_*` independently in
 $`(-3,3)`$, alongside the other 30 sampled CPL, TATT and nuisance
 coordinates. It compares FKEM with SVD ranks 5 and 16 at the matched
 clustering cap 225, radial boost 1 and both early exits off. The SVD
-runs set `nonlimber_lowrank_lmax: 225`. The shipped value is 150.
+runs set `nonlimber_lowrank_lmax: 225` to match FKEM and isolate the
+engine difference. The shipped SVD cap is 150.
 
 The five-point Fisher derivatives use native accuracy boost 2,
 integration level 7 and the MCMC CAMB settings (`AccuracyBoost: 1.05`,
@@ -1394,6 +1397,9 @@ example2 fiducial has zero TATT tidal amplitude and therefore no
 response to its slope. For this study, the three TATT coordinates start
 at the interior values of the
 [saved DES Fisher benchmark](../fisher_reference/3x2pt/benchmark.yaml).
+The local Fisher here selects test points; it is not a forecast FoM.
+Its complete numerical controls and configuration hash are in the
+[saved study settings](figures/nonlimber_bias225/numerical_settings.txt).
 
 The five quadratic biases receive nonzero centers from the relation
 between quadratic and linear bias of Lazeyras et al.
@@ -1401,14 +1407,17 @@ between quadratic and linear bias of Lazeyras et al.
 the linear bias of each lens bin. The other example2 fiducial
 coordinates and the survey covariance are unchanged.
 
-The prediction jumps at $`b_2=0`$. With the other biases at their
-centers, the mean of the two predictions with `DES_B2_1` at
-$`+10^{-5}`$ and $`-10^{-5}`$ differs from the prediction with
-`DES_B2_1` at 0 by $`\Delta\chi^2=0.122`$
-([saved centers and jump](figures/nonlimber_bias225/quadratic_stencils.json)).
-The cause is not yet identified. The shipped examples fix every
-`DES_B2_*` at 0, and the derivative steps of the study stay away from
-zero.
+The free-bias prediction is continuous as `DES_B2_1` crosses zero
+while the other four quadratic biases stay at their nonzero centers.
+The mean of the predictions at $`+10^{-5}`$ and $`-10^{-5}`$ differs
+from the prediction at zero by only
+$`\Delta\chi^2=9.18\times10^{-21}`$
+([saved centers and stencil](figures/nonlimber_bias225/quadratic_stencils.json)).
+Previously, the coevolution tidal bias in one bin switched off at
+exactly $`b_2=0`$, causing a $`0.122`$ jump. The native setter now keeps
+that term continuous when another bin has nonzero quadratic bias; a
+regression test checks the zero crossing. The shipped examples fix
+every `DES_B2_*` at zero, so their one-loop terms stay disabled.
 
 The [saved point bank](figures/nonlimber_bias225/bias_points.npz) has
 25 broad and 25 joint Fisher-focused draws. The color in the plot is
@@ -1445,28 +1454,36 @@ python projects/des_y3/tests/data_vector/test_nonlimber.py \
   --bias-study steps --output /tmp/des_y3_bias225
 ```
 
-**Step 3:** Build the local Fisher matrix.
+**Step 3:** Assert that the freely varied quadratic bias is continuous
+when one bin crosses zero.
+
+```bash
+python -m pytest -s -v \
+  projects/des_y3/tests/data_vector/test_nonlimber.py::TestQuadraticBiasContinuity
+```
+
+**Step 4:** Build the local Fisher matrix.
 
 ```bash
 python projects/des_y3/tests/data_vector/test_nonlimber.py \
   --bias-study fisher --output /tmp/des_y3_bias225
 ```
 
-**Step 4:** Select the broad and focused points.
+**Step 5:** Select the broad and focused points.
 
 ```bash
 python projects/des_y3/tests/data_vector/test_nonlimber.py \
   --bias-study points --output /tmp/des_y3_bias225
 ```
 
-**Step 5:** Draw the marginalized Fisher contours.
+**Step 6:** Draw the marginalized Fisher contours.
 
 ```bash
 python projects/des_y3/tests/data_vector/test_nonlimber.py \
   --bias-study contours --output /tmp/des_y3_bias225
 ```
 
-**Step 6:** Score FKEM and the two SVD ranks on those same points.
+**Step 7:** Score FKEM and the two SVD ranks on those same points.
 
 ```bash
 python projects/des_y3/tests/data_vector/test_nonlimber.py \
@@ -1579,9 +1596,48 @@ $`\Delta\chi^2=5.0820\times10^{-4}`$. The refined reference of the
 and `nonlimber_accuracyboost: 1`, and lowers the tolerances only through
 `accuracyboost: 3`, so that check does not test the cap.
 
-**Across the prior.** The comparison of the MCMC cap and tolerances at
-the 50 broad points of the N-random-models check, against cap 400 with
-both exits off: To be measured.
+**Across the saved point banks.** Against cap 400, radial boost 4 and
+both exits off, the shipped cap 225, radial boost 1 and tolerances pass
+all 25 focused points: the largest distance is
+$`\Delta\chi^2=0.00388`$ ([focused record](figures/nonlimber_settings_scan_focused.txt)).
+The MCMC setting therefore meets the $`0.2`$ focused-point rule.
+
+At the 50 broad points, the shipped setting reaches
+$`\Delta\chi^2=0.25`$ at two points. The [broad scan](figures/nonlimber_settings_scan_broad_refined.txt)
+ranks cap 150 with tolerance 0.0005 first by CosmoLike time alone. Its
+largest distance is $`0.18`$, close to the $`0.2`$ limit. Keeping cap
+225 and turning off the exit lowers that maximum to $`0.0583`$.
+Raising the cap to 400, with radial boost 1 and the exit off, lowers it
+to $`0.00133`$. All 50 points pass either exit-off setting.
+
+| Clustering setting | Largest broad $`\Delta\chi^2`$ | CosmoLike time [ms] | Complete evaluation [s] |
+|---|---:|---:|---:|
+| MCMC: cap 225, tolerance 0.002 | 0.25 | 67.0 | 1.824 |
+| Cap 150, tolerance 0.0005 | 0.18 | 63.1 | — |
+| Cap 225, exit off | 0.0583 | 72.8 | 1.824 |
+| Cap 400, exit off | 0.00133 | 94.9 | 1.850 |
+| Reference: cap 400, radial boost 4, exit off | 0 by definition | 174.8 | — |
+
+The complete times are means over the same 50 points at four OpenMP
+threads, with a fresh model for each setting
+([MCMC](figures/nonlimber_full_cost_broad.json),
+[cap 225](figures/nonlimber_full_cost_cap225_off.json),
+[cap 400](figures/nonlimber_full_cost_cap400_off.json)). Cap 225 with
+the exit off has no resolved complete-run cost compared with MCMC.
+Cap 400 with the exit off costs 1.4% more than MCMC while cutting the
+largest measured broad distance by a factor of about 190. We therefore
+recommend **cap 400, radial boost 1, and both early exits off for
+postprocessing**. The MCMC setting stays at cap 225 because it passes
+all focused points. Galaxy–shear uses Limber in this comparison, so
+its tolerance does not affect these vectors. The separate
+[galaxy–shear comparison](figures/galaxy_shear_limber_scan.json) tests that switch.
+The finite cap-400, radial-4 reference does not prove convergence at
+still higher caps.
+
+<img src="figures/nonlimber_settings_scan.png" alt="DES Y3 focused and broad-prior non-Limber distances across caps, radial boosts and early-exit tolerances" width="900">
+
+Each tile prints the largest $`\Delta\chi^2`$ in that bank. Orange
+outlines mark settings that reach or exceed the $`0.2`$ limit.
 
 The ten tests of the tolerance class check:
 
@@ -1632,23 +1688,72 @@ Use Bash in the main `Cocoa/` directory with Cocoa activated.
         OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
-**Step 2:** Run the cap and tolerance comparison at the 50 points. It
-writes `tests/data_vector/nonlimber_settings_scan.txt` and an NPZ file
-with the same name.
+**Step 2:** Run the cap, radial boost and tolerance comparison at the
+25 focused points. It writes a text record and an NPZ file with the
+same stem.
 
 - Linux
 
       "${CONDA_PREFIX}"/bin/mpirun -n 2 --oversubscribe \
         --mca pml ob1 --mca btl vader,tcp,self \
         --bind-to core:overload-allowed --map-by numa:pe="${OMP_NUM_THREADS}" \
-        python -m mpi4py projects/des_y3/tests/data_vector/nonlimber_settings_scan.py --mpi
+        python -m mpi4py projects/des_y3/tests/data_vector/nonlimber_settings_scan.py \
+          --mpi --bank focused --output projects/des_y3/tests/data_vector/figures/nonlimber_settings_scan_focused.txt
 
 - macOS (arm)
 
       mpirun -n 2 --bind-to none python -m mpi4py \
-        projects/des_y3/tests/data_vector/nonlimber_settings_scan.py --mpi
+        projects/des_y3/tests/data_vector/nonlimber_settings_scan.py \
+          --mpi --bank focused --output projects/des_y3/tests/data_vector/figures/nonlimber_settings_scan_focused.txt
 
-**Step 3:** Run the tolerance checks.
+**Step 3:** Run the same comparison at the 50 broad points.
+
+- Linux
+
+      "${CONDA_PREFIX}"/bin/mpirun -n 2 --oversubscribe \
+        --mca pml ob1 --mca btl vader,tcp,self \
+        --bind-to core:overload-allowed --map-by numa:pe="${OMP_NUM_THREADS}" \
+        python -m mpi4py projects/des_y3/tests/data_vector/nonlimber_settings_scan.py \
+          --mpi --bank broad --output projects/des_y3/tests/data_vector/figures/nonlimber_settings_scan_broad_refined.txt
+
+- macOS (arm)
+
+      mpirun -n 2 --bind-to none python -m mpi4py \
+        projects/des_y3/tests/data_vector/nonlimber_settings_scan.py \
+          --mpi --bank broad --output projects/des_y3/tests/data_vector/figures/nonlimber_settings_scan_broad_refined.txt
+
+**Step 4:** Time complete evaluations at the MCMC setting on the same
+50 broad points.
+
+```bash
+python projects/des_y3/tests/data_vector/nonlimber_settings_scan.py \
+  --bank broad --benchmark-full-cost \
+  --output projects/des_y3/tests/data_vector/figures/nonlimber_full_cost_broad.json
+```
+
+**Step 5:** Time the cap-225, exit-off candidate.
+
+```bash
+python projects/des_y3/tests/data_vector/nonlimber_settings_scan.py \
+  --bank broad --benchmark-full-cost --benchmark-setting cap225_off \
+  --output projects/des_y3/tests/data_vector/figures/nonlimber_full_cost_cap225_off.json
+```
+
+**Step 6:** Time the cap-400, exit-off candidate.
+
+```bash
+python projects/des_y3/tests/data_vector/nonlimber_settings_scan.py \
+  --bank broad --benchmark-full-cost --benchmark-setting cap400_off \
+  --output projects/des_y3/tests/data_vector/figures/nonlimber_full_cost_cap400_off.json
+```
+
+**Step 7:** Draw the focused and broad scan figure from the saved arrays.
+
+```bash
+python projects/des_y3/tests/data_vector/plot_nonlimber_settings_scan.py
+```
+
+**Step 8:** Run the tolerance checks.
 
 ```bash
 python -m pytest -s -v projects/des_y3/tests/data_vector/test_nonlimber.py \
@@ -1747,8 +1852,8 @@ They do not test the overlap with a posterior.
 The six panels plot $`10^9 A_s`$ against $`\Omega_m`$, $`H_0`$,
 $`\Omega_b`$, $`n_s`$, $`w_0`$ and $`w_0+w_a`$. Shape and color give
 the range of the distance. Open and filled markers mark broad and
-focused rows. In the legends, "Prior (open)" marks the broad draws
-and "Local 25" the focused draws. The Fisher contours show the saved
+focused rows. In the legends, "Broad-prior draws (open)" marks the broad
+draws and "Fisher-focused draws (25)" the focused draws. The Fisher contours show the saved
 Fisher approximation. Its last FoM change is below 1% for each target.
 
 <img src="figures/emulator_precision.png" alt="DES Y3 shear E5 comparison: 25 broad and 25 focused rows against CAMB, with bounded Fisher contours" width="900">

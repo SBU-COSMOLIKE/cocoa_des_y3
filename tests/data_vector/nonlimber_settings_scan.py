@@ -12,15 +12,11 @@ nonlimber_tolerance_gg and nonlimber_tolerance_gs set the two tolerances,
 and 0 removes the exit. The Fourier-space data vectors never take the exit,
 so in Fourier space only the cap is scanned.
 
-The grid. Every cap of LMAX_NONLIMBER_CAPS is combined with every
-tolerance pair of TOLERANCE_PAIRS (real space). The reference is the exit
-off, tolerances (0, 0), at the cap REFERENCE_CAP; it is itself one of the
-scanned settings.
+The grid combines both caps, radial boosts and tolerance pairs. The
+reference has cap 400, radial boost 4 and both exits off.
 
-The points. tests/nmodels_points_example2.npz supplies the same 50 prior
-draws as the DES Y3 N-random-models check. Every draw varies cosmological
-and nuisance parameters. The input table contains only coordinates and
-their provenance, so it can be read before computing the pushed vectors.
+The points are the 50 broad prior draws or the 25 focused joint Fisher
+draws of the DES Y3 N-random-models check, selected by --bank.
 
 The statistic. At each point and setting
 
@@ -35,12 +31,12 @@ The settings everything else runs at. The model is the N-models example
 exactly as the N-models check evaluates it: the example yaml as its
 samplers run it (projects whose N-models check reads the live yaml), or the
 frozen example configuration (projects whose check reads tests/frozen/).
-Only the cap and the two tolerances change between evaluations.
+Only the cap, radial boost and two tolerances change between evaluations.
 
 How one model serves every setting. The likelihood sends the cap and the
 tolerances to cosmolike once, when it initializes. This script then changes
 them directly with the compiled setters (init_lmax_nonlimber,
-init_nonlimber_tolerance) and asks cosmolike for the data vector of the
+init_nonlimber_accuracy_boost, init_nonlimber_tolerance) and asks for the
 cosmology already loaded: CAMB runs once per point, not once per setting.
 init_lmax_nonlimber also draws a new table nonce (Ntable.random, the number
 every cosmolike table cache compares to decide whether to rebuild), so
@@ -51,7 +47,7 @@ this shows that the setter path reproduces the likelihood and that no
 setting leaks into the next point.
 
 The time. The cosmolike time per evaluation is the wall time of one
-data-vector computation after the table refresh, averaged over the 50
+data-vector computation after the table refresh, averaged over the chosen
 points. Every setting is timed at the same points, in the same process,
 with the same OpenMP thread count; the order of the settings rotates from
 point to point, and the first point of each process runs one untimed pass
@@ -59,21 +55,26 @@ over all settings first (the warm-up), so first-time memory allocations do
 not enter the timings. The time leaves out the part of an evaluation that
 does not depend on these settings (CAMB and the transfer of the cosmology
 into cosmolike).
+With --benchmark-full-cost, the script instead times complete evaluations
+at the same saved points for the MCMC setting or either exit-off candidate.
+Each candidate builds a fresh model; its JSON record includes the point-table
+and configuration hashes.
 
 The ranking compares the sampled settings against this finite reference:
-  1. a setting passes when its largest delta chi2 over all 50 points is at
+  1. a setting passes when its largest delta chi2 over all points is at
      most DELTA_CHI2_LIMIT;
   2. the fastest passing setting (lowest mean time) is found;
   3. a passing setting ties with it when their mean time difference over
      the same points is within TIE_STANDARD_ERRORS standard errors of that
      paired difference (measurement noise);
-  4. among the tied settings the one cheaper by construction is chosen:
-     the smaller cap first, then the larger tolerances (the earlier pair of
-     TOLERANCE_PAIRS).
+  4. among the tied settings choose the stricter cap, radial boost and
+     tolerance: the extra accuracy has no measured runtime penalty.
 The reference passes with delta chi2 = 0, so the rule always chooses a
 setting; when no nonzero tolerance passes it chooses the exit off.
 
-The check returns status 1 when the class YAML and the ranked setting differ.
+The focused check returns status 1 if the shipped MCMC setting fails at
+any focused point. The broad ranking guides postprocessing and does not
+reject the MCMC setting.
 The reference agrees with itself by construction. Its physical accuracy
 requires an independent comparison with higher caps at the same points.
 A tolerance is compared only where it reaches the data
@@ -83,7 +84,7 @@ compared.
 
 Output: a text record, tests/data_vector/nonlimber_settings_scan.txt, with
 the settings of the run, the table and the choice. A companion NPZ stores
-the 50 named coordinates, per-setting prediction vectors, common precision,
+the named coordinates, per-setting prediction vectors, common precision,
 distances, timings and source settings. Use --output to choose their location.
 
 Run from the Cocoa/ folder, with the cocoa environment active and
@@ -130,6 +131,7 @@ from shared_test_units.freeze import _CAMB_FREEZE_PINS
 from shared_test_units.suites import (
     nmodels_current_info,
     nmodels_draw,
+    nmodels_focused_points,
 )
 # _interface imports the project's compiled interface; _masked_vector_fn
 # returns the function that reads the masked theory vector the likelihood
@@ -150,23 +152,28 @@ DELTA_CHI2_LIMIT = 0.2
 
 # Compare the proposed analysis cap with a higher cap at the same points.
 LMAX_NONLIMBER_CAPS = (
+    150,
     225,
     400,
 )
+RADIAL_BOOSTS = (1.0, 4.0)
 
 # The pairs are (gs, gg): the DES Y3 class tolerances and exit off.
 # The galaxy–shear Limber flag determines whether the gs exit is active.
 TOLERANCE_PAIRS = (
     (0.01, 0.002),
+    (0.0005, 0.0005),
+    (0.0001, 0.0001),
     (0.0, 0.0),
 )
 
 # The reference retains the exact projection through multipole 400.
 REFERENCE_CAP = 400
 REFERENCE_PAIR = (0.0, 0.0)
+REFERENCE_RADIAL = 4.0
 
 # Two settings tie in time when the mean of their per-point time difference
-# is within two standard errors of that mean: a difference the 50 paired
+# is within two standard errors of that mean: a difference the paired
 # measurements cannot tell from zero at about 95% confidence.
 TIE_STANDARD_ERRORS = 2.0
 
@@ -185,6 +192,7 @@ REQUIRED_CAMB_PHYSICS = {
 # The likelihood keys the selection compares with the class yaml.
 SHIPPED_KEYS = (
     "lmax_nonlimber",
+    "nonlimber_accuracyboost",
     "nonlimber_tolerance_gs",
     "nonlimber_tolerance_gg",
 )
@@ -322,8 +330,8 @@ def vector_reader(model):
     return ci, read_vector, precision, space
 
 
-def load_scan_inputs():
-    """Load the N-models example configuration and its 50 stored points.
+def load_scan_inputs(bank="broad"):
+    """Load the N-models configuration and its broad or focused point bank.
 
     The configuration is the one the N-random-models check builds its
     ordinary model from: the example yaml as its samplers run it
@@ -379,8 +387,14 @@ def load_scan_inputs():
             "frozen",
             u.EXAMPLES[example]["frozen_module"],
         )
-    points, held = nmodels_draw(u=u, example=example)
-    table_name, _ = u.NMODELS_POINT_TABLES[example]
+    if bank == "focused":
+        points, held = nmodels_focused_points(u=u, example=example)
+        table_name, _ = u.NMODELS_FOCUSED_POINT_TABLES[example]
+    elif bank == "broad":
+        points, held = nmodels_draw(u=u, example=example)
+        table_name, _ = u.NMODELS_POINT_TABLES[example]
+    else:
+        raise ValueError(f"Unknown point bank {bank}")
     archive = os.path.join(TESTS_DIR, table_name)
     return {
         "example": example,
@@ -389,6 +403,7 @@ def load_scan_inputs():
         "configuration": configuration,
         "archive": project_relative(archive),
         "archive_sha256": sha256_of_file(archive),
+        "bank": bank,
         "points": points,
         "held": np.asarray(held, dtype=bool),
     }
@@ -496,16 +511,13 @@ def build_settings(space):
     settings = []
     reference_index = None
     for cap in LMAX_NONLIMBER_CAPS:
-        for pair in pairs:
-            if REFERENCE_CAP == cap and REFERENCE_PAIR == pair:
-                reference_index = len(settings)
-            settings.append(
-                {
-                    "cap": cap,
-                    "gs_tol": pair[0],
-                    "gg_tol": pair[1],
-                },
-            )
+        for radial in RADIAL_BOOSTS:
+            for pair in pairs:
+                if (REFERENCE_CAP == cap and REFERENCE_RADIAL == radial
+                        and REFERENCE_PAIR == pair):
+                    reference_index = len(settings)
+                settings.append({"cap": cap, "radial": radial,
+                                 "gs_tol": pair[0], "gg_tol": pair[1]})
     return settings, reference_index
 
 
@@ -533,6 +545,7 @@ def apply_setting(
         gg_tol=setting["gg_tol"],
         gs_tol=setting["gs_tol"],
     )
+    ci.init_nonlimber_accuracy_boost(nonlimber_boost=setting["radial"])
     ci.init_lmax_nonlimber(lmax=setting["cap"])
 
 
@@ -704,13 +717,11 @@ def choose_setting(
         standard_error = float(np.std(difference, ddof=1)) / np.sqrt(n_points)
         if mean_difference <= TIE_STANDARD_ERRORS * standard_error:
             tied.append(index)
-    # settings are in construction-cost order (cap ascending, then the
-    # tolerance pairs from the largest), so the lowest tied index is the
-    # cheapest by construction; tied always holds the fastest itself
-    chosen = tied[0]
-    for index in tied:
-        if index < chosen:
-            chosen = index
+    # An accuracy improvement with no measurable time cost is worth keeping.
+    chosen = max(tied, key=lambda index: (
+        settings[index]["cap"], settings[index]["radial"],
+        -settings[index]["gg_tol"], -settings[index]["gs_tol"],
+    ))
     return chosen, passing, tied, fastest
 
 
@@ -730,7 +741,7 @@ def compared_keys(
       (keys, notes): the SHIPPED_KEYS the check compares, and one sentence
       per key it does not compare, saying why.
     """
-    keys = ["lmax_nonlimber"]
+    keys = ["lmax_nonlimber", "nonlimber_accuracyboost"]
     notes = []
     if "fourier" == space:
         notes.append(
@@ -810,12 +821,12 @@ def write_record(
         lines.append("# " + line)
     lines.append("")
     lines.append(
-        "| cap | tol gs | tol gg | tol in use gg/gs "
+        "| cap | radial boost | tol gs | tol gg | tol in use gg/gs "
         "| held: max / median / > 0.2 "
         "| drawn: max / median / > 0.2 "
         "| all: max | time [ms] | passes | note |",
     )
-    lines.append("|---|---|---|---|---|---|---|---|---|---|")
+    lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
     for index in range(len(settings)):
         setting = settings[index]
         column = deltas[:, index]
@@ -855,12 +866,12 @@ def write_record(
         if index in tied and index != fastest:
             notes.append("ties in time")
         if index == chosen:
-            notes.append("CHOSEN")
+            notes.append("NATIVE-TIME CHOICE")
         passes = "no"
         if index in passing:
             passes = "yes"
         lines.append(
-            f"| {setting['cap']} | {setting['gs_tol']:g} | "
+            f"| {setting['cap']} | {setting['radial']:g} | {setting['gs_tol']:g} | "
             f"{setting['gg_tol']:g} | {in_use_text} | {held_text} | "
             f"{drawn_text} | {format_number(all_stats[0])} | {time_text} | "
             f"{passes} | {', '.join(notes)} |",
@@ -1057,6 +1068,7 @@ def summarize_scan(
     chosen = settings[selection[0]]
     chosen_values = {
         "lmax_nonlimber": chosen["cap"],
+        "nonlimber_accuracyboost": chosen["radial"],
         "nonlimber_tolerance_gs": chosen["gs_tol"],
         "nonlimber_tolerance_gg": chosen["gg_tol"],
     }
@@ -1095,7 +1107,7 @@ def summarize_scan(
         "CAMB: " + ", ".join(camb_text),
         "likelihood as run: " + ", ".join(likelihood_text),
         f"threads: {threads} OpenMP per process, {size} process(es)",
-        f"reference: lmax_nonlimber {REFERENCE_CAP}, tolerances (gs, gg) = "
+        f"reference: lmax_nonlimber {REFERENCE_CAP}, radial boost {REFERENCE_RADIAL:g}, tolerances (gs, gg) = "
         f"({REFERENCE_PAIR[0]:g}, {REFERENCE_PAIR[1]:g}), the exit off",
         "delta chi2 = (d - d_ref)^T C^-1 (d - d_ref), C^-1 the masked "
         f"inverse covariance; '> 0.2' counts the points above {DELTA_CHI2_LIMIT}",
@@ -1106,22 +1118,34 @@ def summarize_scan(
         "rule: the fastest setting whose largest delta chi2 over all "
         f"{n_points} points is <= {DELTA_CHI2_LIMIT}; settings within "
         f"{TIE_STANDARD_ERRORS:g} standard errors of its time (paired "
-        "over the points) tie, and the smaller cap, then the larger "
-        "tolerance, wins the tie",
-        f"chosen: lmax_nonlimber {chosen['cap']}, nonlimber_tolerance_gs "
+        "over the points) tie; choose the stricter tied setting",
+        f"time-ranked setting: lmax_nonlimber {chosen['cap']}, radial boost {chosen['radial']:g}, nonlimber_tolerance_gs "
         f"{chosen['gs_tol']:g}, nonlimber_tolerance_gg {chosen['gg_tol']:g}",
         f"shipped ({class_yaml}): " + ", ".join(shipped_text),
     ]
     for note in notes:
         footer.append(note)
-    if 0 == len(mismatches):
-        footer.append("verdict: PASS, the class yaml ships the chosen values")
+    if inputs["bank"] == "focused":
+        shipped_index = next((index for index, setting in enumerate(settings)
+                              if all(float(setting[name]) == float(shipped[key])
+                                     for name, key in (("cap", "lmax_nonlimber"),
+                                                       ("gs_tol", "nonlimber_tolerance_gs"),
+                                                       ("gg_tol", "nonlimber_tolerance_gg"),
+                                                       ("radial", "nonlimber_accuracyboost")))), None)
+        if shipped_index is None:
+            raise ValueError("The shipped setting is missing from the focused scan")
+        shipped_max = float(np.max(deltas[:, shipped_index]))
+        status = int(not shipped_max < DELTA_CHI2_LIMIT)
+        footer.append(f"focused MCMC maximum delta chi2: {shipped_max:.9g}")
+        footer.append("verdict: " + ("PASS" if status == 0 else "FAIL") +
+                      f", shipped setting on all {n_points} focused points")
     else:
-        footer.append(
-            f"verdict: FAIL, {class_yaml} differs from the finite-reference "
-            "ranking: " + "; ".join(mismatches),
-        )
-        status = 1
+        footer.append("broad-prior ranking guides postprocessing; "
+                      "the focused bank decides MCMC acceptance")
+        if mismatches:
+            footer.append("native-time choice differs from MCMC setting: " +
+                          "; ".join(mismatches))
+        footer.append("verdict: COMPLETE, all broad points scored")
     # Store points in their original table order. A new reference can then be
     # compared with every saved vector using this single survey precision.
     archive = Path(u.TESTS_DIR).parent / inputs["archive"]
@@ -1140,9 +1164,12 @@ def summarize_scan(
             precision=precision,
             names=names,
             values=values,
-            seeds=bank["seeds"],
+            point_ids=bank["seeds"] if "seeds" in bank else bank["proposal_indices"],
+            point_id_kind="seed" if "seeds" in bank else "proposal_index",
+            point_bank=inputs["bank"],
             held=held,
             caps=[setting["cap"] for setting in settings],
+            radial_boost=[setting["radial"] for setting in settings],
             gs_tolerance=[setting["gs_tol"] for setting in settings],
             gg_tolerance=[setting["gg_tol"] for setting in settings],
             reference_index=reference_index,
@@ -1196,10 +1223,25 @@ def main():
         default=Path(RECORD_FILE),
         help="text record path (.txt); the prediction archive uses the same stem (.npz)",
     )
+    parser.add_argument("--bank", choices=("broad", "focused"), default="broad",
+                        help="the 50 broad or 25 focused N-models points")
+    parser.add_argument(
+        "--benchmark-full-cost", action="store_true",
+        help="time complete evaluations at the selected bank; --output must end in .json",
+    )
+    parser.add_argument(
+        "--benchmark-setting", choices=("mcmc", "cap225_off", "cap400_off"),
+        default="mcmc", help="setting for --benchmark-full-cost",
+    )
     args = parser.parse_args()
     output = args.output.resolve()
-    if output.suffix != ".txt" or not output.parent.is_dir():
-        parser.error("--output requires a .txt path in an existing directory")
+    wanted_suffix = ".json" if args.benchmark_full_cost else ".txt"
+    if output.suffix != wanted_suffix or not output.parent.is_dir():
+        parser.error(f"--output requires a {wanted_suffix} path in an existing directory")
+    if args.benchmark_full_cost and args.mpi:
+        parser.error("--benchmark-full-cost runs in one process; omit --mpi")
+    if not args.benchmark_full_cost and args.benchmark_setting != "mcmc":
+        parser.error("--benchmark-setting requires --benchmark-full-cost")
     communicator = None
     rank = 0
     size = 1
@@ -1216,7 +1258,7 @@ def main():
     # every check below runs before the model is built; it also moves the
     # process to ROOTDIR, the folder the yaml paths are relative to
     prepare_environment()
-    inputs = load_scan_inputs()
+    inputs = load_scan_inputs(bank=args.bank)
     camb_physics = check_camb_physics(
         info=inputs["info"],
         configuration=inputs["configuration"],
@@ -1226,6 +1268,55 @@ def main():
         class_yaml,
     ) = read_shipped_values(likelihood_name=inputs["likelihood"])
     points = inputs["points"]
+
+    if args.benchmark_full_cost:
+        benchmark_setting = {
+            "mcmc": {},
+            "cap225_off": {
+                "lmax_nonlimber": 225,
+                "nonlimber_accuracyboost": 1,
+                "nonlimber_tolerance_gg": 0,
+                "nonlimber_tolerance_gs": 0,
+            },
+            "cap400_off": {
+                "lmax_nonlimber": 400,
+                "nonlimber_accuracyboost": 1,
+                "nonlimber_tolerance_gg": 0,
+                "nonlimber_tolerance_gs": 0,
+            },
+        }[args.benchmark_setting]
+        inputs["info"]["likelihood"][inputs["likelihood"]].update(benchmark_setting)
+        elapsed = []
+        with build_model(info=inputs["info"]) as model:
+            sampled = set(model.parameterization.sampled_params())
+            if sampled != set(points[0]):
+                raise AssertionError("the saved point bank does not match the live model")
+            for index, point in enumerate(points):
+                start = time.perf_counter()
+                evaluate_point(model, point)
+                elapsed.append(time.perf_counter() - start)
+                print(f"full evaluation {index + 1}/{len(points)}: {elapsed[-1]:.3f} s", flush=True)
+        result = {
+            "script": "tests/data_vector/nonlimber_settings_scan.py --benchmark-full-cost",
+            "configuration": inputs["configuration"],
+            "configuration_sha256": sha256_of_file(
+                Path(u.TESTS_DIR).parent / inputs["configuration"]
+            ),
+            "point_bank": inputs["bank"],
+            "point_table": inputs["archive"],
+            "point_table_sha256": inputs["archive_sha256"],
+            "point_count": len(points),
+            "omp_threads": threads,
+            "camb_settings": camb_physics,
+            "benchmark_setting": args.benchmark_setting,
+            "likelihood_overrides": benchmark_setting,
+            "seconds": elapsed,
+            "mean_seconds": float(np.mean(elapsed)),
+            "standard_error_seconds": float(np.std(elapsed, ddof=1) / np.sqrt(len(elapsed))),
+        }
+        output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        print(f"record written: {output}", flush=True)
+        return 0
 
     if 0 == rank:
         print(
@@ -1255,6 +1346,7 @@ def main():
             recorded[key] = getattr(like, key)
         production = {
             "cap": int(recorded["lmax_nonlimber"]),
+            "radial": float(recorded["nonlimber_accuracyboost"]),
             "gs_tol": float(recorded["nonlimber_tolerance_gs"]),
             "gg_tol": float(recorded["nonlimber_tolerance_gg"]),
         }

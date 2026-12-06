@@ -319,11 +319,10 @@ TestWggScaleCut = u.w_gg_scale_cut_suite(
 )
 
 
-if "__main__" == __name__:
-    if "--bias-study" in sys.argv[1:]:
-        from shared_test_units.nonlimber_bias import BiasStudy, plot_windows
+def _bias_study():
+    from shared_test_units.nonlimber_bias import BiasStudy
 
-        study = BiasStudy(
+    return BiasStudy(
             likelihood="des_y3.combo_3x2pt",
             survey_name="DES Y3 (TATT)",
             linear_names=tuple(f"DES_B1_{i}" for i in range(1, 6)),
@@ -343,7 +342,36 @@ if "__main__" == __name__:
                 "DES_A2_2": (0.0, -1.5448080290038528),
                 "DES_BTA_1": (0.0, 0.8154011496506723),
             },
-        )
+    )
+
+
+class TestQuadraticBiasContinuity(unittest.TestCase):
+    """Free b2 must not switch its coevolution tidal term at zero."""
+
+    def test_zero_crossing(self):
+        import numpy as np
+
+        study = _bias_study()
+        info, center, _ = study.configuration(u, "fkem")
+        model, _, precision = study.model_at_center(
+            u=u, ci=ci, info=info, center=center)
+        vectors = []
+        with model:
+            for value in (-1e-5, 0.0, 1e-5):
+                point = dict(center)
+                point[study.bias_names[0]] = value
+                vectors.append(study.prediction(model=model, ci=ci, point=point))
+        even_residual = 0.5 * (vectors[0] + vectors[2]) - vectors[1]
+        distance = float(even_residual @ precision @ even_residual)
+        self.assertTrue(np.isfinite(distance))
+        self.assertLess(distance, 1e-6)
+
+
+if "__main__" == __name__:
+    if "--bias-study" in sys.argv[1:]:
+        from shared_test_units.nonlimber_bias import plot_windows
+
+        study = _bias_study()
         study.main(
             u=u,
             ci=ci,

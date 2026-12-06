@@ -1,5 +1,6 @@
 {
-  "survey": "DES Y3 3x2pt NLA",
+  "survey": "DES Y3 3x2pt TATT",
+  "IA_model": 1,
   "comparison": "adopt_limber_gs=1 versus 0, all other MCMC controls fixed",
   "lmax_nonlimber": 225,
   "camb": {
@@ -413,5 +414,6 @@
       "delta_chi2": 0.012352852443083607
     }
   ],
+  "postprocessing_adopt_limber_gs": 0,
   "deltas_and_precision_products": "galaxy_shear_limber_scan.npz"
 }

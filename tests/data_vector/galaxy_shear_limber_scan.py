@@ -31,6 +31,10 @@ def measure(output: Path) -> None:
     like_name = u.EXAMPLES[example]["likelihood"]
     block = info["likelihood"][like_name]
     assert block["adopt_limber_gs"] == 1 and block["lmax_nonlimber"] == 225
+    ia_model = int(block["IA_model"])
+    if ia_model not in (0, 1):
+        raise ValueError(f"Unexpected IA_model {ia_model}")
+    ia_label = "NLA" if ia_model == 0 else "TATT"
     ci = _interface(u)
     scores = []
     deltas = []
@@ -65,7 +69,8 @@ def measure(output: Path) -> None:
     broad_table = Path(u.TESTS_DIR) / u.NMODELS_POINT_TABLES[example][0]
     focused_table = Path(u.TESTS_DIR) / u.NMODELS_FOCUSED_POINT_TABLES[example][0]
     record = {
-        "survey": "DES Y3 3x2pt NLA",
+        "survey": f"DES Y3 3x2pt {ia_label}",
+        "IA_model": ia_model,
         "comparison": "adopt_limber_gs=1 versus 0, all other MCMC controls fixed",
         "lmax_nonlimber": 225,
         "camb": {key: info["theory"]["camb"]["extra_args"][key]
@@ -84,8 +89,12 @@ def measure(output: Path) -> None:
             for group in ("broad", "focused")
         },
         "rows": scores,
+        "postprocessing_adopt_limber_gs": 0,
         "deltas_and_precision_products": output.with_suffix(".npz").name,
     }
+    focused_max = record["groups"]["focused"]["maximum_delta_chi2"]
+    if not focused_max < record["threshold_delta_chi2"]:
+        raise AssertionError(f"Focused Limber choice fails: {focused_max}")
     output.write_text(json.dumps(record, indent=2) + "\n")
     print(f"saved {output}", flush=True)
 
