@@ -743,8 +743,10 @@ single observable:
 | Galaxy–galaxy lensing $`\gamma_t`$ | `integration_accuracy_gs` | 1 | 2 |
 | Galaxy clustering $`w(\theta)`$ | `integration_accuracy_gg` | 1 | 2 |
 
-The MCMC global levels are 0 for the 3×2pt examples and 1 for cosmic
-shear (`EXAMPLE_EVALUATE1.yaml`). All local multipliers are 1.
+The MCMC global levels are 0 for the 3×2pt examples and 1 for the
+cosmic-shear examples, including DES Y1 `EXAMPLE_EVALUATE3.yaml`.
+All local multipliers are 1. The native scan uses the DES Y3 data set;
+it does not claim a separate DES Y1 accuracy measurement.
 
 The native scan changes the line-of-sight integration nodes and keeps
 CAMB, the other likelihood settings, the physical parameters and the
