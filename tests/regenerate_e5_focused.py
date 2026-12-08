@@ -1,9 +1,15 @@
-"""Redraw DES E5 focused points from a saved bounded Fisher sample.
+"""Redraw DES E5 focused points from a saved Fisher calibration.
 
-The Fisher calibration itself stays fixed. This command applies the matched
-EMUL2 example's support priors before the seeded weighted draw, then writes a
-candidate 25-row table, reference metadata and provenance to --output. Review
-those files before publishing them in tests/fisher_reference/.
+The Fisher calibration itself stays fixed. Its summary (the center of
+fisher.npz and the weighted covariance of bounded_samples.npz, built by
+shared_test_units.emulator.bounded_fisher_summary) defines the focused
+region. The shared draw (draw_matter_emulator_focused_points) proposes
+seeded Gaussian rows from that summary and keeps 13 rows inside the joint
+68% Fisher region and 12 between the joint 68% and 95% regions; every row
+passes the benchmark priors, the matched EMUL2 example's support priors and
+the CAMB sigma8 window. The command writes a candidate 25-row table,
+reference metadata and provenance to --output. Review those files before
+publishing them in tests/fisher_reference/.
 """
 
 import argparse
@@ -32,13 +38,14 @@ sys.path.insert(0, str(Path(os.environ.get(
 sys.path.insert(0, str(ROOT / "cobaya"))
 
 from cobaya.model import get_model
-from shared_test_units.common import sha256_of
+from shared_test_units.common import check_reference_focused_table, sha256_of
 from shared_test_units.emulator import (
     _inside_sigma8_window,
     _match_matter_emulator_prescription,
     _matter_emulator_configuration,
     _matter_emulator_emul2_example,
     _matter_emulator_support,
+    bounded_fisher_summary,
     check_benchmark_physics,
     draw_matter_emulator_focused_points,
 )
@@ -69,9 +76,12 @@ def main():
     cuts = _matter_emulator_support(example, [], info)[1]
     if not cuts:
         raise ValueError("Matched EMUL2 example has no emulator support priors.")
+    # the summary reads both files of the calibration
     archive = args.fisher_dir / "bounded_samples.npz"
     if not archive.is_file():
         raise FileNotFoundError(archive)
+    if not (args.fisher_dir / "fisher.npz").is_file():
+        raise FileNotFoundError(args.fisher_dir / "fisher.npz")
     output = args.output.resolve()
     if output == benchmark.resolve():
         raise ValueError("Stage the redrawn table outside the published reference.")
@@ -95,14 +105,16 @@ def main():
         return inside
 
     try:
+        # 13 inner and 12 shell rows from the calibration's summary,
+        # through the benchmark priors, the EMUL2 support and the window
         table = draw_matter_emulator_focused_points(
-            args.fisher_dir,
-            n_models=25,
+            summary=bounded_fisher_summary(args.fisher_dir),
+            destination=output,
             seed=10137,
             base_point=base_point,
+            prior_info=info,
             support_example=example,
             support_info=info,
-            destination=output,
             window_check=inside_window,
             window_label=f"CAMB sigma8 in {list(window)}",
         )
@@ -118,9 +130,15 @@ def main():
     inside, checked_cuts = _matter_emulator_support(example, points, info)
     if not inside.all() or checked_cuts != cuts:
         raise ValueError("Focused table failed matched EMUL2 support preflight.")
+    # the draw record counts its rejections by reason; a reason that
+    # never occurred is absent
     selection = json.loads((output / "focused_selection.json").read_text())
-    if selection["rejected_camb_sigma8_window"] != discarded[0]:
-        raise ValueError("Focused CAMB sigma8 rejection count is inconsistent.")
+    recorded = selection["rejected"].get("camb_sigma8_window", 0)
+    if recorded != discarded[0]:
+        raise ValueError(
+            f"Focused CAMB sigma8 rejection count is inconsistent: the draw "
+            f"record has {recorded}, the window check counted {discarded[0]}.",
+        )
 
     focused_name = "focused_25_joint.txt"
     staged_table = output / focused_name
@@ -128,10 +146,21 @@ def main():
     broad_name = "prior_25_joint.txt"
     shutil.copyfile(benchmark / broad_name, output / broad_name)
     shutil.copyfile(source, output / "benchmark.yaml")
+    # the covariance half of the region's definition (reference.json
+    # holds the names, center and bounds); the readers check the focused
+    # table against both
+    shutil.copyfile(
+        benchmark / "bounded_covariance.txt",
+        output / "bounded_covariance.txt",
+    )
     provenance = {
         "probe": args.probe,
         "seed": 10137,
-        "selection": "weighted bounded Fisher draws after exact matched EMUL2 support cuts",
+        "selection": (
+            "Gaussian draws from the bounded Fisher summary: 13 inside the "
+            "joint 68% region, 12 between 68% and 95%, after the benchmark "
+            "priors and the exact matched EMUL2 support cuts"
+        ),
         "sample_archive_sha256": sha256_of(archive),
         "benchmark_sha256": sha256_of(source),
         "emul2_example": example_path.relative_to(PROJECT).as_posix(),
@@ -149,9 +178,10 @@ def main():
     if reference.get("physics", {}).get("halofit_version") != "mead2020":
         raise ValueError("Published Fisher reference has unexpected physics.")
     reference["point_tables"][focused_name] = (
-        "25 joint weighted bounded Fisher rows, seed 10137, filtered through "
-        f"the matched EMUL2 support cuts {sorted(cuts)} before selection; "
-        f"CAMB sigma8 window {window} screened during selection "
+        "25 joint Gaussian rows of the bounded Fisher summary (13 inside the "
+        "joint 68% region, 12 between 68% and 95%), seed 10137, filtered "
+        f"through the matched EMUL2 support cuts {sorted(cuts)} before "
+        f"selection; CAMB sigma8 window {window} screened during selection "
         f"({discarded[0]} discarded); calculation failures retained."
     )
     reference["focused_draw"] = provenance
@@ -161,6 +191,11 @@ def main():
     (output / "focused_provenance.json").write_text(
         json.dumps(provenance, indent=2, sort_keys=True) + "\n"
     )
+    # The E5 reader's own check of the staged table: 13 rows inside the
+    # joint 68% region of the published summary and 12 between 68% and
+    # 95%. A --fisher-dir other than the calibration of the published
+    # reference can draw rows that do not split this way; then it raises.
+    check_reference_focused_table(table=staged_table, reference=output)
     print(json.dumps(provenance, sort_keys=True))
 
 
