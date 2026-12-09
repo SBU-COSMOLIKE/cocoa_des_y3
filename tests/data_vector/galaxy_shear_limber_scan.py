@@ -1,8 +1,41 @@
-"""Measure the DES Y3 galaxy–shear Limber choice on current 3x2pt draws.
+"""Measure the DES Y3 galaxy-galaxy lensing Limber choice on the N-models points.
 
-Run from Cocoa/ with its environment active. The scan keeps the current
-MCMC cosmology, CAMB settings, non-Limber cap and covariance fixed, and
-changes only adopt_limber_gs for each of the 50 broad and 25 focused rows.
+What is measured. The class yaml computes galaxy-galaxy lensing (gamma_t)
+with the Limber approximation at every multipole (adopt_limber_gs 1).
+The exact alternative, adopt_limber_gs 0, computes its C_l below the cap
+lmax_nonlimber with the non-Limber projection. At each point this script
+computes the masked data vector both ways and scores the difference:
+
+    delta chi2 = (d_Limber - d_exact)^T C^-1 (d_Limber - d_exact),
+
+with d the masked theory data vector and C^-1 the masked inverse
+covariance of the example's data set. Everything else stays at the
+example's MCMC values: the cosmology of the point, the CAMB settings, the
+cap and the covariance.
+
+The points. The 50 broad points (drawn over the whole prior,
+tests/nmodels_points_example2.npz; every odd one holds Omega_m, A_s and
+the lens biases at the fiducial, NMODELS_HOLD, and counts as a broad
+point like the others) and the 25 focused points (near the fiducial
+cosmology, tests/nmodels_focused_example2.npz) of the N-random-models
+check of example2 (EXAMPLE_EVALUATE2.yaml).
+
+The verdict and the postprocessing choice. The Limber choice is the MCMC
+setting, so it must stay below DELTA_CHI2_LIMIT at every focused point;
+otherwise the script writes its records and exits with status 1. The
+postprocessing value of adopt_limber_gs follows the selection rule of the
+other accuracy scans: of the two settings, the cheaper (1, Limber) is
+taken when it passes at every broad point, otherwise the exact one (0),
+which has delta chi2 = 0 by construction.
+
+Output: the JSON record named by --output, and an NPZ file with the same
+name stem holding the difference vectors and their products with C^-1.
+
+Run from Cocoa/ with the cocoa environment active and start_cocoa.sh
+sourced:
+
+    python projects/des_y3/tests/data_vector/galaxy_shear_limber_scan.py \\
+        --output projects/des_y3/tests/data_vector/figures/galaxy_shear_limber_scan.json
 """
 
 import argparse
@@ -12,94 +45,258 @@ import os
 from pathlib import Path
 import sys
 
+# OpenMP reads the thread count when the compiled library loads, so it is
+# set before numpy or the project's harness is imported; the test harness
+# names it COCOA_TEST_OMP_THREADS
 os.environ["OMP_NUM_THREADS"] = os.environ.get("COCOA_TEST_OMP_THREADS", "4")
+
+# The tests folder is not a package; put it on the import path so the
+# project's harness (tests/cocoa_test_utils.py) imports from any folder.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import cocoa_test_utils as u
 import numpy as np
+# _check_fixed_physics stops unless the CAMB block states HMCode2020 and
+# N_eff = 3.046; _interface imports the project's compiled interface
 from shared_test_units.projection_suites import _check_fixed_physics, _interface
-from shared_test_units.suites import nmodels_current_info, nmodels_draw, nmodels_focused_points
+from shared_test_units.suites import (
+    nmodels_current_info,
+    nmodels_draw,
+    nmodels_focused_points,
+)
 
 
-def measure(output: Path) -> None:
+# The N-random-models example whose points and configuration are used.
+EXAMPLE = "example2"
+
+# Accuracy target: 0.2 is the chi2 band of the MCMC accuracy rule; a
+# setting passes when every point stays below it.
+DELTA_CHI2_LIMIT = 0.2
+
+# The number of points of each test sample (golden rule 1: 25 focused;
+# the N-random-models check: 50 broad).
+N_BROAD = 50
+N_FOCUSED = 25
+
+
+def file_digest(path):
+    """Return the SHA-256 digest of a file, so the record names its input.
+
+    Arguments:
+      path = pathlib.Path of the file.
+
+    Returns:
+      the hexadecimal digest string.
+    """
+    return sha256(Path(path).read_bytes()).hexdigest()
+
+
+def measure(output):
+    """Score the Limber choice at every point and write the records.
+
+    Arguments:
+      output = pathlib.Path of the JSON record; the NPZ goes next to it
+               with the same name stem.
+
+    Returns:
+      0 when the Limber choice passes at every focused point, 1 otherwise.
+
+    Raises:
+      ValueError when the example is not the configuration this
+      measurement assumes (adopt_limber_gs 1, IA_model 0 or 1) or the point
+      tables do not have the expected sizes;
+      AssertionError when a point or a vector is not valid, or when the
+      Limber vector does not come back bit for bit after the exact one.
+    """
     u.require_cocoa_environment()
-    example = "example2"
-    info, _ = nmodels_current_info(u=u, example=example, high_accuracy=False)
+    # the example yaml with every Cobaya default filled in; the second
+    # return value (the evaluate point) is not needed here
+    info, unused_fiducial = nmodels_current_info(
+        u=u,
+        example=EXAMPLE,
+        high_accuracy=False,
+    )
     _check_fixed_physics(info)
-    broad, held = nmodels_draw(u=u, example=example)
-    focused, _ = nmodels_focused_points(u=u, example=example)
-    assert len(broad) == 50 and not any(held) and len(focused) == 25
-    like_name = u.EXAMPLES[example]["likelihood"]
+    broad, held = nmodels_draw(
+        u=u,
+        example=EXAMPLE,
+    )
+    focused, focused_held = nmodels_focused_points(
+        u=u,
+        example=EXAMPLE,
+    )
+    # validate every input before the model is built
+    if N_BROAD != len(broad) or N_FOCUSED != len(focused):
+        raise ValueError(
+            f"expected {N_BROAD} broad and {N_FOCUSED} focused points, "
+            f"found {len(broad)} broad and {len(focused)} focused",
+        )
+    like_name = u.EXAMPLES[EXAMPLE]["likelihood"]
     block = info["likelihood"][like_name]
-    assert block["adopt_limber_gs"] == 1 and block["lmax_nonlimber"] == 225
+    if 1 != int(block["adopt_limber_gs"]):
+        raise ValueError(
+            f"adopt_limber_gs is {block['adopt_limber_gs']}; this script "
+            "measures the Limber choice, so the example must ship 1",
+        )
     ia_model = int(block["IA_model"])
     if ia_model not in (0, 1):
-        raise ValueError(f"Unexpected IA_model {ia_model}")
-    ia_label = "NLA" if ia_model == 0 else "TATT"
+        raise ValueError(f"IA_model is {ia_model}; expected 0 (NLA) or 1 (TATT)")
+    ia_label = "NLA"
+    if 1 == ia_model:
+        ia_label = "TATT"
+    # (group, points, held flags): a held flag only labels its row
+    groups = (
+        ("broad", broad, held),
+        ("focused", focused, focused_held),
+    )
+
     ci = _interface(u)
     scores = []
     deltas = []
     with u.make_model(info) as model:
         sampled = set(model.parameterization.sampled_params())
         precision = np.asarray(ci.get_inv_cov_masked(), dtype=float)
-        assert np.isfinite(precision).all()
-        for group, points in (("broad", broad), ("focused", focused)):
-            for index, point in enumerate(points, start=1):
-                assert set(point) == sampled
+        if not np.isfinite(precision).all():
+            raise AssertionError("the masked inverse covariance is not finite")
+        for group, points, flags in groups:
+            for index in range(len(points)):
+                point = points[index]
+                row = index + 1
+                if set(point) != sampled:
+                    raise AssertionError(
+                        f"{group} row {row}: the point and the model sample "
+                        "different parameters",
+                    )
+                # the full evaluation (CAMB, then the likelihood) loads the
+                # point's cosmology into cosmolike
                 result = model.logposterior(point, cached=False)
-                assert np.isfinite(result.logpost), (group, index)
+                if not np.isfinite(result.logpost):
+                    raise AssertionError(f"{group} row {row}: non-finite posterior")
                 default = np.asarray(ci.compute_data_vector_masked(), dtype=float)
+                # the exact projection, then back to Limber: the restored
+                # vector must equal the first one bit for bit, or the
+                # setter leaves state behind
                 ci.init_adopt_limber_gs(adopt_limber_gs=0)
                 exact = np.asarray(ci.compute_data_vector_masked(), dtype=float)
                 ci.init_adopt_limber_gs(adopt_limber_gs=1)
                 restored = np.asarray(ci.compute_data_vector_masked(), dtype=float)
                 np.testing.assert_array_equal(default, restored)
+                if exact.shape != default.shape:
+                    raise AssertionError(
+                        f"{group} row {row}: the vectors have shapes "
+                        f"{default.shape} and {exact.shape}",
+                    )
                 delta = default - exact
-                assert np.isfinite(delta).all()
+                if not np.isfinite(delta).all():
+                    raise AssertionError(f"{group} row {row}: non-finite difference")
+                # "@" is the matrix product: delta^T C^-1 delta
                 distance = float(delta @ precision @ delta)
-                assert np.isfinite(distance) and distance >= 0
-                scores.append({"group": group, "row": index, "delta_chi2": distance})
+                if not (np.isfinite(distance) and 0 <= distance):
+                    raise AssertionError(
+                        f"{group} row {row}: delta chi2 {distance} is not a "
+                        "finite non-negative number",
+                    )
+                scores.append({
+                    "group": group,
+                    "row": row,
+                    "held": bool(flags[index]),
+                    "delta_chi2": distance,
+                })
                 deltas.append(delta)
-                print(f"{group} {index}/{len(points)}: {distance:.7g}", flush=True)
+                print(f"{group} {row}/{len(points)}: {distance:.7g}", flush=True)
+
+    # one row per point, broad first; products[i] = C^-1 delta_i, the
+    # vector that turns a later reference difference into a chi2
     deltas = np.asarray(deltas)
     products = deltas @ precision
     output.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(output.with_suffix(".npz"),
-                        deltas=deltas, precision_products=products)
-    digest = lambda path: sha256(Path(path).read_bytes()).hexdigest()
-    broad_table = Path(u.TESTS_DIR) / u.NMODELS_POINT_TABLES[example][0]
-    focused_table = Path(u.TESTS_DIR) / u.NMODELS_FOCUSED_POINT_TABLES[example][0]
+    np.savez_compressed(
+        output.with_suffix(".npz"),
+        deltas=deltas,
+        precision_products=products,
+    )
+
+    # the largest delta chi2 and the rows at or above the limit, per group
+    summary = {}
+    for group, unused_points, unused_flags in groups:
+        largest = 0.0
+        failing_rows = []
+        count = 0
+        for score in scores:
+            if group != score["group"]:
+                continue
+            count += 1
+            largest = max(largest, score["delta_chi2"])
+            if DELTA_CHI2_LIMIT <= score["delta_chi2"]:
+                failing_rows.append(score["row"])
+        summary[group] = {
+            "count": count,
+            "maximum_delta_chi2": largest,
+            "rows_above_threshold": failing_rows,
+        }
+
+    # postprocessing: the cheaper Limber choice (1) when it passes at every
+    # broad point, otherwise the exact projection (0)
+    postprocessing = 0
+    if 0 == len(summary["broad"]["rows_above_threshold"]):
+        postprocessing = 1
+
+    camb_args = info["theory"]["camb"]["extra_args"]
+    broad_table = Path(u.TESTS_DIR) / u.NMODELS_POINT_TABLES[EXAMPLE][0]
+    focused_table = Path(u.TESTS_DIR) / u.NMODELS_FOCUSED_POINT_TABLES[EXAMPLE][0]
     record = {
         "survey": f"DES Y3 3x2pt {ia_label}",
         "IA_model": ia_model,
         "comparison": "adopt_limber_gs=1 versus 0, all other MCMC controls fixed",
-        "lmax_nonlimber": 225,
-        "camb": {key: info["theory"]["camb"]["extra_args"][key]
-                 for key in ("halofit_version", "nnu", "standard_neutrino_neff")},
-        "broad_table_sha256": digest(broad_table),
-        "focused_table_sha256": digest(focused_table),
-        "precision_sha256": sha256(precision.tobytes()).hexdigest(),
-        "threshold_delta_chi2": 0.2,
-        "groups": {
-            group: {
-                "count": sum(row["group"] == group for row in scores),
-                "maximum_delta_chi2": max(row["delta_chi2"] for row in scores if row["group"] == group),
-                "rows_above_threshold": [row["row"] for row in scores
-                                         if row["group"] == group and row["delta_chi2"] >= 0.2],
-            }
-            for group in ("broad", "focused")
+        "lmax_nonlimber": int(block["lmax_nonlimber"]),
+        "camb": {
+            "halofit_version": camb_args["halofit_version"],
+            "nnu": camb_args["nnu"],
+            "standard_neutrino_neff": camb_args["standard_neutrino_neff"],
         },
+        "broad_table_sha256": file_digest(broad_table),
+        "focused_table_sha256": file_digest(focused_table),
+        "precision_sha256": sha256(precision.tobytes()).hexdigest(),
+        "threshold_delta_chi2": DELTA_CHI2_LIMIT,
+        "groups": summary,
         "rows": scores,
-        "postprocessing_adopt_limber_gs": 0,
+        "postprocessing_adopt_limber_gs": postprocessing,
         "deltas_and_precision_products": output.with_suffix(".npz").name,
     }
-    focused_max = record["groups"]["focused"]["maximum_delta_chi2"]
-    if not focused_max < record["threshold_delta_chi2"]:
-        raise AssertionError(f"Focused Limber choice fails: {focused_max}")
     output.write_text(json.dumps(record, indent=2) + "\n")
     print(f"saved {output}", flush=True)
 
+    focused_max = summary["focused"]["maximum_delta_chi2"]
+    if DELTA_CHI2_LIMIT <= focused_max:
+        print(
+            f"FAIL: the Limber choice reaches delta chi2 {focused_max:.4g} "
+            f"at a focused point (required < {DELTA_CHI2_LIMIT})",
+            flush=True,
+        )
+        return 1
+    return 0
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, required=True)
-    measure(parser.parse_args().output)
+
+def main():
+    """Read the command line and run the measurement.
+
+    Returns:
+      the exit status of measure.
+    """
+    parser = argparse.ArgumentParser(
+        description="Measure the DES Y3 galaxy-galaxy lensing Limber choice "
+                    "on the N-models points",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        required=True,
+        help="JSON record path; the NPZ uses the same name stem",
+    )
+    args = parser.parse_args()
+    if ".json" != args.output.suffix:
+        parser.error(f"--output {args.output}: requires a .json path")
+    return measure(output=args.output)
+
+
+if "__main__" == __name__:
+    sys.exit(main())

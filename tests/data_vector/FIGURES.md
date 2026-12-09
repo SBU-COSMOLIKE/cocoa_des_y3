@@ -53,7 +53,7 @@ their presence here does not change the numerical conclusions in the guide.
 
 ### DES Y3: 50 broad and 25 Fisher-focused TATT 3×2pt MCMC predictions against raised numerical settings
 
-<img src="figures/accuracy_nmodels75_example2_seed137.png" width="700" alt="DES Y3: 50 broad and 25 Fisher-focused TATT 3×2pt MCMC predictions against raised numerical settings">
+<img src="accuracy_nmodels75_example2_seed137.png" width="700" alt="DES Y3: 50 broad and 25 Fisher-focused TATT 3×2pt MCMC predictions against raised numerical settings">
 
 
 ### The Z_LOW vs Z_MID reading of the n(z) z column
@@ -92,9 +92,9 @@ their presence here does not change the numerical conclusions in the guide.
 
 ## Additional saved diagnostics
 
-### figures/accuracy_nmodels_example2_seed137.png
+### accuracy_nmodels_example2_seed137.png
 
-<img src="figures/accuracy_nmodels_example2_seed137.png" width="700" alt="figures/accuracy_nmodels_example2_seed137.png">
+<img src="accuracy_nmodels_example2_seed137.png" width="700" alt="accuracy_nmodels_example2_seed137.png">
 
 
 ### halofit_vs_ee2_points.png

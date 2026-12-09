@@ -1,4 +1,4 @@
-"""Compare the candidate matter emulator with CAMB at fixed DES Y3 cosmologies.
+"""Compare the candidate matter emulator with CAMB at saved DES Y3 cosmologies.
 
 Run from activated Cocoa (one project at a time):
     python projects/des_y3/tests/compare_emulator_camb.py
@@ -11,8 +11,8 @@ OpenMP accelerates each rank's model evaluations. Keep BLAS at one thread.
 The shared Cocoa test uses the numbered example's cosmological priors,
 restricted to 0.2 < Omega_m < 0.475 and 0.89 <= ns <= 1.04. The physical
 baryon density satisfies Omega_b*(H0/100)^2 < 0.035, with mnu fixed at
-0.06 eV. Both routes use the same cosmology and nuisance values from each
-saved joint row. Both calculations use plain mead2020 (the HMCode2020
+0.06 eV. Each saved point varies cosmology and nuisance parameters
+together. Both calculations use plain mead2020 (the HMCode2020
 nonlinear model) as the nonlinear matter power. The EMUL2 candidate
 uses emulated distances and spectra.
 
@@ -28,8 +28,8 @@ fits to the measured data. A point passes when delta_chi2 < --limit
 (default 1). Failed and nonfinite points are kept and counted, never
 redrawn. With the default arguments the points are the saved tables in
 the probe's folder of tests/fisher_reference/: prior_25_joint.txt (25 broad
-points drawn from the prior) and focused_25_joint.txt (25 joint points drawn near
-the fiducial from the saved Fisher forecast).
+points drawn from the prior) and focused_25_joint.txt (25 joint draws from
+the saved bounded Fisher Gaussian, retaining nuisance correlations).
 
 Use EMULATOR_CODE_DIR and EMULATOR_DATA_DIR to select candidate checkouts.
 COCOA_TEST_INTERFACE_DIR optionally selects an independently built native
@@ -71,17 +71,162 @@ sys.path.insert(0, str(core))
 sys.path.insert(0, str(interface))
 sys.path.insert(0, str(root / "cobaya"))
 
-import cosmolike_des_y3_interface as ci
 from shared_test_units import (
     run_matter_emulator_prior_check,
     plot_matter_emulator_fisher,
 )
+from shared_test_units.emulator import fisher_yaml_options
+from shared_test_units.fisher import declared_amplitude_bias_cuts
+
+
+def fisher_calibration_columns(
+    model,  # initialized Cobaya model at the fiducial point
+    likelihood,  # DES likelihood supplying the shear layout
+    center,  # sampled parameter values at the fiducial point
+    steps,  # requested parameters mapped to their absolute stencil steps
+    mpi_comm=None,  # MPI communicator accepted by the driver, unused here
+):
+    """Return exact derivatives of cosmic shear with respect to m_i.
+
+    m_i is the multiplicative shear calibration of source bin i: the
+    pair (i, j) of xi+ and xi- is multiplied by (1 + m_i)(1 + m_j), so
+    its derivative with respect to m_i is xi_ij/(1 + m_i), twice that
+    for the auto-pair i = j. The shared Fisher driver calls this at
+    the fiducial state, so the native vector read here is the fiducial
+    prediction and no CAMB call is made. The DES_M<i> columns then
+    replace five-point stencils.
+
+    Only the cosmic-shear likelihood (probe "xi") without baryon
+    principal components qualifies: in the other probes, and with the
+    additive baryon PCs, the calibration factor does not multiply the
+    whole vector. Those cases return {} and keep numerical derivatives.
+
+    Arguments:
+      model, likelihood = the initialized Cobaya model and its likelihood.
+      center = the sampled fiducial point.
+      steps = {name: absolute step} of the derivatives requested.
+      mpi_comm = unused; part of the shared driver's call signature.
+
+    Returns:
+      {name: (derivative, derivative)}: the h and h/2 slots of the
+      shared driver hold the same exact column.
+    """
+    if ("xi" != likelihood.probe or likelihood.use_baryon_pca
+            or likelihood.create_baryon_pca):
+        return {}
+    import cosmolike_des_y3_interface as ci
+    from cosmolike_notebook_utils.fisher import shear_calibration_derivatives
+
+    # Canonical ordering matters: to_input(dict) changes Cobaya's ordering.
+    inputs = model.parameterization.to_input(
+        sampled_params_values=model.parameterization.check_sampled(center),
+    )
+    names = ["DES_M" + str(i + 1) for i in range(likelihood.source_ntomo)]
+    columns = shear_calibration_derivatives(
+        vector=ci.compute_data_vector_masked(),
+        calibration=[inputs[name] for name in names],
+        nangular=likelihood.ntheta,
+        real_space=True,
+    )
+    # The exact derivative does not depend on the step, so the h and h/2
+    # slots hold the same column; every other column keeps the shared
+    # numerical derivative and its step check.
+    return {name: (columns[:, i], columns[:, i])
+            for i, name in enumerate(names) if name in steps}
+
+
+# Each probe has its own saved benchmark folder: "shear" is
+# tests/fisher_reference/, "3x2pt" is tests/fisher_reference/3x2pt/.
+BENCHMARK_PROBES = ("shear", "3x2pt")
+
+
+# The finite-difference step of the standard benchmarks: their TATT
+# amplitude DES_A2_1 = 0.01 is close to zero, so its step is 10% of the
+# benchmark proposal width (0.05) instead of a step relative to the
+# fiducial. A configuration with a top-level fisher_steps block
+# (shared_test_units.emulator.FISHER_YAML_KEYS) uses that block instead.
+STANDARD_FISHER_STEPS = {"DES_A2_1": 0.05}
 
 
 # E5 compares only points whose CAMB sigma8 lies in this window, the
 # fiducial region the samplers reach: random and focused points outside
 # it are drawn again; rows of a --points table outside it are not scored.
 SIGMA8_WINDOW = (0.6, 1.0)
+
+
+def standard_fisher_center(
+    probe,  # "shear" or "3x2pt"
+):
+    """Return the center of the standard FoM screen of one probe.
+
+    The screen opens the dark-energy coordinates at the Evaluate fiducial
+    (w0 = -1, wa = 0): the benchmark's evaluate override, updated with the
+    Evaluate example's override and its fixed w and w0pwa. Its full CPL
+    matrix also gives the conditional LCDM amplitude-matter target.
+
+    Arguments:
+      probe = "shear" (EXAMPLE_EVALUATE1.yaml) or "3x2pt" (EXAMPLE_EVALUATE2.yaml).
+
+    Returns:
+      {parameter name: value} of the center.
+    """
+    from cobaya.yaml import yaml_load_file
+
+    benchmark_yaml = project / "tests/fisher_reference" / "benchmark.yaml"
+    if "shear" != probe:
+        benchmark_yaml = project / "tests/fisher_reference" / probe / "benchmark.yaml"
+    number = 1 if "shear" == probe else 2
+    evaluate = yaml_load_file(str(project / f"EXAMPLE_EVALUATE{number}.yaml"))
+    settings = yaml_load_file(str(benchmark_yaml))
+    center = dict(settings["sampler"]["evaluate"]["override"])
+    center.update(evaluate["sampler"]["evaluate"]["override"])
+    for name in ("w", "w0pwa"):
+        center[name] = float(evaluate["params"][name]["value"])
+    return center
+
+
+def standard_fom_inputs(
+    probe,  # "shear" or "3x2pt"
+    ladder,  # the accuracy ladder of the screen (check_fom_convergence.JOINT_LADDER)
+):
+    """Return what the standard FoM screen of one probe is computed from.
+
+    No model is built. The inputs are those main() passes to the Fisher
+    check for the standard benchmark: the resolved benchmark input
+    (Cobaya's update_info fills every class default, so a new MCMC
+    default of the class yaml shows here), the finite-difference steps,
+    the FoM pairs, the center, the declared amplitude-bias cuts and the
+    accuracy ladder. A test driver hashes them into the receipt of the
+    published screen (fisher_region.py).
+
+    Arguments:
+      probe = "shear" or "3x2pt".
+      ladder = the (likelihood, CAMB) settings of the three stages.
+
+    Returns:
+      dict {"info", "fisher_steps", "fom_pairs", "center",
+      "amplitude_bias_cuts", "ladder"}.
+    """
+    from cobaya.input import update_info
+    from cobaya.yaml import yaml_load_file
+
+    benchmark_yaml = project / "tests/fisher_reference" / "benchmark.yaml"
+    if "shear" != probe:
+        benchmark_yaml = project / "tests/fisher_reference" / probe / "benchmark.yaml"
+    info = yaml_load_file(str(benchmark_yaml))
+    info.pop("sampler", None)
+    info.pop("output", None)
+    yaml_options = fisher_yaml_options(benchmark_yaml)
+    steps = yaml_options.get("fisher_steps", STANDARD_FISHER_STEPS)
+    return {
+        "info": update_info(info),
+        "fisher_steps": steps,
+        "fom_pairs": yaml_options.get("fom_pairs"),
+        "center": standard_fisher_center(probe=probe),
+        "amplitude_bias_cuts": declared_amplitude_bias_cuts(
+            yaml_load_file(str(benchmark_yaml)).get("prior")),
+        "ladder": ladder,
+    }
 
 
 def main(
@@ -107,11 +252,40 @@ def main(
     )
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--configuration", default=None)
+    parser.add_argument("--mcmc-w0wa", action="store_true")
+    parser.add_argument("--preflight", action="store_true")
+    parser.add_argument("--bank-reference", type=Path)
+    parser.add_argument(
+        "--matched-folder",
+        type=Path,
+        default=None,
+        help="--mcmc-w0wa: reference folder with benchmark.yaml (default "
+             "tests/fisher_reference/mcmc_w0wa/<probe>)",
+    )
+    parser.add_argument(
+        "--matched-mcmc",
+        type=Path,
+        default=None,
+        help="--mcmc-w0wa: the MCMC yaml the Fisher matches (default "
+             "mcmc/EXAMPLE_MCMC3.yaml shear, EXAMPLE_MCMC4.yaml 3x2pt)",
+    )
+    parser.add_argument(
+        "--fom-pairs",
+        default=None,
+        help="FoM target pairs x:y,... (default: the configuration's fom_pairs "
+             "key, else the detected CPL and (As_1e9, omegam) targets)",
+    )
+    parser.add_argument(
+        "--pairs",
+        default=None,
+        help="Planes x:y,... added to the figure and saved contours "
+             "(default omegam:As_1e9,w:wa; planes the data lack are left out)",
+    )
     parser.add_argument(
         "--probe",
-        choices=("shear", "3x2pt"),
+        choices=BENCHMARK_PROBES,
         default="shear",
-        help="Probe selection for the saved benchmark",
+        help="Select the saved cosmic shear or full 3×2pt benchmark",
     )
     parser.add_argument(
         "--models",
@@ -188,7 +362,7 @@ def main(
         "--local-points",
         type=Path,
         default=None,
-        help="Override the automatically selected focused Fisher points",
+        help="Named-column table replacing the generated local comparison points",
     )
     parser.add_argument(
         "--mpi",
@@ -206,18 +380,63 @@ def main(
         parser.add_argument(
             "--lcdm",
             action="store_true",
-            help="Build a separate model with w0 = -1 and wa = 0 fixed",
+            help="Fix w0 = -1 and wa = 0 (the benchmark samples w0 and wa)",
         )
     args = parser.parse_args()
     if args.ladder and args.validate_fisher_steps:
         parser.error("--ladder belongs to the cheap screen, not --validate-fisher-steps.")
+    if args.mcmc_w0wa:
+        if not fisher or args.lcdm or args.configuration or args.ladder or args.validate_fisher_steps:
+            parser.error("--mcmc-w0wa requires the matched w0wa Fisher screen")
+        from mcmc_w0wa_fisher import configuration, bank, run, preflight
+        # the matched folder and MCMC yaml; None keeps the defaults of
+        # mcmc_w0wa_fisher.matched_paths
+        matched = {
+            "folder": args.matched_folder,
+            "mcmc": args.matched_mcmc,
+        }
+        if args.bank_reference:
+            if args.mpi or int(os.environ.get("OMPI_COMM_WORLD_SIZE", "1")) > 1:
+                parser.error("Bank generation requires one process without --mpi")
+            if args.output is None:
+                parser.error("Bank generation requires --output")
+            bank(args.probe, args.bank_reference, args.output, **matched)
+            return
+        if args.output is None and not args.preflight:
+            parser.error("--mcmc-w0wa requires --output")
+        import cosmolike_des_y3_interface as ci
+        mpi_comm = None
+        if args.mpi:
+            from mpi4py import MPI
+            mpi_comm = MPI.COMM_WORLD
+        elif int(os.environ.get("OMPI_COMM_WORLD_SIZE", "1")) > 1:
+            parser.error("Use --mpi with mpirun")
+        os.chdir(root)
+        if args.preflight:
+            import json
+            records = preflight(args.probe, ladders["joint"], ci.get_inv_cov_masked, ci,
+                                mpi_comm, **matched)
+            if mpi_comm is None or mpi_comm.Get_rank() == 0:
+                print(json.dumps(records, indent=2))
+            return
+        run(args.probe, args.output, ladders["joint"], fisher_calibration_columns,
+            ci.get_inv_cov_masked, ci, mpi_comm, fom_pairs=args.fom_pairs, **matched)
+        return
+    if args.preflight or args.bank_reference:
+        parser.error("--preflight/--bank-reference require --mcmc-w0wa")
+    if args.matched_folder is not None or args.matched_mcmc is not None:
+        parser.error("--matched-folder/--matched-mcmc require --mcmc-w0wa")
+    import cosmolike_des_y3_interface as ci
     benchmark = project / "tests/fisher_reference"
-    if "3x2pt" == args.probe:
-        benchmark /= "3x2pt"
+    if "shear" != args.probe:
+        benchmark /= args.probe
     benchmark_yaml = benchmark / "benchmark.yaml"
     if args.configuration is None:
         args.configuration = str(benchmark_yaml)
-    standard_configuration = (project / args.configuration).resolve() == benchmark_yaml
+    # Both sides resolved: tests/fisher_reference may be a symbolic link,
+    # and the resolved configuration path never contains one.
+    configuration_path = (project / args.configuration).resolve()
+    standard_configuration = configuration_path == benchmark_yaml.resolve()
     # Each rank owns its Cobaya model and native state. The shared test
     # distributes different jobs and lets rank zero write combined results.
     # Cobaya's own MPI remains disabled; this driver owns the work split.
@@ -230,31 +449,69 @@ def main(
     if 1 > args.models or 0 >= args.limit:
         parser.error("models and limit must be positive")
     points_file = args.points.resolve() if args.points is not None else None
+    title = "DES Y3 - Cosmic shear" if "shear" == args.probe else "DES Y3 - 3x2pt"
+    if not fisher and (mpi_comm is None or 0 == mpi_comm.Get_rank()):
+        import matplotlib
+
+        matplotlib.rcParams['mathtext.fontset'] = 'stix'
+        matplotlib.rcParams['font.family'] = 'STIXGeneral'
+        matplotlib.rcParams['mathtext.rm'] = 'Bitstream Vera Sans'
+        matplotlib.rcParams['mathtext.it'] = 'Bitstream Vera Sans:italic'
+        matplotlib.rcParams['mathtext.bf'] = 'Bitstream Vera Sans:bold'
+        matplotlib.rcParams['xtick.bottom'] = True
+        matplotlib.rcParams['xtick.top'] = False
+        matplotlib.rcParams['ytick.right'] = False
+        matplotlib.rcParams['axes.edgecolor'] = 'black'
+        matplotlib.rcParams['axes.linewidth'] = '1.0'
+        matplotlib.rcParams['axes.labelsize'] = 'medium'
+        matplotlib.rcParams['axes.grid'] = True
+        matplotlib.rcParams['grid.linewidth'] = '0.0'
+        matplotlib.rcParams['grid.alpha'] = '0.18'
+        matplotlib.rcParams['grid.color'] = 'lightgray'
+        matplotlib.rcParams['legend.labelspacing'] = 0.77
+        matplotlib.rcParams['savefig.bbox'] = 'tight'
+        matplotlib.rcParams['savefig.format'] = 'pdf'
+        matplotlib.rcParams['axes.labelsize'] = 24
+        matplotlib.rcParams['xtick.labelsize'] = 22
+        matplotlib.rcParams['ytick.labelsize'] = 19
+        matplotlib.rcParams['legend.fontsize'] = 22
+        matplotlib.rcParams['figure.titlesize'] = 26
     if args.plot_only is not None:
         if mpi_comm is not None and 0 != mpi_comm.Get_rank():
             sys.exit(0)
         output = args.plot_only.resolve()
+        saved = output / "source.yaml"
+        if saved.is_file():
+            from cobaya.yaml import yaml_load_file
+
+            survey = next(iter(yaml_load_file(str(saved))["likelihood"]))
+            titles = {
+                "des_y3.cosmic_shear": "DES Y3 - Cosmic shear",
+                "des_y3.combo_3x2pt": "DES Y3 - 3x2pt",
+            }
+            title = titles.get(survey, "DES Y3")
         local = output / "local"
         plot_matter_emulator_fisher(
             output=output / "fisher",
             points_file=output / "points.txt",
             distances_file=output / "distances.txt",
-            project_name=project.name,
+            project_name=title,
             local_points_file=local / "points.txt" if local.is_dir() else None,
             local_distances_file=local / "distances.txt" if local.is_dir() else None,
+            pairs=args.pairs,
         )
         sys.exit(0)
     output_dir = args.output.resolve() if args.output is not None else None
     local_points = args.local_points.resolve() if args.local_points is not None else None
-    # Use the saved cosmologies for the standard benchmark run.
     # The standard run (benchmark YAML, 25 models, seed 137, no
     # --points table) reads the saved point tables instead of drawing.
-    fixed_benchmark = (standard_configuration and 25 == args.models
+    official = (standard_configuration and 25 == args.models
                 and 137 == args.seed and points_file is None)
     fisher_reference = args.fisher_reference
     if fisher_reference is not None:
         fisher_reference = fisher_reference.resolve()
-    if fixed_benchmark and not fisher:
+    # A fresh Fisher calibration generates its own broad and focused points.
+    if official and not fisher:
         points_file = benchmark / "prior_25_joint.txt"
         if local_points is None:
             local_points = benchmark / "focused_25_joint.txt"
@@ -263,56 +520,48 @@ def main(
                 parser.error(f"Required benchmark table is missing: {required_table}")
     if standard_configuration and fisher_reference is None:
         fisher_reference = benchmark
-    # The 3x2pt benchmark YAML bounds the clustering amplitude of every
-    # lens bin i with (A_s/2.1)(b_i/b_i,fid)^2 <= 8 (10^9 A_s = As_1e9,
-    # b_i = DES_B1_i; the five b_i,fid below are its fiducial values).
-    # The shared Fisher refuses an external prior it is not told about,
-    # so each cut is declared as (amplitude, bias, reference 10^9 A_s,
-    # fiducial b_i, limit) and kept as a hard boundary of the bounded
-    # Fisher contours.
-    from cobaya.yaml import yaml_load_file
+    # The Fisher options of the configuration (fisher_steps, fom_pairs),
+    # read before the --lcdm copy below is written
+    yaml_options = fisher_yaml_options(project / args.configuration)
+    cuts = {}
+    if fisher:
+        # A 3x2pt configuration keeps the clustering amplitude of every
+        # lens bin bounded with one prior per bin,
+        # (A_s/A_s,fid)(b_i/b_i,fid)^2 <= limit (10^9 A_s = As_1e9, b_i =
+        # DES_B1_i). The shared Fisher refuses an external prior it is
+        # not told about, so each amplitude_cut* prior of the yaml is
+        # read into the declared form (amplitude, bias, reference
+        # 10^9 A_s, fiducial b_i, limit) and kept as a hard boundary of
+        # the bounded Fisher contours.
+        from cobaya.yaml import yaml_load_file
 
-    source = yaml_load_file(str(project / args.configuration))
-    amplitude_bias_cuts = {}
+        configuration_priors = yaml_load_file(
+            str(project / args.configuration),
+        ).get("prior")
+        cuts = declared_amplitude_bias_cuts(configuration_priors)
     fisher_steps = None
-    if "3x2pt" == args.probe:
-        shift = source["params"].get("DES_DZ_L2", {})
-        if fisher and isinstance(shift, dict) and "prior" in shift:
-            # This near-zero shift uses 10% of its 0.001 redshift proposal.
-            fisher_steps = {"DES_DZ_L2": 0.1 * shift["proposal"]}
-        priors = source.get("prior", {})
-        scales = (
-            1.72716,
-            1.65168,
-            1.61423,
-            1.92886,
-            2.11633,
-        )
-        for index, scale in enumerate(scales, start=1):
-            bias = f"DES_B1_{index}"
-            cut = f"amplitude_cut_{bias}"
-            if cut not in priors:
-                continue
-            expected = (
-                f"lambda As_1e9, {bias}: 0.0 if "
-                f"(As_1e9/2.1)*({bias}/{scale})**2 <= 8 else -np.inf"
-            )
-            if priors[cut] != expected:
-                parser.error(f"{cut} differs from the bounded Fisher prior")
-            amplitude_bias_cuts[cut] = (
-                "As_1e9",
-                bias,
-                2.1,
-                scale,
-                8.0,
-            )
+    if fisher and standard_configuration:
+        fisher_steps = STANDARD_FISHER_STEPS
+    if fisher and "fisher_steps" in yaml_options:
+        fisher_steps = yaml_options["fisher_steps"]
+    fom_pairs = yaml_options.get("fom_pairs")
+    if args.fom_pairs is not None:
+        fom_pairs = args.fom_pairs
+    fisher_center = None
+    if (fisher and standard_configuration
+            and not args.save_fisher_contours and not args.lcdm):
+        # The notebooks open the dark-energy coordinates at the Evaluate
+        # fiducial. Its full CPL matrix also gives the conditional ΛCDM
+        # amplitude–matter target when w0 = -1 and wa = 0.
+        fisher_center = standard_fisher_center(probe=args.probe)
     if args.lcdm:
-        # A separate fixed-dark-energy model can be requested for an
-        # independent LCDM forecast. The current benchmark already has
-        # the LCDM fiducial, so its Fisher also reports the conditional
-        # fixed-dark-energy target without this separate run.
+        # The CPL benchmark samples w0 and wa (fiducial w0 = -1, wa = 0),
+        # so its Fisher matrix marginalizes over them; the LCDM FoM target
+        # has w0 = -1 and wa = 0 fixed. This run fixes them in a temporary
+        # copy of the configuration; its folder is removed when the
+        # process ends.
         from tempfile import TemporaryDirectory
-        from cobaya.yaml import yaml_dump
+        from cobaya.yaml import yaml_dump, yaml_load_file
 
         settings = yaml_load_file(str(project / args.configuration))
         params = settings["params"]
@@ -329,10 +578,19 @@ def main(
         lcdm_configuration.write_text(yaml_dump(settings))
         args.configuration = str(lcdm_configuration)
     os.chdir(root)
+    # A forecast starts at the ordinary benchmark and raises global controls
+    # in three stages. Only selected derivative columns run at these settings;
+    # the local-multiplier runtime search belongs to ordinary predictions.
+    higher = (None, None)
+    confirmation = None
+    top = None
+    if (fisher and standard_configuration and args.ladder is None
+            and not args.validate_fisher_steps):
+        higher, confirmation, top = ladders["joint"]
     failed = run_matter_emulator_prior_check(
         sigma8_window=SIGMA8_WINDOW,
-        amplitude_bias_cuts=amplitude_bias_cuts,
         project=project,
+        project_name=title,
         mpi_comm=mpi_comm,
         configuration=args.configuration,
         get_precision=ci.get_inv_cov_masked,
@@ -340,17 +598,26 @@ def main(
         seed=args.seed,
         limit=args.limit,
         fisher=fisher,
+        fisher_center=fisher_center,
+        fisher_accuracy_likelihood=higher[0],
+        fisher_accuracy_camb=higher[1],
+        fisher_confirmation_settings=confirmation,
+        fisher_top_settings=top,
         fisher_accuracy_ladder=ladders[args.ladder] if args.ladder else None,
         fisher_steps=fisher_steps,
+        fisher_fom_pairs=fom_pairs if fisher else None,
+        plot_pairs=args.pairs,
         validate_fisher_steps=args.validate_fisher_steps,
         save_fisher_contours=args.save_fisher_contours,
         fisher_reference=None if args.no_fisher else fisher_reference,
-        focused_models=25 if fixed_benchmark or local_points is not None else 0,
+        focused_models=25 if official or local_points is not None else 0,
         output_dir=output_dir,
         fisher_sample_power=args.fisher_sample_power,
         points_file=points_file,
-        local_points_file=local_points,
         advisory=args.advisory,
+        local_points_file=local_points,
+        derivative_provider=fisher_calibration_columns,
+        amplitude_bias_cuts=cuts,
     )
     sys.exit(1 if failed else 0)
 

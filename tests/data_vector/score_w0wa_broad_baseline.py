@@ -1,0 +1,92 @@
+"""Score the Lambda-CDM MCMC controls at the saved broad w0wa draws."""
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+
+import test_w0wa_accuracy as accuracy
+
+
+def score(probe, output_root, work_root):
+    info, like = accuracy.configuration(probe)
+    ladder, finer = accuracy.candidates(info, like, probe)
+    accuracy.verify_lcdm_start(probe)
+    points = accuracy.bank(probe, info)
+    folder = output_root / probe
+    result_path = folder / "results.json"
+    selected = json.loads(result_path.read_text())
+    accuracy.validate_production(probe, info, like, selected)
+    if selected["points"]["broad"] != points["broad"]:
+        raise ValueError("The committed broad rows differ from the current bank")
+    # The thread counts are left out: a data vector does not depend on
+    # them (the preflight checks this bitwise), so a resume with other
+    # threads may score the same record. Only the timings depend on them.
+    recorded = accuracy.computation_identity(selected["provenance"])
+    current = accuracy.computation_identity(accuracy.provenance(probe, info, ladder, finer))
+    for key in ("omp_threads", "blas_threads"):
+        recorded.pop(key)
+        current.pop(key)
+    if recorded != current:
+        raise ValueError("The scored model or candidate settings changed")
+
+    # The broad reference (the finer setting at the broad rows) comes from
+    # the project's reference store, where test_w0wa_accuracy.py --run put
+    # it. Its key holds the setting, the rows and the computation identity,
+    # so a stored entry always belongs to the current computation.
+    from shared_test_units import reference_store
+    store = reference_store.open_store(tests_dir=accuracy.TESTS, producer=__file__)
+    stored = accuracy.stored_references(probe, like, ladder, finer, points, store)
+    stored = stored["broad_finer"]
+    if stored["entry"] is None:
+        raise ValueError(
+            "The reference store holds no broad reference for the current "
+            f"computation ({stored['key']['reason']}); run "
+            "test_w0wa_accuracy.py --run first"
+        )
+
+    # The evaluation file is not a record: it goes to the work folder.
+    work = work_root.resolve() / probe
+    work.mkdir(parents=True, exist_ok=True)
+    baseline = accuracy.evaluate(
+        probe, dict(ladder)["base"], points["broad"], work / "base_broad.npz"
+    )
+    # reference_result checks the stored precision, mask and row count
+    # against the baseline before it lends them to the stored vectors
+    reference = accuracy.reference_result(stored, None, baseline, store, True)
+    distance = accuracy.distances(baseline, reference)
+    selected_distance = np.asarray(selected["broad"]["selected"]["delta_chi2"])
+    if selected_distance.shape != distance.shape:
+        raise ValueError("The selected broad record needs the same 25 rows")
+    record = {
+        "probe": probe,
+        "reference": "finer",
+        "bank": "25 broad w0wa points from the matched MCMC prior",
+        "baseline": "Lambda-CDM MCMC numerical controls on w0wa coordinates",
+        "point_bank_sha256": accuracy.canonical(points["broad"]),
+        "baseline_controls": dict(ladder)["base"],
+        "reference_controls": finer,
+        "threshold": accuracy.LIMIT,
+        "failures": int(np.count_nonzero(distance >= accuracy.LIMIT)),
+        "maximum_delta_chi2": float(distance.max()),
+        "draws_improved_by_selected": int(np.count_nonzero(selected_distance < distance)),
+        "median_delta_chi2_reduction": float(np.median(distance - selected_distance)),
+        "largest_delta_chi2_reduction": float(np.max(distance - selected_distance)),
+        "largest_delta_chi2_increase": float(np.max(selected_distance - distance)),
+        "delta_chi2": distance.tolist(),
+    }
+    output = folder / "base_broad_results.json"
+    output.write_text(json.dumps(record, indent=2) + "\n")
+    print(probe, "broad baseline:", record["failures"], "of", len(points["broad"]), "above",
+          accuracy.LIMIT, "; maximum", record["maximum_delta_chi2"])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--probe", choices=tuple(accuracy.PROBES), required=True)
+    parser.add_argument("--output", type=Path, default=accuracy.OUTPUT)
+    parser.add_argument("--work", type=Path, default=accuracy.WORK,
+                        help="Folder of the evaluation file (default chains/w0wa_accuracy)")
+    arguments = parser.parse_args()
+    score(arguments.probe, arguments.output, arguments.work)

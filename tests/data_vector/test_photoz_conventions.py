@@ -1,10 +1,9 @@
 """Unit test: the runtime n(z) photo-z conventions.
 
-The likelihood exposes two runtime settings that control how the n(z)
+The likelihood exposes two runtime knobs that control how the n(z)
 table files are turned into the smooth distributions the Limber
 integrals consume (both settable per likelihood in its yaml, both
-defaulting to 0, the setting the shipped n(z) tables and the frozen
-references use):
+defaulting to 0, the convention of the frozen references):
 
   photoz_interpolation_type - the stage-1 interpolant of the two-stage
       n(z) scheme: 0 = cubic spline (the default), 1 = linear,
@@ -27,9 +26,8 @@ default again. For each alternative it measures
 with C^-1 the masked inverse covariance from the compiled interface:
 the same second-order construction the CFASTPT-vs-FASTPT sweep uses
 (the chi2 the alternative would score against a dataset whose data
-vector is the default prediction). A chi2 difference against the
-shipped data would instead follow the first-order slope of the chi2,
-since the fiducial is far from the best fit of the real data.
+vector is the default prediction), which never rides the slope of the
+distance to the shipped data.
 
 Running everything in one process is the point, not a convenience:
 the n(z) table caches inside the compiled interface must notice a

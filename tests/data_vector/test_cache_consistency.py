@@ -1,4 +1,4 @@
-"""Cache invalidation and restoration after changing likelihood settings."""
+"""Cache invalidation and restoration after changes to shared likelihood state."""
 
 import os
 
@@ -17,15 +17,18 @@ import cocoa_test_utils as u
 
 # Unit test: sector-wise cache invalidation (the parameter ladder).
 #
-# cosmolike caches every expensive stage behind its own key: cosmology
-# (distances, growth, power-spectrum tables), intrinsic alignment
-# (FAST-PT tables under TATT), photo-z shifts (n(z) splines, lens
-# efficiencies), and the shear calibrations (a pure data-vector
-# rescale). A sector is one such group of parameters with its own cache
-# key. A partial-invalidation bug (one sector's update path failing to
-# rebuild a cached table that another sector reads, typically a C static
-# variable kept between calls) produces silently wrong data vectors only
-# in mixed update sequences, which the per-point suites never exercise.
+# cosmolike keeps the result of every expensive stage in memory (a
+# cache) and recomputes it only when an input it depends on changed.
+# Each group of parameters (a sector) has its own change marker, a key
+# the cached tables compare: cosmology (distances, growth,
+# power-spectrum tables), intrinsic alignment (FAST-PT tables under
+# TATT), photo-z shifts (n(z) splines, lens efficiencies), and the
+# shear calibrations (a pure data-vector rescale). Invalidation is the
+# step that marks a cached table stale when its sector changes. A
+# partial-invalidation bug (one sector's update path failing to rebuild
+# a cached C static variable that another sector reads) produces wrong
+# data vectors only in mixed update sequences, which the per-point
+# tests never exercise.
 #
 # The test walks a deterministic ladder in one process, evaluating the
 # model after every step (each sector's later steps keep the earlier
@@ -40,7 +43,8 @@ import cocoa_test_utils as u
 #
 # (a sector the configuration samples no parameters in drops out of the
 # ladder: separate DZ_L shifts when the lenses are the source sample, IA
-# amplitudes where the configuration fixes them)
+# amplitudes where the configuration fixes them; this harness is shared
+# with projects where those cases occur)
 #
 # It records the final data vector, then evaluates one scramble point
 # (every sector moved at once, galaxy bias included; the chi2 is
@@ -48,7 +52,7 @@ import cocoa_test_utils as u
 # reproduce the recorded vector bit for bit. A second model instance
 # walks the mirrored ladder (M -> DZ_L -> DZ_S -> IA -> cosmology) to
 # the same final point: the answer must depend on the point, never on
-# the order in which the caches were invalidated.
+# the invalidation history.
 #
 # Assertions, in each intrinsic-alignment model (NLA and TATT; the
 # TATT ladder exercises the FAST-PT rebuild machinery NLA never
@@ -56,8 +60,8 @@ import cocoa_test_utils as u
 #   1. every ladder step changes the data vector (a dead sector flag
 #      would pass the later checks vacuously);
 #   2. each M-only step rescales the masked vector by the analytic
-#      (1+m_i)(1+m_j) block factors to 1e-12 relative: cosmic shear by
-#      both bins' factors, gamma_t by the source factor, w by nothing;
+#      (1+m_i)(1+m_j) block factors to 1e-12 relative (cosmic shear by
+#      both bins' factors, gamma_t by the source factor, w by nothing);
 #   3. a no-op update (re-sending the current M values) leaves the
 #      vector bitwise unchanged;
 #   4. after the scramble, returning to the ladder's final point
@@ -65,14 +69,14 @@ import cocoa_test_utils as u
 #   5. the mirrored-order instance lands on the same final vector bit
 #      for bit.
 #
-# Every evaluation forces a full recomputation (cobaya's cache, which
-# would return a stored result for a repeated point, is bypassed), so
-# each assertion tests cosmolike's own invalidation, not cobaya's.
+# Every evaluation forces a full recomputation (cobaya's cache is
+# bypassed), so each assertion tests cosmolike's own invalidation, not
+# cobaya's memoization.
 #
 # To run (from the Cocoa/ folder, cocoa environment active,
 # start_cocoa.sh sourced):
 #
-#     python -m pytest ./projects/des_y3/tests/data_vector/test_cache_consistency.py::TestCacheConsistency
+#     python -m pytest -s -v ./projects/des_y3/tests/data_vector/test_cache_consistency.py::TestCacheConsistency
 
 # The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the class; assigning its return value to the usual module-level name
@@ -96,7 +100,7 @@ TestCacheConsistency = u.cache_ladder_suite(
 # To run (from the Cocoa/ folder, cocoa environment active,
 # start_cocoa.sh sourced):
 #
-#     python -m pytest ./projects/des_y3/tests/data_vector/test_cache_consistency.py::TestSettingSequences
+#     python -m pytest -s -v ./projects/des_y3/tests/data_vector/test_cache_consistency.py::TestSettingSequences
 
 # The shared sequences on this project's examples: example 1 computes
 # cosmic shear (4 source bins), example 2 has 5 lens bins.
@@ -107,7 +111,7 @@ SEQUENCES = u.common_sequences(
     nsource=4,
     nlens=5,
     tatt=True,
-    rebuild_example="example3",
+    rebuild_example="example7",
     baryons=("antilles-2", "baryons_logPkR.h5"),
 )
 

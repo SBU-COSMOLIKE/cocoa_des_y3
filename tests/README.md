@@ -3,9 +3,10 @@
 The DES Y3 tests and optional studies are organized as follows.
 
 - [Data-vector and likelihood checks](data_vector/README.md) cover the project
-  predictions, frozen inputs and numerical diagnostics.
+  predictions, stored inputs and numerical diagnostics.
 - [Covariance checks](covariance/README.md) cover forecast assembly and its
-  documented component checks. Covariance generation must be compiled.
+  documented component checks. They need the covariance build
+  ([Building the covariance interface](../covariance/README.md#build)).
 - <a name="optional_studies"></a>[Optional studies](studies/README.md#optional_studies)
   compare n(z) reconstructions and numerical accuracy, with plots and
   $\Delta\chi^2$ results. Run them separately from the routine tests.
@@ -21,11 +22,17 @@ flowchart TB
   G --> H["Covariance checks: algebra, quadrature, production"]
 ```
 
-Frozen regressions read `frozen/`; numerical scans also use saved
-parameter tables and hybrid checks read the production YAMLs. The
+**Figure 1.** The two test sectors. The data-vector sector reads the stored
+inputs in `frozen/` and runs asserted checks and advisory reports; the
+covariance sector needs the covariance build.
+
+The folder `frozen/` holds a stored snapshot of the configurations and data
+that the regression tests read; `manifest_sha256.json` lists the SHA-256
+checksum of every file in `frozen/`. Numerical scans also use saved
+parameter tables, and the hybrid checks read the production YAMLs. The
 [data-vector guide](data_vector/README.md#cache_ladder) shows how to
 compare cached and fresh predictions. The covariance sector builds
-independent inputs and requires the covariance-enabled project.
+independent inputs and requires the covariance build.
 
 # Table of contents
 
@@ -37,81 +44,97 @@ independent inputs and requires the covariance-enabled project.
 
 We assume Cocoa and this project are installed, the Cocoa Conda environment
 is active, the shell is Bash, and the current folder is `cocoa/Cocoa/`.
+The project must be enabled in `set_installation_options.sh` before
+activation.
 
 Run the sectors in separate Python invocations: they initialize different
 compiled-library state. Running one project at a time also avoids importing
 another project's same-named test helpers.
 
-**Step 1:** activate Cocoa.
+**Step :one:**: activate Cocoa.
 
 ```bash
 source start_cocoa.sh
 ```
 
-**Step 2:** run the data-vector sector.
+**Step :two:**: run the data-vector sector.
 
 ```bash
 python -m pytest ./projects/des_y3/tests/data_vector
 ```
 
-**Step 3:** enable covariance generation.
+**Step :three:**: build the covariance interface by following
+[Building the covariance interface](../covariance/README.md#build) in the
+covariance guide.
 
-```bash
-unset IGNORE_COSMOLIKE_DES_Y3_COVARIANCE
-```
-
-**Step 4:** compile the project.
-
-```bash
-source ./projects/des_y3/scripts/compile_des_y3.sh
-```
-
-**Step 5:** run the covariance sector.
+**Step :four:**: run the covariance sector.
 
 ```bash
 python -m pytest ./projects/des_y3/tests/covariance
 ```
 
-The project must be enabled in `set_installation_options.sh` before
-activation. A covariance skip in a deliberately disabled build is expected;
-it is not a successful covariance check. Read the sector guide to distinguish
-asserted regressions from advisory accuracy reports.
+> [!NOTE]
+> A covariance skip in a deliberately disabled build is expected; it is not
+> a successful covariance check.
 
-Frozen configurations and inputs are protected by `manifest_sha256.json`.
-Do not regenerate references to silence an unexplained failure. The
+Read the sector guide to distinguish asserted regressions from advisory
+accuracy reports.
+
+`manifest_sha256.json` protects the stored configurations and inputs. Do
+not regenerate references to silence an unexplained failure. The
 [data-vector guide](data_vector/README.md#refreeze) documents the deliberate
 reference-update procedure and its limits.
 
 ## Checking the hybrid examples <a name="hybrid_example_checks"></a>
 
-Use the activated `Cocoa/` directory, as in [Running the tests](#running_tests).
+The hybrid examples (EMUL2, `use_emulator: 2`) compute distances, matter
+power and $`\sigma_8`$ with emulators instead of CAMB. The `--check` option
+of each minimization script evaluates the example's fiducial point and
+prints the sampled parameter order without sampling.
 
-Hybrid examples can be checked without sampling:
+We assume Cocoa is activated (`source start_cocoa.sh`) and the current
+folder is `cocoa/Cocoa/`, as in [Running the tests](#running_tests).
 
-**Step 1:** check configuration 1.
+**Step :one:**: check the cosmic-shear example (configuration 1).
 
 ```bash
 python ./projects/des_y3/min/EXAMPLE_EMUL2_MINIMIZE1.py --check
 ```
 
-**Step 2:** check configuration 2.
+**Step :two:**: check the 3×2pt example (configuration 2).
 
 ```bash
 python ./projects/des_y3/min/EXAMPLE_EMUL2_MINIMIZE2.py --check
 ```
 
-The NLA twins, configurations 5 and 6, check the same way with
-`EXAMPLE_EMUL2_MINIMIZE5.py` and `EXAMPLE_EMUL2_MINIMIZE6.py`.
+**Step :three:**: check the 3×2pt example with $`w_0`$ and $`w_a`$ sampled
+(configuration 3).
+
+```bash
+python ./projects/des_y3/min/EXAMPLE_EMUL2_MINIMIZE3.py --check
+```
 
 ## Slower numerical checks <a name="slower_checks"></a>
 
-Two slower numerical checks have their own sections in the data-vector guide:
+The data-vector guide gives three slower numerical checks their own
+sections. In them, focused draws lie near the expected posterior (drawn
+from a Fisher matrix), and broad draws are spread over the analysis priors.
 
-- [Hybrid-emulator accuracy test](data_vector/README.md#matter_emulator_prior)
-  compares emulated predictions with CAMB at 25 broad and 25 focused joint
-  points per probe. Both measured advisory comparisons completed with all
-  rows scored; the [broad and focused results](data_vector/README.md#emulator_figures)
-  report the distinct scientific verdicts.
+- [Hybrid-emulator accuracy test](data_vector/README.md#hybrid-emulator-accuracy-test)
+  compares EMUL2 and CAMB at 25 broad and 25 focused draws per probe; each
+  draw varies the cosmology and the nuisance parameters together. The guide
+  gives the measurements, figures and procedure for
+  [regenerating the Fisher references](data_vector/README.md#fisher_reference_regeneration).
 - [FoM convergence](data_vector/README.md#fom-convergence)
-  reports the measured four-setting screen for shear and 3×2pt, with
-  non-Limber early exits disabled during derivatives.
+  explains how the quick screen and a short global ladder of increasingly
+  accurate settings test the finite-difference derivatives with both
+  non-Limber early exits disabled. The standard forecast varies the CPL
+  (Chevallier–Polarski–Linder) dark-energy parameters,
+  $`w(a)=w_0+w_a(1-a)`$, at $`w_0=-1, w_a=0`$. One full baseline Fisher
+  calculation serves three parameter pairs: $`(w_0,w_a)`$,
+  $`(A_s,\Omega_{\rm m})`$ with dark energy free, and $`(A_s,\Omega_{\rm m})`$ with dark energy fixed to ΛCDM.
+- [ΛCDM versus w0wa accuracy](data_vector/README.md#lcdm_w0wa_accuracy)
+  tests the complete MCMC setting of the cosmic-shear and 3×2pt w0wa
+  examples at focused points drawn from each probe's w0wa Fisher matrix.
+  It compares the ΛCDM and the selected w0wa settings on the same 50 broad
+  draws, then reports the postprocessing errors on those draws.

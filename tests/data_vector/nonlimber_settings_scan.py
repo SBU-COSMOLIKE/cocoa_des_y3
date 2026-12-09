@@ -12,11 +12,47 @@ nonlimber_tolerance_gg and nonlimber_tolerance_gs set the two tolerances,
 and 0 removes the exit. The Fourier-space data vectors never take the exit,
 so in Fourier space only the cap is scanned.
 
-The grid combines both caps, radial boosts and tolerance pairs. The
-reference has cap 400, radial boost 4 and both exits off.
+Words used below. A setting is one row of the scan: a cap and a pair of
+tolerances. The test sample is the set of points the run evaluates;
+--bank names it:
+  - the focused sample: 25 points near the fiducial cosmology, where the
+    chains spend their time (tests/nmodels_focused_example2.npz: 13
+    inside the joint 68% region of the Fisher approximation of cosmology
+    and nuisance parameters, 12 between its 68% and 95% regions);
+  - the broad sample: 50 points drawn over the whole prior, far from the
+    fiducial cosmology included (tests/nmodels_points_example2.npz).
 
-The points are the 50 broad prior draws or the 25 focused joint Fisher
-draws of the DES Y3 N-random-models check, selected by --bank.
+What the scan decides. On the focused sample it chooses the MCMC
+setting, the default the Lambda-CDM class yamls ship (golden rule 1: the
+cheapest setting accurate enough where the chains spend their time).
+Every row is eligible, the shipped setting included: the selection can
+lower the default as well as raise it. --apply-selection then writes the
+choice into the class yamls of NONLIMBER_DEFAULTS and into every example
+or benchmark yaml that pins the keys. On the broad sample it reports the
+error of every setting and chooses the postprocessing setting: the
+setting used to evaluate chain samples again after an MCMC (for example
+with Cobaya's post), when only the accuracy changes. The broad points
+never set the MCMC setting. A postprocessing setting must be at least as
+strict as the MCMC setting it follows, so only those rows can be chosen
+(selection rule, step 1). Run the focused sample first: the broad
+selection reads the MCMC setting the class yaml ships.
+
+The grid. At cap 225 the two exits are tested independently and together.
+Caps 300, 400, 600 and 800 are evaluated with both exits disabled. The
+reference is the exit off, tolerances (0, 0), at the cap REFERENCE_CAP
+(800); it is itself one of the scanned settings.
+
+The reference stability. The row at STABILITY_CAP (600, both exits off)
+is also scored against the reference, as a measure of the error of the
+reference itself. It is reported only: the record lists the largest
+value, the median and the value at every point, with no limit and no
+verdict, and it changes neither the selection nor the exit status.
+
+The points. The 25 focused or the 50 broad points of the project's
+N-random-models check, independent of the reference vectors. In projects
+that draw part of the broad points with Omega_m, A_s and the lens biases
+held at the fiducial (the archive's "held" flags), the held and the drawn
+points are reported separately; the focused points have no held points.
 
 The statistic. At each point and setting
 
@@ -31,12 +67,12 @@ The settings everything else runs at. The model is the N-models example
 exactly as the N-models check evaluates it: the example yaml as its
 samplers run it (projects whose N-models check reads the live yaml), or the
 frozen example configuration (projects whose check reads tests/frozen/).
-Only the cap, radial boost and two tolerances change between evaluations.
+Only the cap and the two tolerances change between evaluations.
 
 How one model serves every setting. The likelihood sends the cap and the
 tolerances to cosmolike once, when it initializes. This script then changes
 them directly with the compiled setters (init_lmax_nonlimber,
-init_nonlimber_accuracy_boost, init_nonlimber_tolerance) and asks for the
+init_nonlimber_tolerance) and asks cosmolike for the data vector of the
 cosmology already loaded: CAMB runs once per point, not once per setting.
 init_lmax_nonlimber also draws a new table nonce (Ntable.random, the number
 every cosmolike table cache compares to decide whether to rebuild), so
@@ -47,53 +83,104 @@ this shows that the setter path reproduces the likelihood and that no
 setting leaks into the next point.
 
 The time. The cosmolike time per evaluation is the wall time of one
-data-vector computation after the table refresh, averaged over the chosen
+data-vector computation after the table refresh, averaged over the
 points. Every setting is timed at the same points, in the same process,
 with the same OpenMP thread count; the order of the settings rotates from
 point to point, and the first point of each process runs one untimed pass
 over all settings first (the warm-up), so first-time memory allocations do
 not enter the timings. The time leaves out the part of an evaluation that
 does not depend on these settings (CAMB and the transfer of the cosmology
-into cosmolike).
-With --benchmark-full-cost, the script instead times complete evaluations
-at the same saved points for the MCMC setting or either exit-off candidate.
-Each candidate builds a fresh model; its JSON record includes the point-table
-and configuration hashes.
+into cosmolike). The times are reported in the record for information
+only: the selection rule below never reads them, because a timing changes
+with the load of the machine and a rerun must select the same setting.
 
-The ranking compares the sampled settings against this finite reference:
-  1. a setting passes when its largest delta chi2 over all points is at
-     most DELTA_CHI2_LIMIT;
-  2. the fastest passing setting (lowest mean time) is found;
-  3. a passing setting ties with it when their mean time difference over
-     the same points is within TIE_STANDARD_ERRORS standard errors of that
-     paired difference (measurement noise);
-  4. among the tied settings choose the stricter cap, radial boost and
-     tolerance: the extra accuracy has no measured runtime penalty.
-The reference passes with delta chi2 = 0, so the rule always chooses a
-setting; when no nonzero tolerance passes it chooses the exit off.
+The selection rule, the same on both samples except step 1:
+  1. on the focused sample every setting is eligible. On the broad sample
+     a setting is eligible when it is at least as strict as the setting
+     the Lambda-CDM example ships: cap >= the example's cap, gg tolerance
+     <= the example's, gs tolerance <= the example's (0, the exit off, is
+     the strictest tolerance). Looser settings stay in the table with their
+     errors but are never chosen;
+  2. the selection order lists the eligible settings cheapest first,
+     sorted by the key (number of zero tolerances, cap, -tol_gg, -tol_gs).
+     A zero tolerance never takes the early exit, so fewer zeros is
+     cheaper; a lower cap projects fewer multipoles with the non-Limber
+     projection; a larger tolerance exits earlier. The gg tolerance is
+     compared before the gs tolerance because the clustering non-Limber
+     block costs most;
+  3. a setting passes when its delta chi2 is below DELTA_CHI2_LIMIT at
+     every point of the sample;
+  4. the selected setting is the first passing setting of the selection
+     order;
+  5. when no eligible setting passes, the selected setting is, on the
+     broad sample (postprocessing), the eligible one with the smallest
+     largest delta chi2 over the points (a tie goes to the smaller median,
+     then to the earlier setting of the order): postprocessing must bring
+     down the largest error. On the focused sample (MCMC) it is the
+     eligible one with the smallest median (a tie goes to the earlier
+     setting). A warning that lists every point at or above
+     DELTA_CHI2_LIMIT for that setting is printed and written to the
+     record. The script still selects; it does not fail.
+The reference (cap REFERENCE_CAP, both exits off) is eligible on the
+focused sample, and on the broad sample whenever the example's cap is at
+most REFERENCE_CAP; it has delta chi2 = 0 at every point, so step 4 then
+always finds a setting (at worst the reference); step 5 keeps the rule
+the same as in the other accuracy scans of the project. The script stops
+before the scan when no row is eligible.
 
-The focused check returns status 1 if the shipped MCMC setting fails at
-any focused point. The broad ranking guides postprocessing and does not
-reject the MCMC setting.
-The reference agrees with itself by construction. Its physical accuracy
-requires an independent comparison with higher caps at the same points.
-A tolerance is compared only where it reaches the data
-vector: the clustering tolerance in real space with adopt_limber_gg 0, the
-lensing tolerance in real space with adopt_limber_gs 0. The cap is always
-compared.
+The exit status. On the focused sample it is 0 when a setting passes at
+every focused point (the reference always does) and 1 otherwise. On the
+broad sample it is 0 once every point has a result: broad-point failures
+are reported, they do not reject the MCMC setting. Both records also state the measured errors of the shipped Lambda-CDM
+example setting.
 
-Output: a text record, tests/data_vector/nonlimber_settings_scan.txt, with
-the settings of the run, the table and the choice. A companion NPZ stores
-the named coordinates, per-setting prediction vectors, common precision,
-distances, timings and source settings. Use --output to choose their location.
+The reference vectors. The reference row of every point (cap
+REFERENCE_CAP, both exits off) is the most expensive row of the scan, and
+it does not depend on the MCMC setting the scan selects. It is kept in
+the project's reference store, tests/data_vector/references/
+(shared_test_units.reference_store): one entry per sample, keyed by the
+example's likelihood, the full resolved setting of the reference, the
+points and the computation identity (the source files of the computation
+and the model physics). When the entry exists the scan reuses it and
+skips the reference row (its time is then reported as stored, not
+measured); otherwise the scan computes the row and writes the entry.
+--recompute-references computes it again. The record lists the entry and
+whether it was reused.
+
+Output: a text record with the settings of the run, the table and the
+choice; the same text is printed. The default record of each sample:
+tests/data_vector/nonlimber_settings_scan_focused.txt (focused) and
+tests/data_vector/nonlimber_settings_scan.txt (broad); --record PATH
+writes another file (for example in a run folder).
+
+Publishing without a copy step (no scan, no model):
+  - --apply-selection PATH: compares the MCMC setting of a focused record
+    with the default. By default it only reports: every yaml line the
+    selection would change (the class yamls of NONLIMBER_DEFAULTS and
+    every example or benchmark yaml that pins the keys;
+    apply_selected_settings.apply_defaults with write=False) is printed
+    on a line that starts with "RECOMMENDED" and logged with
+    --change-log FILE; no yaml and no record is written. With
+    --write-yamls the setting becomes the default: the lines are written
+    (the w0wa examples and the snapshots of PINNED_EXCLUDED keep their
+    values), each change logged with --change-log FILE, and the record is
+    copied onto the focused record. A changed default prints a line that
+    starts with "CHANGED".
+  - --install-record PATH: copies a broad record onto --record (default
+    the committed broad record) and prints whether the postprocessing
+    choice changed (a line that starts with "CHANGED"). The postprocessing
+    setting is not a yaml default: the installed record is its published
+    place, and the README (the non-Limber early-exit section) quotes it.
 
 Run from the Cocoa/ folder, with the cocoa environment active and
 start_cocoa.sh sourced, either in one process or with the points split over
 MPI processes:
 
-    python projects/<project>/tests/data_vector/nonlimber_settings_scan.py
+    python projects/<project>/tests/data_vector/nonlimber_settings_scan.py \\
+        --bank focused
     OMP_NUM_THREADS=5 mpirun -n 2 --bind-to none python -m mpi4py \\
-        projects/<project>/tests/data_vector/nonlimber_settings_scan.py --mpi
+        projects/<project>/tests/data_vector/nonlimber_settings_scan.py \\
+        --mpi --bank broad
 """
 
 import os
@@ -114,8 +201,6 @@ os.environ["COBAYA_NOMPI"] = "1"
 import argparse
 from ctypes import CDLL
 import hashlib
-import json
-from pathlib import Path
 import sys
 import time
 import traceback
@@ -127,7 +212,6 @@ sys.path.insert(0, TESTS_DIR)
 import cocoa_test_utils as u
 
 import numpy as np
-from shared_test_units.freeze import _CAMB_FREEZE_PINS
 from shared_test_units.suites import (
     nmodels_current_info,
     nmodels_draw,
@@ -150,32 +234,35 @@ from shared_test_units.projection_suites import (
 # a setting is good enough when no point moves by more.
 DELTA_CHI2_LIMIT = 0.2
 
-# Compare the proposed analysis cap with a higher cap at the same points.
-LMAX_NONLIMBER_CAPS = (
-    150,
-    225,
-    400,
+# Each row lists (cap, gg tolerance, gs tolerance). The five exact-cap
+# rows separate an early exit from a change in the FKEM–Limber hand-off;
+# caps 600 and 800 are the stability row and the reference.
+# Independent gg and gs exits isolate clustering and galaxy–galaxy lensing.
+# The record's table keeps this order; the selection walks the rows in the
+# cheapest-first order of selection_order instead.
+SCAN_SETTINGS = (
+    (225, 0.0, 0.0),
+    (300, 0.0, 0.0),
+    (400, 0.0, 0.0),
+    (600, 0.0, 0.0),
+    (800, 0.0, 0.0),
+    (225, 0.001, 0.0),
+    (225, 0.0005, 0.0),
+    (225, 0.0001, 0.0),
+    (225, 0.0, 0.001),
+    (225, 0.0, 0.0005),
+    (225, 0.0, 0.0001),
+    (225, 0.0005, 0.0005),
+    (225, 0.0002, 0.0002),
+    (225, 0.0001, 0.0001),
+    (225, 0.001, 0.0002),
+    (225, 0.0005, 0.0001),
 )
-RADIAL_BOOSTS = (1.0, 4.0)
-
-# The pairs are (gs, gg): the DES Y3 class tolerances and exit off.
-# The galaxy–shear Limber flag determines whether the gs exit is active.
-TOLERANCE_PAIRS = (
-    (0.01, 0.002),
-    (0.0005, 0.0005),
-    (0.0001, 0.0001),
-    (0.0, 0.0),
-)
-
-# The reference retains the exact projection through multipole 400.
-REFERENCE_CAP = 400
+REFERENCE_CAP = 800
 REFERENCE_PAIR = (0.0, 0.0)
-REFERENCE_RADIAL = 4.0
-
-# Two settings tie in time when the mean of their per-point time difference
-# is within two standard errors of that mean: a difference the paired
-# measurements cannot tell from zero at about 95% confidence.
-TIE_STANDARD_ERRORS = 2.0
+# The reference stability: the row at STABILITY_CAP, both exits off, is
+# scored against the reference and reported (no limit, no verdict).
+STABILITY_CAP = 600
 
 # The physics every configuration this run reads must have (golden rule 13
 # of the Cocoa maintenance rules): HMCode2020 nonlinear power and N_eff =
@@ -184,15 +271,11 @@ REQUIRED_CAMB_PHYSICS = {
     "halofit_version": "mead2020",
     "nnu": 3.046,
     "standard_neutrino_neff": 3.046,
-    "AccuracyBoost": 1.05,
-    "k_per_logint": 10,
-    "kmax": 10,
 }
 
 # The likelihood keys the selection compares with the class yaml.
 SHIPPED_KEYS = (
     "lmax_nonlimber",
-    "nonlimber_accuracyboost",
     "nonlimber_tolerance_gs",
     "nonlimber_tolerance_gg",
 )
@@ -202,10 +285,6 @@ SHIPPED_KEYS = (
 RECORDED_LIKELIHOOD_KEYS = (
     "accuracyboost",
     "integration_accuracy",
-    "integration_accuracy_ss",
-    "integration_accuracy_gs",
-    "integration_accuracy_gg",
-    "nonlimber_zmax",
     "nonlimber_accuracyboost",
     "adopt_limber_gg",
     "adopt_limber_gs",
@@ -215,12 +294,183 @@ RECORDED_LIKELIHOOD_KEYS = (
     "nonlimber_tolerance_gg",
 )
 
-# The record, next to this script; rewritten by every complete run.
-RECORD_FILE = os.path.join(
-    TESTS_DIR,
-    "data_vector",
-    "nonlimber_settings_scan.txt",
+# The published record of each test sample, next to this script.
+RECORD_FILES = {
+    "focused": os.path.join(
+        TESTS_DIR,
+        "data_vector",
+        "nonlimber_settings_scan_focused.txt",
+    ),
+    "broad": os.path.join(
+        TESTS_DIR,
+        "data_vector",
+        "nonlimber_settings_scan.txt",
+    ),
+}
+# The record line that names the choice of each test sample.
+SELECTION_PREFIXES = {
+    "focused": "# selected MCMC setting: ",
+    "broad": "# selected postprocessing setting: ",
+}
+# The likelihood classes whose MCMC default the focused selection sets: the
+# classes of the scanned N-models example (combo_3x2pt) and the 2x2pt class,
+# which runs the same non-Limber clustering and lensing blocks. The cosmic
+# shear class has no non-Limber spectrum, so its values are left as they are.
+NONLIMBER_DEFAULTS = (
+    "des_y3.combo_3x2pt",
+    "des_y3.combo_2x2pt",
 )
+
+
+def install_record(
+    source,  # a record of a broad scan (for example in a run folder)
+    target,  # the record it replaces (by default the committed one)
+):
+    """Copy a broad scan record onto the published one and compare the choices.
+
+    Returns:
+      0; a changed choice (or a replaced record that named none) is
+      printed on a line that starts with "CHANGED".
+
+    Raises:
+      ValueError when source names no selected postprocessing setting.
+    """
+    import shutil
+
+    new = recorded_selection(path=source, bank="broad")
+    if new is None:
+        raise ValueError(f"{source} names no selected postprocessing setting")
+    old = recorded_selection(path=target, bank="broad")
+    if os.path.abspath(source) != os.path.abspath(target):
+        shutil.copyfile(source, target)
+        print(f"Installed {target}", flush=True)
+    if new == old:
+        print(f"Postprocessing setting unchanged: {new}", flush=True)
+        return 0
+    print(f"CHANGED: postprocessing setting {new}; replaced record: {old}. "
+          "The README non-Limber early-exit section quotes it.", flush=True)
+    return 0
+
+
+def recorded_selection(
+    path,  # a record of this script
+    bank="broad",  # the test sample of the record
+):
+    """Return the selected setting of a record, or None.
+
+    Arguments:
+      path = a record of this script.
+      bank = "focused" (the MCMC setting) or "broad" (the postprocessing
+             setting).
+
+    Returns:
+      the text after SELECTION_PREFIXES[bank] (for example
+      "lmax_nonlimber 225, nonlimber_tolerance_gs 0.0001,
+      nonlimber_tolerance_gg 0.0001"), or None when the file is missing
+      or names no selection (a record of an older version of this script).
+    """
+    prefix = SELECTION_PREFIXES[bank]
+    if not os.path.isfile(path):
+        return None
+    with open(path) as handle:
+        for line in handle:
+            if line.startswith(prefix):
+                return line[len(prefix):].strip()
+    return None
+
+
+def parse_selection(text):
+    """Turn the text of a selected setting into likelihood values.
+
+    Arguments:
+      text = "lmax_nonlimber 225, nonlimber_tolerance_gs 0.0001,
+             nonlimber_tolerance_gg 0.0001" (recorded_selection).
+
+    Returns:
+      {key: value} for SHIPPED_KEYS: the cap as int, the tolerances as
+      float.
+
+    Raises:
+      ValueError when a key of SHIPPED_KEYS is missing or repeated.
+    """
+    values = {}
+    for item in text.split(","):
+        # each item is "<key> <value>"; split() drops the spaces around it
+        words = item.split()
+        if 2 != len(words) or words[0] not in SHIPPED_KEYS or words[0] in values:
+            raise ValueError(
+                f"cannot read the setting {text!r}: one '<key> <value>' item "
+                f"per key of {SHIPPED_KEYS} is required")
+        if "lmax_nonlimber" == words[0]:
+            values[words[0]] = int(words[1])
+        else:
+            values[words[0]] = float(words[1])
+    if len(values) != len(SHIPPED_KEYS):
+        raise ValueError(f"the setting {text!r} lacks a key of {SHIPPED_KEYS}")
+    return values
+
+
+def apply_selection(
+    source,  # a focused record (for example in a run folder)
+    target,  # the published focused record
+    project,  # project folder whose yamls are written
+    change_log,  # tab-separated log of every yaml change, or None
+    write=False,  # True writes the yamls; False only reports
+):
+    """Make the MCMC setting of a focused record the default, then publish it.
+
+    Steps:
+      1. read the selected MCMC setting of source;
+      2. write it into the class yamls of NONLIMBER_DEFAULTS and into
+         every example or benchmark yaml that pins one of the keys
+         (apply_selected_settings.apply_defaults), or with write=False
+         only report those changes;
+      3. with write=True, copy source onto target (a record that is not
+         the default is not published).
+
+    Returns:
+      0; a changed default prints a line that starts with "CHANGED", a
+      recommended one a line that starts with "RECOMMENDED".
+
+    Raises:
+      ValueError when source names no selected MCMC setting.
+    """
+    import shutil
+
+    # apply_selected_settings.py sits next to this script (the folder
+    # Python puts first on the import path when it runs a script)
+    from apply_selected_settings import apply_defaults
+
+    text = recorded_selection(path=source, bank="focused")
+    if text is None:
+        raise ValueError(f"{source} names no selected MCMC setting")
+    values = parse_selection(text)
+    made = apply_defaults(
+        project=project,
+        likelihoods=NONLIMBER_DEFAULTS,
+        values=values,
+        selection="nonlimber_settings_scan.py --bank focused",
+        change_log=change_log,
+        write=write,
+    )
+    if not write:
+        if made:
+            print(f"RECOMMENDED: MCMC non-Limber default {text} ({len(made)} yaml "
+                  "lines, not written; --write-yamls writes them)", flush=True)
+        else:
+            print(f"MCMC non-Limber default unchanged: {text}", flush=True)
+        return 0
+    if os.path.abspath(source) != os.path.abspath(target):
+        os.makedirs(os.path.dirname(os.path.abspath(target)), exist_ok=True)
+        shutil.copyfile(source, target)
+        print(f"Installed {target}", flush=True)
+    if made:
+        print(f"CHANGED: MCMC non-Limber default is now {text} ({len(made)} yaml "
+              "lines). The README non-Limber early-exit section quotes it.",
+              flush=True)
+    else:
+        print(f"MCMC non-Limber default unchanged: {text}", flush=True)
+    return 0
 
 
 def sha256_of_file(path):
@@ -330,15 +580,23 @@ def vector_reader(model):
     return ci, read_vector, precision, space
 
 
-def load_scan_inputs(bank="broad"):
-    """Load the N-models configuration and its broad or focused point bank.
+def load_scan_inputs(
+    bank,  # the test sample: "focused" or "broad"
+):
+    """Load the N-models example configuration and the points of one sample.
 
     The configuration is the one the N-random-models check builds its
     ordinary model from: the example yaml as its samplers run it
     (NMODELS_CURRENT_PRIOR projects) or the frozen example configuration.
-    The points are the values of the checksum-verified N-models input table;
-    the archive's "held" flags mark the points drawn with Omega_m, A_s and
-    the lens biases at the fiducial (all False when the project has none).
+    The points are the values of a pinned N-models point table: the 25
+    focused points (NMODELS_FOCUSED_POINT_TABLES, read and checked by
+    nmodels_focused_points) or the 50 broad points of the AX99 input
+    table (NMODELS_POINT_TABLES). The broad table's "held" flags mark
+    the points drawn with Omega_m, A_s and the lens biases at the fiducial
+    (all False when the project has none, and for the focused points).
+
+    Arguments:
+      bank = "focused" or "broad", the value of the --bank option.
 
     Returns:
       dict with
@@ -348,13 +606,21 @@ def load_scan_inputs(bank="broad"):
         "configuration"  = the configuration file, relative to the project;
         "archive"        = the archive path, relative to the project;
         "archive_sha256" = the archive's SHA-256 digest;
-        "points"         = list of 50 {sampled name: value} dictionaries;
-        "held"           = boolean array (50,), True for a held point.
+        "bank"           = the test sample, "focused" or "broad";
+        "points"         = list of {sampled name: value} dictionaries, 25
+                           (focused) or 50 (broad);
+        "held"           = boolean array (n_points,), True for a held point.
 
     Raises:
+      ValueError when bank is neither "focused" nor "broad";
       FileNotFoundError when the archive is missing;
       ValueError when the archive's arrays have inconsistent shapes.
     """
+    # refuse an unknown sample before the configuration is loaded
+    if bank not in ("focused", "broad"):
+        raise ValueError(
+            f"unknown test sample {bank!r}; --bank takes focused or broad",
+        )
     # NMODELS_EXAMPLES holds (example key, display label) pairs; the
     # N-models check of every project scans one example
     example = u.NMODELS_EXAMPLES[0][0]
@@ -387,14 +653,23 @@ def load_scan_inputs(bank="broad"):
             "frozen",
             u.EXAMPLES[example]["frozen_module"],
         )
-    if bank == "focused":
-        points, held = nmodels_focused_points(u=u, example=example)
+    info["theory"]["camb"]["extra_args"].update(u.NATIVE_SCAN_CAMB)
+    shipped, _ = read_shipped_values(likelihood_name=likelihood_name)
+    info["likelihood"][likelihood_name].update(shipped)
+    # each table entry is (file name, pin); the point readers verify the
+    # pin, so only the name is needed here
+    if "focused" == bank:
+        points, held = nmodels_focused_points(
+            u=u,
+            example=example,
+        )
         table_name, _ = u.NMODELS_FOCUSED_POINT_TABLES[example]
-    elif bank == "broad":
-        points, held = nmodels_draw(u=u, example=example)
-        table_name, _ = u.NMODELS_POINT_TABLES[example]
     else:
-        raise ValueError(f"Unknown point bank {bank}")
+        points, held = nmodels_draw(
+            u=u,
+            example=example,
+        )
+        table_name, _ = u.NMODELS_POINT_TABLES[example]
     archive = os.path.join(TESTS_DIR, table_name)
     return {
         "example": example,
@@ -430,17 +705,8 @@ def check_camb_physics(
       ValueError naming the key, its value and the required value.
     """
     extra_args = info["theory"]["camb"]["extra_args"]
-    needed = set(_CAMB_FREEZE_PINS) | REQUIRED_CAMB_PHYSICS.keys() | {
-        "num_massive_neutrinos",
-        "dark_energy_model",
-        "accurate_massive_neutrino_transfers",
-        "lens_potential_accuracy",
-    }
-    missing = sorted(needed - extra_args.keys())
-    if missing:
-        raise ValueError(f"{configuration}: missing explicit CAMB controls {missing}")
-    for key in REQUIRED_CAMB_PHYSICS:
-        required = REQUIRED_CAMB_PHYSICS[key]
+    checked = {}
+    for key, required in (REQUIRED_CAMB_PHYSICS | u.NATIVE_SCAN_CAMB).items():
         if key not in extra_args:
             raise ValueError(
                 f"{configuration}: the CAMB extra_args do not state {key}; "
@@ -452,11 +718,12 @@ def check_camb_physics(
                 f"requires {required!r}; move the configuration to the "
                 "current physics before scanning",
             )
-    return dict(extra_args)
+        checked[key] = extra_args[key]
+    return checked
 
 
 def read_shipped_values(likelihood_name):
-    """Read the cap and the tolerances the likelihood class yaml ships.
+    """Read the cap and tolerances of the Lambda-CDM example under test.
 
     Arguments:
       likelihood_name = the Cobaya likelihood name, e.g.
@@ -464,8 +731,8 @@ def read_shipped_values(likelihood_name):
                         likelihood/combo_3x2pt.yaml.
 
     Returns:
-      (values, path): {key: value} for SHIPPED_KEYS, and the yaml path
-      relative to the project.
+      (values, paths): {key: value} for SHIPPED_KEYS, and the class and
+      example yaml paths relative to the project.
 
     Raises:
       KeyError naming a key the class yaml does not declare.
@@ -488,7 +755,14 @@ def read_shipped_values(likelihood_name):
                 "every CosmoLike option its likelihood reads",
             )
         values[key] = declared[key]
-    return values, project_relative(path)
+    example = u.NMODELS_EXAMPLES[0][0]
+    source_path = os.path.join(os.path.dirname(TESTS_DIR),
+                               u.EXAMPLES[example]["provenance"])
+    source = yaml_load_file(source_path)["likelihood"][likelihood_name]
+    for key in SHIPPED_KEYS:
+        if key in source:
+            values[key] = source[key]
+    return values, project_relative(path) + " + " + project_relative(source_path)
 
 
 def build_settings(space):
@@ -501,24 +775,68 @@ def build_settings(space):
 
     Returns:
       (settings, reference_index): a list of dictionaries {"cap", "gs_tol",
-      "gg_tol"} in construction-cost order (cap ascending, then the
-      TOLERANCE_PAIRS order), and the position of the reference.
+      "gg_tol"} in SCAN_SETTINGS order, and the position of the reference.
     """
-    if "fourier" == space:
-        pairs = (REFERENCE_PAIR,)
-    else:
-        pairs = TOLERANCE_PAIRS
     settings = []
-    reference_index = None
-    for cap in LMAX_NONLIMBER_CAPS:
-        for radial in RADIAL_BOOSTS:
-            for pair in pairs:
-                if (REFERENCE_CAP == cap and REFERENCE_RADIAL == radial
-                        and REFERENCE_PAIR == pair):
-                    reference_index = len(settings)
-                settings.append({"cap": cap, "radial": radial,
-                                 "gs_tol": pair[0], "gg_tol": pair[1]})
-    return settings, reference_index
+    for cap, gg_tol, gs_tol in SCAN_SETTINGS:
+        if space == "real" or (gg_tol == 0.0 and gs_tol == 0.0):
+            settings.append({"cap": cap, "gg_tol": gg_tol, "gs_tol": gs_tol})
+    reference = {"cap": REFERENCE_CAP, "gg_tol": 0.0, "gs_tol": 0.0}
+    return settings, settings.index(reference)
+
+
+def reference_entry(
+    inputs,  # the return value of load_scan_inputs
+    recompute,  # True computes the reference again (--recompute-references)
+):
+    """Open the reference store and look up the reference of this sample.
+
+    The key: the name of the example and its likelihood, the resolved
+    likelihood block (Cobaya's update_info fills every class default)
+    with the reference cap and both tolerances 0, the CAMB extra_args,
+    the points of the sample and the computation identity. The MCMC cap
+    and tolerances the likelihood is built with do not enter: the
+    reference row sets its own with the compiled setters.
+
+    Arguments:
+      inputs = the return value of load_scan_inputs.
+      recompute = True turns the lookup into a miss.
+
+    Returns:
+      (store, key, entry): the store context, the key and the stored
+      entry, or None when the reference is computed in this run.
+    """
+    from copy import deepcopy
+    from cobaya.input import update_info
+    from shared_test_units import reference_store
+
+    store = reference_store.open_store(
+        tests_dir=TESTS_DIR,
+        producer=os.path.abspath(__file__),
+        recompute=recompute,
+    )
+    resolved = update_info(deepcopy(inputs["info"]))
+    block = resolved["likelihood"][inputs["likelihood"]]
+    block["lmax_nonlimber"] = REFERENCE_CAP
+    block["nonlimber_tolerance_gg"] = REFERENCE_PAIR[1]
+    block["nonlimber_tolerance_gs"] = REFERENCE_PAIR[0]
+    key = reference_store.reference_key(
+        context=store,
+        name=(f"nonlimber_settings_scan/{inputs['example']}/"
+              f"{inputs['likelihood']}/reference"),
+        setting={
+            "likelihood": block,
+            "camb": resolved["theory"]["camb"]["extra_args"],
+        },
+        points=inputs["points"],
+        physics_sha256=reference_store.physics_digest(
+            info=resolved,
+            cocoa_root=store["cocoa_root"],
+        ),
+    )
+    entry = reference_store.lookup(context=store, key=key)
+    print(f"reference store ({inputs['bank']} sample): {key['reason']}", flush=True)
+    return store, key, entry
 
 
 def apply_setting(
@@ -545,7 +863,6 @@ def apply_setting(
         gg_tol=setting["gg_tol"],
         gs_tol=setting["gs_tol"],
     )
-    ci.init_nonlimber_accuracy_boost(nonlimber_boost=setting["radial"])
     ci.init_lmax_nonlimber(lmax=setting["cap"])
 
 
@@ -561,6 +878,7 @@ def scan_point(
     rotation,  # position of the first timed setting
     threads,  # OpenMP threads of the timed calls
     warm_up,  # True runs one untimed pass over the settings first
+    stored_reference=None,  # the stored reference vector of the point, or None
 ):
     """Evaluate one point once with Cobaya, then every setting without CAMB.
 
@@ -579,10 +897,14 @@ def scan_point(
                         all settings.
       threads         = OpenMP threads of the timed calls.
       warm_up         = True runs one untimed pass over the settings first.
+      stored_reference = the reference vector of this point from the
+                        reference store; the reference row is then not
+                        computed and its time is NaN.
 
     Returns:
-      (deltas, seconds, predictions): the distances, evaluation times [s],
-      and masked vectors in the order of the scanned settings.
+      (deltas, seconds, reference): float arrays (n_settings,) of delta
+      chi2 against the reference and of the time of one data-vector
+      computation [s], and the reference vector (n_data,).
 
     Raises:
       AssertionError when a vector is not finite or has the wrong length,
@@ -606,8 +928,14 @@ def scan_point(
             f"the masked vector has {cobaya_vector.shape} entries, the "
             f"masked inverse covariance {len(precision)} rows",
         )
+    # a stored reference row is neither warmed up nor computed
+    skipped = -1
+    if stored_reference is not None:
+        skipped = reference_index
     if warm_up:
         for index in range(n_settings):
+            if index == skipped:
+                continue
             apply_setting(
                 ci=ci,
                 setting=settings[index],
@@ -615,8 +943,13 @@ def scan_point(
             read_vector()
     vectors = [None] * n_settings
     seconds = np.zeros(n_settings)
+    if stored_reference is not None:
+        vectors[reference_index] = np.array(stored_reference, dtype="float64")
+        seconds[reference_index] = np.nan
     for step in range(n_settings):
         index = (rotation + step) % n_settings
+        if index == skipped:
+            continue
         apply_setting(
             ci=ci,
             setting=settings[index],
@@ -655,14 +988,14 @@ def scan_point(
     for index in range(n_settings):
         difference = vectors[index] - reference
         deltas[index] = float(difference @ precision @ difference)
-    return deltas, seconds, np.stack(vectors)
+    return deltas, seconds, reference
 
 
 def group_statistics(
     deltas,  # (n_points,) delta chi2 of one setting
     selected,  # (n_points,) boolean, the points of the group
 ):
-    """Return the largest, the median and the count above the limit.
+    """Return the largest, the median and the count at or above the limit.
 
     Arguments:
       deltas   = (n_points,) delta chi2 of one setting.
@@ -676,91 +1009,322 @@ def group_statistics(
     count = len(values)
     if 0 == count:
         return None, None, 0, 0
-    above = int(np.sum(values > DELTA_CHI2_LIMIT))
+    # a point fails at delta chi2 >= limit, the same test as choose_setting
+    above = int(np.sum(values >= DELTA_CHI2_LIMIT))
     return float(np.max(values)), float(np.median(values)), above, count
+
+
+def example_setting(shipped):
+    """Return the Lambda-CDM example's setting in the form of a scan row.
+
+    Arguments:
+      shipped = {key: value} for SHIPPED_KEYS, from read_shipped_values.
+
+    Returns:
+      dict {"cap", "gg_tol", "gs_tol"}, the form of build_settings.
+    """
+    return {
+        "cap": shipped["lmax_nonlimber"],
+        "gg_tol": shipped["nonlimber_tolerance_gg"],
+        "gs_tol": shipped["nonlimber_tolerance_gs"],
+    }
+
+
+def reference_stability(
+    settings,  # the list of build_settings
+    deltas,  # (n_points, n_settings) delta chi2 against the reference
+    held,  # (n_points,) boolean held flags
+):
+    """Score the STABILITY_CAP row against the reference, as a report.
+
+    Arguments:
+      settings = the list of build_settings.
+      deltas   = (n_points, n_settings) delta chi2 against the reference.
+      held     = (n_points,) boolean, True for a held point; it labels
+                 the values of the second line.
+
+    Returns:
+      lines: the record lines, the largest value and the median of the
+      STABILITY_CAP row (both exits off), then its value at every point
+      in point order (h after a held point's value).
+
+    Raises:
+      ValueError when the scan has no STABILITY_CAP row.
+    """
+    row = {"cap": STABILITY_CAP, "gg_tol": 0.0, "gs_tol": 0.0}
+    if row not in settings:
+        raise ValueError(
+            f"the scan has no row (cap {STABILITY_CAP}, both exits off); "
+            "add it to SCAN_SETTINGS",
+        )
+    column = deltas[:, settings.index(row)]
+    n_points = len(column)
+    values = []
+    for point in range(n_points):
+        mark = ""
+        if held[point]:
+            mark = "h"
+        values.append(f"{float(column[point]):.4g}{mark}")
+    lines = [
+        f"reference stability: cap {STABILITY_CAP} against the reference cap "
+        f"{REFERENCE_CAP} (both exits off): maximum delta chi2 "
+        f"{float(np.max(column)):.4g} over the {n_points} points, median "
+        f"{float(np.median(column)):.4g}",
+        f"reference stability: delta chi2 per point (h = held): {' '.join(values)}",
+    ]
+    return lines
+
+
+def eligible_positions(
+    settings,  # the list of build_settings
+    example,  # the example's setting, {"cap", "gg_tol", "gs_tol"}
+    bank="broad",  # the test sample: "focused" or "broad"
+):
+    """Return the positions of the settings the selection may choose.
+
+    On the focused sample every setting is eligible: the selection
+    chooses the MCMC setting itself, so it may be looser or stricter than
+    the one the example ships today. On the broad sample the scan chooses
+    the postprocessing setting, which evaluates chain samples again after
+    an MCMC run with the example's setting; a looser postprocessing
+    setting would be less accurate than the run it checks.
+    A setting is at least as strict when its cap is not lower and neither
+    tolerance is larger. A tolerance of 0 disables the early exit and is
+    the strictest value, so the plain numerical comparison is right for it
+    too.
+
+    Arguments:
+      settings = the list of build_settings.
+      example  = the example's setting, from example_setting.
+      bank     = "focused" (every setting) or "broad" (at least as strict
+                 as the example).
+
+    Returns:
+      list of positions in settings, in scan order.
+
+    Raises:
+      ValueError when no setting is at least as strict as the example.
+    """
+    eligible = []
+    if "focused" == bank:
+        for index in range(len(settings)):
+            eligible.append(index)
+        return eligible
+    for index in range(len(settings)):
+        setting = settings[index]
+        if (setting["cap"] >= example["cap"]
+                and setting["gg_tol"] <= example["gg_tol"]
+                and setting["gs_tol"] <= example["gs_tol"]):
+            eligible.append(index)
+    if 0 == len(eligible):
+        raise ValueError(
+            f"no scanned setting is at least as strict as the Lambda-CDM "
+            f"example's (cap {example['cap']}, tolerances gg "
+            f"{example['gg_tol']:g}, gs {example['gs_tol']:g}): add such a "
+            "row to SCAN_SETTINGS, or raise REFERENCE_CAP to at least the "
+            "example's cap",
+        )
+    return eligible
+
+
+def selection_order(settings):
+    """Return the positions of the settings, cheapest setting first.
+
+    The selection walks the settings in this order and stops at the first
+    one that passes, so the order states which setting costs least. The
+    key of a setting is
+
+        (number of zero tolerances, cap, -gg tolerance, -gs tolerance)
+
+    and Python compares two keys entry by entry, like words in a
+    dictionary: a later entry matters only when all earlier entries are
+    equal. The entries, in that order:
+      - a zero tolerance never takes the early exit, so it computes every
+        block of 16 multipoles up to the cap; fewer zeros is cheaper;
+      - a lower cap computes fewer multipoles with the non-Limber
+        projection;
+      - a larger tolerance exits earlier, so the tolerances enter with a
+        minus sign (the larger tolerance sorts first);
+      - the gg tolerance comes before the gs tolerance because the
+        clustering non-Limber block costs most.
+    The key uses only the settings, never a measured time, so every run
+    walks the same order. The record's table keeps the SCAN_SETTINGS
+    order; only the selection walks this one.
+
+    Arguments:
+      settings = the list of build_settings, dictionaries {"cap",
+                 "gg_tol", "gs_tol"}.
+
+    Returns:
+      list of positions in settings, cheapest setting first.
+
+    Raises:
+      AssertionError when the sorted positions are not every position of
+      settings exactly once.
+    """
+    keys = []
+    for index in range(len(settings)):
+        setting = settings[index]
+        # count the tolerances that disable the early exit (value 0)
+        zeros = 0
+        if 0.0 == setting["gg_tol"]:
+            zeros += 1
+        if 0.0 == setting["gs_tol"]:
+            zeros += 1
+        # the position goes last: it only separates two identical rows, so
+        # it never changes the order the four cost entries give
+        key = (
+            zeros,
+            setting["cap"],
+            -setting["gg_tol"],
+            -setting["gs_tol"],
+            index,
+        )
+        keys.append(key)
+    # sorted returns a new list with the keys in ascending order, compared
+    # entry by entry as described above
+    keys = sorted(keys)
+    order = []
+    for key in keys:
+        # the last entry of each key is the position of its setting
+        order.append(key[-1])
+    # every setting must appear exactly once, or a setting could be skipped
+    # or tried twice by the selection
+    if sorted(order) != list(range(len(settings))):
+        raise AssertionError(
+            f"the selection order {order} is not a permutation of the "
+            f"{len(settings)} settings; check selection_order",
+        )
+    return order
 
 
 def choose_setting(
     settings,  # the list of build_settings
     deltas,  # (n_points, n_settings) delta chi2
-    seconds,  # (n_points, n_settings) time per evaluation [s]
+    held,  # (n_points,) boolean held flags
+    example,  # the example's setting, {"cap", "gg_tol", "gs_tol"}
+    bank="broad",  # the test sample: "focused" or "broad"
 ):
-    """Apply the selection rule of the module docstring.
+    """Choose the setting of one test sample by the rule of the module docstring.
+
+    Keeps the eligible settings (eligible_positions: every setting on the
+    focused sample, those at least as strict as the example's on the
+    broad sample), walks them in the cheapest-first order of
+    selection_order and selects the first whose delta chi2 is below
+    DELTA_CHI2_LIMIT at every point. When none passes, it still selects:
+    on the broad sample the eligible setting with the smallest largest
+    delta chi2 over the points (ties: the smaller median, then the earlier
+    setting of the order), on the focused sample the one with the smallest
+    median (ties: the earlier setting), together with a warning that lists
+    every point at or above the limit for the selected setting. The times
+    are not an argument: the selection must not depend on the load of the
+    machine.
 
     Arguments:
-      settings = the list of build_settings, in construction-cost order.
+      settings = the settings in the declared scan order.
       deltas   = (n_points, n_settings) delta chi2 against the reference.
-      seconds  = (n_points, n_settings) time per evaluation [s].
+      held     = (n_points,) boolean, True for a point drawn with Omega_m,
+                 A_s and the lens biases held at the fiducial; it only
+                 labels the points of the warning.
+      example  = the Lambda-CDM example's setting, from example_setting.
+      bank     = "focused" or "broad".
 
     Returns:
-      (chosen, passing, tied, fastest): the chosen index, the list of
-      passing indices, the list of indices tied with the fastest, and the
-      index of the fastest passing setting.
+      dict with
+        "eligible" = list of the eligible positions, in scan order;
+        "order"    = the eligible positions, cheapest first;
+        "passing"  = list of the positions that pass, in scan order (looser
+                     settings included, for the table);
+        "chosen"   = the position of the selected setting;
+        "chosen_note" = the table note of the selected row;
+        "warning"  = list of warning lines, empty when a setting passes.
+
+    Raises:
+      ValueError when no setting is at least as strict as the example.
     """
     n_points = deltas.shape[0]
+    eligible = eligible_positions(
+        settings=settings,
+        example=example,
+        bank=bank,
+    )
+    # the cheapest-first order of all settings, then only the eligible ones
+    # in that order; looser settings are never walked
+    full_order = selection_order(settings=settings)
+    order = []
+    for index in full_order:
+        if index in eligible:
+            order.append(index)
+
+    # a setting passes when its largest delta chi2 over the points is below
+    # the limit, i.e. every point is below it
     passing = []
     for index in range(len(settings)):
-        if DELTA_CHI2_LIMIT >= float(np.max(deltas[:, index])):
+        largest = float(np.max(deltas[:, index]))
+        if DELTA_CHI2_LIMIT > largest:
             passing.append(index)
-    # the reference has delta chi2 = 0 at every point, so passing is never
-    # empty
-    fastest = passing[0]
-    for index in passing:
-        if np.mean(seconds[:, index]) < np.mean(seconds[:, fastest]):
-            fastest = index
-    tied = []
-    for index in passing:
-        # paired difference: the same points in the same process, so the
-        # point-to-point spread of the evaluation time cancels
-        difference = seconds[:, index] - seconds[:, fastest]
-        mean_difference = float(np.mean(difference))
-        standard_error = float(np.std(difference, ddof=1)) / np.sqrt(n_points)
-        if mean_difference <= TIE_STANDARD_ERRORS * standard_error:
-            tied.append(index)
-    # An accuracy improvement with no measurable time cost is worth keeping.
-    chosen = max(tied, key=lambda index: (
-        settings[index]["cap"], settings[index]["radial"],
-        -settings[index]["gg_tol"], -settings[index]["gs_tol"],
-    ))
-    return chosen, passing, tied, fastest
 
+    # the first passing setting of the cheapest-first order
+    chosen = None
+    for index in order:
+        if index in passing:
+            chosen = index
+            break
 
-def compared_keys(
-    space,  # "real" or "fourier"
-    likelihood_values,  # the recorded likelihood settings
-):
-    """Return the shipped keys whose value reaches the data vector.
-
-    Arguments:
-      space             = "real" or "fourier".
-      likelihood_values = the recorded likelihood settings; their
-                          adopt_limber_gg and adopt_limber_gs say which
-                          tolerance is in use.
-
-    Returns:
-      (keys, notes): the SHIPPED_KEYS the check compares, and one sentence
-      per key it does not compare, saying why.
-    """
-    keys = ["lmax_nonlimber", "nonlimber_accuracyboost"]
-    notes = []
-    if "fourier" == space:
-        notes.append(
-            "the tolerances are not compared: the Fourier-space data vector "
-            "never takes the early exit")
-        return keys, notes
-    if 0 == int(likelihood_values["adopt_limber_gs"]):
-        keys.append("nonlimber_tolerance_gs")
-    else:
-        notes.append(
-            "nonlimber_tolerance_gs is not compared: gamma_t is Limber "
-            "(adopt_limber_gs 1), so it does not reach the data vector")
-    if 0 == int(likelihood_values["adopt_limber_gg"]):
-        keys.append("nonlimber_tolerance_gg")
-    else:
-        notes.append(
-            "nonlimber_tolerance_gg is not compared: w(theta) is Limber "
-            "(adopt_limber_gg 1), so it does not reach the data vector")
-    return keys, notes
+    warning = []
+    if chosen is None:
+        # no setting passes. Broad sample (postprocessing): the smallest
+        # largest delta chi2, the pair (largest, median) compared as a
+        # whole so the median only breaks a tie. Focused sample (MCMC): the
+        # smallest median. The strict < keeps the earlier setting of the
+        # order on a full tie.
+        best = None
+        for index in order:
+            largest = float(np.max(deltas[:, index]))
+            median = float(np.median(deltas[:, index]))
+            key = (median,)
+            if "broad" == bank:
+                key = (largest, median)
+            if best is None or key < best:
+                chosen = index
+                best = key
+        setting = settings[chosen]
+        statistic = f"smallest median delta chi2 over the points, {best[0]:.4g}"
+        if "broad" == bank:
+            statistic = (f"smallest largest delta chi2 over the points, {best[0]:.4g} "
+                         f"(median {best[1]:.4g})")
+        warning.append(
+            f"WARNING: no eligible setting has delta chi2 < {DELTA_CHI2_LIMIT} "
+            f"at every one of the {n_points} points; selected the {statistic}, at "
+            f"lmax_nonlimber {setting['cap']}, nonlimber_tolerance_gs "
+            f"{setting['gs_tol']:g}, nonlimber_tolerance_gg "
+            f"{setting['gg_tol']:g}",
+        )
+        warning.append(
+            f"WARNING: points with delta chi2 >= {DELTA_CHI2_LIMIT} at the "
+            "selected setting (point number in the archive, from 1):",
+        )
+        for point in range(n_points):
+            value = float(deltas[point, chosen])
+            if DELTA_CHI2_LIMIT <= value:
+                group = "drawn"
+                if held[point]:
+                    group = "held"
+                warning.append(
+                    f"WARNING:   point {point + 1} of {n_points} ({group}): "
+                    f"delta chi2 {value:.4g}",
+                )
+    chosen_note = "selected for postprocessing"
+    if "focused" == bank:
+        chosen_note = "selected for MCMC"
+    return {
+        "eligible": eligible,
+        "order": order,
+        "passing": passing,
+        "chosen": chosen,
+        "chosen_note": chosen_note,
+        "warning": warning,
+    }
 
 
 def format_number(value):
@@ -778,7 +1342,6 @@ def format_number(value):
 
 
 def write_record(
-    output,  # path of the text record
     header,  # list of header lines (settings of the run)
     settings,  # the list of build_settings
     in_use,  # list of (gg, gs) tolerances in use per setting, or None
@@ -788,8 +1351,9 @@ def write_record(
     selection,  # the return value of choose_setting
     reference_index,  # position of the reference in settings
     footer,  # list of lines after the table (choice and verdict)
+    record,  # path of the record to write
 ):
-    """Print the table and write it to the selected output path.
+    """Print the table and write it to record.
 
     Arguments:
       header          = list of header lines (settings of the run).
@@ -800,19 +1364,17 @@ def write_record(
       deltas          = (n_points, n_settings) delta chi2.
       seconds         = (n_points, n_settings) time per evaluation [s].
       held            = (n_points,) boolean held flags.
-      selection       = the return value of choose_setting.
+      selection       = the dictionary choose_setting returns; its
+                        "chosen" and "passing" fill the last two columns.
       reference_index = position of the reference in settings.
       footer          = list of lines after the table.
+      record          = path of the record (RECORD_FILES[bank] by default).
 
     Returns:
-      nothing. The output text file contains the table and verdict.
+      nothing. Side effect: record is rewritten.
     """
-    (
-        chosen,
-        passing,
-        tied,
-        fastest,
-    ) = selection
+    chosen = selection["chosen"]
+    passing = selection["passing"]
     n_points = deltas.shape[0]
     drawn = np.logical_not(held)
     everything = np.ones(n_points, dtype=bool)
@@ -821,12 +1383,12 @@ def write_record(
         lines.append("# " + line)
     lines.append("")
     lines.append(
-        "| cap | radial boost | tol gs | tol gg | tol in use gg/gs "
-        "| held: max / median / > 0.2 "
-        "| drawn: max / median / > 0.2 "
+        "| cap | tol gs | tol gg | tol in use gg/gs "
+        "| held: max / median / >= 0.2 "
+        "| drawn: max / median / >= 0.2 "
         "| all: max | time [ms] | passes | note |",
     )
-    lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
+    lines.append("|---|---|---|---|---|---|---|---|---|---|")
     for index in range(len(settings)):
         setting = settings[index]
         column = deltas[:, index]
@@ -852,8 +1414,12 @@ def write_record(
                       f"{format_number(drawn_stats[1])} / "
                       f"{drawn_stats[2]} of {drawn_stats[3]}")
         milliseconds = 1000.0 * seconds[:, index]
-        error = float(np.std(milliseconds, ddof=1)) / np.sqrt(n_points)
-        time_text = f"{np.mean(milliseconds):.1f} +- {error:.1f}"
+        if np.isnan(milliseconds).all():
+            # a reference row reused from the reference store is not timed
+            time_text = "stored, not timed"
+        else:
+            error = float(np.std(milliseconds, ddof=1)) / np.sqrt(n_points)
+            time_text = f"{np.mean(milliseconds):.1f} +- {error:.1f}"
         if in_use is None:
             in_use_text = "-"
         else:
@@ -861,17 +1427,15 @@ def write_record(
         notes = []
         if index == reference_index:
             notes.append("reference")
-        if index == fastest:
-            notes.append("fastest passing")
-        if index in tied and index != fastest:
-            notes.append("ties in time")
+        if index not in selection["eligible"]:
+            notes.append("looser than the example, not eligible")
         if index == chosen:
-            notes.append("NATIVE-TIME CHOICE")
+            notes.append(selection["chosen_note"])
         passes = "no"
         if index in passing:
             passes = "yes"
         lines.append(
-            f"| {setting['cap']} | {setting['radial']:g} | {setting['gs_tol']:g} | "
+            f"| {setting['cap']} | {setting['gs_tol']:g} | "
             f"{setting['gg_tol']:g} | {in_use_text} | {held_text} | "
             f"{drawn_text} | {format_number(all_stats[0])} | {time_text} | "
             f"{passes} | {', '.join(notes)} |",
@@ -882,8 +1446,9 @@ def write_record(
     # "\n".join puts one newline between the lines; the last one ends the file
     text = "\n".join(lines) + "\n"
     print(text, flush=True)
-    output.write_text(text, encoding="utf-8")
-    print(f"record written: {output}", flush=True)
+    with open(record, "w") as f:
+        f.write(text)
+    print(f"record written: {project_relative(record)}", flush=True)
 
 
 def scan_local_points(
@@ -899,11 +1464,12 @@ def scan_local_points(
     rank,  # this process's MPI rank (0 without MPI)
     size,  # number of MPI processes (1 without MPI)
     camb_physics,  # dict of checked CAMB settings, completed here
+    stored=None,  # reference_store entry of the sample, or None
 ):
     """Scan this process's share of the points: rank, rank + size, ...
 
     After the first point it checks what the run itself applied: the
-    OpenMP maximum and the transfer accuracy, k range and N_eff from CAMB.
+    OpenMP team of the compiled library and the N_eff CAMB computed with.
 
     Arguments:
       model, ci, read_vector, precision, settings, reference_index,
@@ -911,24 +1477,30 @@ def scan_local_points(
       points       = all stored points; this process takes every size-th
                      one starting at rank.
       rank, size   = the MPI rank and the number of processes.
-      camb_physics = dict of source CAMB settings; the applied transfer settings
-                     and N_eff are added under "runtime".
+      camb_physics = dict of checked CAMB settings; the applied N_eff is
+                     added to it.
+      stored       = the stored reference entry of the sample (its row i
+                     is the reference vector of point i), or None.
 
     Returns:
-      {point index: (deltas, seconds, predictions)} for this process's points.
+      {point index: (deltas, seconds, reference vector)} for this
+      process's points.
 
     Raises:
-      ValueError if CAMB applied different accuracy controls or N_eff.
-      AssertionError for unexpected OpenMP allocation or an invalid vector.
+      AssertionError when the OpenMP team or CAMB's N_eff differs from the
+      requested one, or when scan_point refuses a point.
     """
     local = {}
     first = True
     for index in range(rank, len(points), size):
         start = time.perf_counter()
+        stored_reference = None
+        if stored is not None:
+            stored_reference = stored["vectors"][index]
         (
             deltas,
             seconds,
-            predictions,
+            reference,
         ) = scan_point(
             model=model,
             ci=ci,
@@ -941,6 +1513,7 @@ def scan_local_points(
             rotation=index % len(settings),
             threads=threads,
             warm_up=first,
+            stored_reference=stored_reference,
         )
         if first:
             # CDLL opens the compiled library already loaded in this
@@ -955,27 +1528,15 @@ def scan_local_points(
             unused_results, transfer = (
                 model.theory["camb.transfers"].get_CAMB_transfers()
             )
-            params = transfer.Params
-            applied = {
-                "nnu": float(params.N_eff),
-                "AccuracyBoost": float(params.Accuracy.AccuracyBoost),
-                "k_per_logint": int(params.Transfer.k_per_logint),
-                "kmax": float(params.Transfer.kmax),
-            }
-            for key, value in applied.items():
-                if not np.isclose(value, camb_physics[key], rtol=0, atol=1e-6):
-                    raise ValueError(
-                        f"rank {rank}: CAMB applied {key}={value}; "
-                        f"expected {camb_physics[key]}"
-                    )
-            camb_physics["runtime"] = applied
-            print(
-                f"rank {rank}: initialized CAMB {applied}, "
-                f"native OpenMP maximum {native_threads}",
-                flush=True,
-            )
+            neff = float(transfer.Params.N_eff)
+            if 1e-6 < abs(neff - REQUIRED_CAMB_PHYSICS["nnu"]):
+                raise AssertionError(
+                    f"CAMB ran with N_eff = {neff}, the run requires "
+                    f"{REQUIRED_CAMB_PHYSICS['nnu']}",
+                )
+            camb_physics["N_eff applied"] = round(neff, 6)
             first = False
-        local[index] = (deltas, seconds, predictions)
+        local[index] = (deltas, seconds, reference)
         print(
             f"  rank {rank}: point {index + 1}/{len(points)} "
             f"({time.perf_counter() - start:.1f} s)",
@@ -985,27 +1546,28 @@ def scan_local_points(
 
 
 def summarize_scan(
-    output,  # text record and filename stem of the companion prediction archive
-    precision,  # masked inverse covariance, stored once for all points and settings
-    gathered,  # results, error, CAMB settings and precision digest for each rank
+    gathered,  # one (results, failure, CAMB settings) tuple per process
     inputs,  # the return value of load_scan_inputs
     settings,  # the list of build_settings
     reference_index,  # position of the reference in settings
     in_use,  # list of (gg, gs) tolerances in use per setting, or None
     recorded,  # the likelihood settings the example runs with
     space,  # "real" or "fourier"
-    shipped,  # {key: value} of the class yaml
-    class_yaml,  # the class yaml path, relative to the project
+    shipped,  # effective Lambda-CDM example controls
+    class_yaml,  # class and example yaml paths, relative to the project
     threads,  # OpenMP threads per process
     size,  # number of processes
     camb_physics,  # dict of checked CAMB settings of this process
+    record,  # path of the record to write
+    reference_store_use,  # (store, key, entry, precision) of the reference
 ):
     """Assemble the results, choose the setting, write the record.
 
     Arguments:
-      gathered        = results, optional error, effective CAMB settings and
-                        precision digest from each process. Each point carries
-                        its distances, timings and masked predictions.
+      gathered        = one (results, failure, CAMB settings) tuple per
+                        process; results is {point index: (deltas, seconds,
+                        reference vector)}
+                        and failure None or the text of a process's error.
       inputs          = the return value of load_scan_inputs.
       settings        = the list of build_settings.
       reference_index = position of the reference in settings.
@@ -1013,18 +1575,26 @@ def summarize_scan(
                         None in Fourier space.
       recorded        = the likelihood settings the example runs with.
       space           = "real" or "fourier".
-      shipped         = {key: value} of the class yaml.
-      class_yaml      = the class yaml path, relative to the project.
+      shipped         = effective Lambda-CDM example controls.
+      class_yaml      = class and example yaml paths, relative to the project.
       threads         = OpenMP threads per process.
       size            = number of processes.
       camb_physics    = dict of checked CAMB settings of this process.
+      record          = path of the record to write.
+      reference_store_use = (store, key, entry, precision): the store
+                        context, the key of the sample's reference, its
+                        stored entry (None: the reference vectors of this
+                        run are written into the store here) and the
+                        precision matrix of the run.
 
     Returns:
-      0 when the class yaml ships the chosen values, 1 otherwise.
+      the exit status: on the focused sample 0 when a setting passes at
+      every focused point, 1 otherwise; on the broad sample 0.
 
     Raises:
       RuntimeError when a process failed or a point has no result.
     """
+    bank = inputs["bank"]
     points = inputs["points"]
     held = inputs["held"]
     n_points = len(points)
@@ -1032,59 +1602,57 @@ def summarize_scan(
     failures = []
     deltas = np.zeros((n_points, len(settings)))
     seconds = np.zeros((n_points, len(settings)))
+    references = [None] * n_points
     filled = np.zeros(n_points, dtype=bool)
-    predictions = np.empty((n_points, len(settings), len(precision)), dtype=np.float64)
-    precision_hash = hashlib.sha256(precision.tobytes()).hexdigest()
     for part in gathered:
         (
             part_results,
             part_failure,
             part_physics,
-            part_precision_hash,
         ) = part
         if part_failure is not None:
             failures.append(part_failure)
-            continue
-        if part_physics != camb_physics or part_precision_hash != precision_hash:
-            raise ValueError("MPI ranks used different CAMB settings or precision matrices")
         for index in part_results:
-            if not 0 <= index < n_points or filled[index]:
-                raise ValueError(f"Invalid or duplicate scan point index {index}")
             deltas[index] = part_results[index][0]
             seconds[index] = part_results[index][1]
-            predictions[index] = part_results[index][2]
+            references[index] = part_results[index][2]
             filled[index] = True
+        if "N_eff applied" in part_physics:
+            camb_physics = part_physics
     if 0 < len(failures):
         raise RuntimeError("the scan failed:\n  " + "\n  ".join(failures))
     if not filled.all():
         raise RuntimeError(
             f"{int(np.sum(~filled))} of {n_points} points have no result",
         )
+    # a reference computed in this run enters the store (rank 0 only)
+    (
+        store,
+        store_key,
+        store_entry,
+        precision,
+    ) = reference_store_use
+    if store_entry is None:
+        from shared_test_units import reference_store
+
+        reference_store.save(
+            context=store,
+            key=store_key,
+            vectors=np.vstack(references),
+            precision=precision,
+            mask=reference_store.mask_from_precision(precision=precision),
+        )
+    # the selection reads only the delta chi2 values; the times go to the
+    # table for information
+    shipped_setting = example_setting(shipped=shipped)
     selection = choose_setting(
         settings=settings,
         deltas=deltas,
-        seconds=seconds,
+        held=held,
+        example=shipped_setting,
+        bank=bank,
     )
-    chosen = settings[selection[0]]
-    chosen_values = {
-        "lmax_nonlimber": chosen["cap"],
-        "nonlimber_accuracyboost": chosen["radial"],
-        "nonlimber_tolerance_gs": chosen["gs_tol"],
-        "nonlimber_tolerance_gg": chosen["gg_tol"],
-    }
-    (
-        keys,
-        notes,
-    ) = compared_keys(
-        space=space,
-        likelihood_values=recorded,
-    )
-    mismatches = []
-    for key in keys:
-        if float(shipped[key]) != float(chosen_values[key]):
-            mismatches.append(
-                f"{key}: shipped {shipped[key]}, chosen {chosen_values[key]:g}",
-            )
+    chosen = settings[selection["chosen"]]
     n_held = int(np.sum(held))
     project = os.path.basename(os.path.dirname(TESTS_DIR))
     camb_text = []
@@ -1096,98 +1664,108 @@ def summarize_scan(
     shipped_text = []
     for key in SHIPPED_KEYS:
         shipped_text.append(f"{key} {shipped[key]}")
-    header = [
-        f"Non-Limber settings scan: {project} {inputs['example']} "
-        f"({space} space)",
+    # the eligible settings in the order the selection walks them, written
+    # in the order of a SCAN_SETTINGS row: (cap, gg tolerance, gs tolerance)
+    order_text = []
+    for index in selection["order"]:
+        setting = settings[index]
+        order_text.append(
+            f"({setting['cap']}, {setting['gg_tol']:g}, {setting['gs_tol']:g})",
+        )
+    if "focused" == bank:
+        purpose = [
+            f"Non-Limber settings scan: {project} {inputs['example']} "
+            f"({space} space): errors at the focused points and the MCMC "
+            "setting",
+            "this scan chooses the MCMC setting the class yamls ship "
+            "(--apply-selection writes it); every row is eligible",
+        ]
+        eligible_text = "eligible: every row (the MCMC setting itself is chosen)"
+        chosen_label = "selected MCMC setting"
+    else:
+        purpose = [
+            f"Non-Limber settings scan: {project} {inputs['example']} "
+            f"({space} space): errors at the broad points and the "
+            "postprocessing setting",
+            "the MCMC setting is chosen on the focused points (--bank focused), "
+            "not here; this scan reports broad-point errors and chooses the "
+            "postprocessing setting among the rows at least as strict as the "
+            "example's",
+        ]
+        eligible_text = (
+            f"eligible: cap >= {shipped_setting['cap']}, tol gg <= "
+            f"{shipped_setting['gg_tol']:g}, tol gs <= {shipped_setting['gs_tol']:g} "
+            "(at least as strict as the Lambda-CDM example)")
+        chosen_label = "selected postprocessing setting"
+    header = purpose + [
         "script: tests/data_vector/nonlimber_settings_scan.py",
         f"configuration: {inputs['configuration']}, the N-random-models "
         "example as that check evaluates it",
         f"points: {inputs['archive']} (sha256 {inputs['archive_sha256']}), "
         f"{n_points} points: {n_points - n_held} drawn, {n_held} held",
         "CAMB: " + ", ".join(camb_text),
-        "likelihood as run: " + ", ".join(likelihood_text),
+        "likelihood before the trial setters: " + ", ".join(likelihood_text),
         f"threads: {threads} OpenMP per process, {size} process(es)",
-        f"reference: lmax_nonlimber {REFERENCE_CAP}, radial boost {REFERENCE_RADIAL:g}, tolerances (gs, gg) = "
+        f"reference: lmax_nonlimber {REFERENCE_CAP}, tolerances (gs, gg) = "
         f"({REFERENCE_PAIR[0]:g}, {REFERENCE_PAIR[1]:g}), the exit off",
         "delta chi2 = (d - d_ref)^T C^-1 (d - d_ref), C^-1 the masked "
-        f"inverse covariance; '> 0.2' counts the points above {DELTA_CHI2_LIMIT}",
+        f"inverse covariance; '>= 0.2' counts the points at or above {DELTA_CHI2_LIMIT}",
         "time: one cosmolike data-vector computation after a table "
-        f"refresh, mean +- standard error over the {n_points} points",
+        f"refresh, mean +- standard error over the {n_points} points; "
+        "reported only, the selection does not read it",
+        eligible_text,
+        "selection order of the eligible rows, cheapest first, as "
+        "(cap, tol gg, tol gs): " + ", ".join(order_text),
     ]
+    fallback = ("the smallest median delta chi2 over the points (a tie goes "
+                "to the earlier row of the order)")
+    if "broad" == bank:
+        fallback = ("the smallest largest delta chi2 over the points (a tie goes "
+                    "to the smaller median, then to the earlier row of the order)")
     footer = [
-        "rule: the fastest setting whose largest delta chi2 over all "
-        f"{n_points} points is <= {DELTA_CHI2_LIMIT}; settings within "
-        f"{TIE_STANDARD_ERRORS:g} standard errors of its time (paired "
-        "over the points) tie; choose the stricter tied setting",
-        f"time-ranked setting: lmax_nonlimber {chosen['cap']}, radial boost {chosen['radial']:g}, nonlimber_tolerance_gs "
-        f"{chosen['gs_tol']:g}, nonlimber_tolerance_gg {chosen['gg_tol']:g}",
-        f"shipped ({class_yaml}): " + ", ".join(shipped_text),
+        "rule: walk the selection order of the eligible rows and select the "
+        f"first with delta chi2 < {DELTA_CHI2_LIMIT} at every one of the "
+        f"{n_points} points; when none passes, select the eligible row with "
+        f"{fallback} and warn",
+        f"{chosen_label}: lmax_nonlimber "
+        f"{chosen['cap']}, nonlimber_tolerance_gs {chosen['gs_tol']:g}, "
+        f"nonlimber_tolerance_gg {chosen['gg_tol']:g}",
     ]
-    for note in notes:
-        footer.append(note)
-    if inputs["bank"] == "focused":
-        shipped_index = next((index for index, setting in enumerate(settings)
-                              if all(float(setting[name]) == float(shipped[key])
-                                     for name, key in (("cap", "lmax_nonlimber"),
-                                                       ("gs_tol", "nonlimber_tolerance_gs"),
-                                                       ("gg_tol", "nonlimber_tolerance_gg"),
-                                                       ("radial", "nonlimber_accuracyboost")))), None)
-        if shipped_index is None:
-            raise ValueError("The shipped setting is missing from the focused scan")
-        shipped_max = float(np.max(deltas[:, shipped_index]))
-        status = int(not shipped_max < DELTA_CHI2_LIMIT)
-        footer.append(f"focused MCMC maximum delta chi2: {shipped_max:.9g}")
-        footer.append("verdict: " + ("PASS" if status == 0 else "FAIL") +
-                      f", shipped setting on all {n_points} focused points")
+    # the warning of choose_setting (empty when a setting passes) goes into
+    # the record right after the selected setting it explains
+    for line in selection["warning"]:
+        footer.append(line)
+    # the reference-store entry of the reference rows, reused or written
+    from shared_test_units.reference_store import usage_lines
+
+    for line in usage_lines(context=store):
+        footer.append(line)
+    footer.append(
+        f"Lambda-CDM example, the shipped MCMC setting ({class_yaml}): "
+        + ", ".join(shipped_text),
+    )
+    # the shipped setting's errors are stated for information; they set
+    # the exit status of neither sample
+    if shipped_setting not in settings:
+        footer.append("Lambda-CDM example setting: not one of the scanned rows")
     else:
-        footer.append("broad-prior ranking guides postprocessing; "
-                      "the focused bank decides MCMC acceptance")
-        if mismatches:
-            footer.append("native-time choice differs from MCMC setting: " +
-                          "; ".join(mismatches))
-        footer.append("verdict: COMPLETE, all broad points scored")
-    # Store points in their original table order. A new reference can then be
-    # compared with every saved vector using this single survey precision.
-    archive = Path(u.TESTS_DIR).parent / inputs["archive"]
-    if sha256_of_file(archive) != inputs["archive_sha256"]:
-        raise ValueError(f"Point table changed during the scan: {archive}")
-    with np.load(archive, allow_pickle=False) as bank:
-        names = bank["names"]
-        values = np.empty((len(points), len(names)), dtype=np.float64)
-        for row, point in enumerate(points):
-            for column, name in enumerate(names):
-                values[row, column] = point[name]
-        np.testing.assert_array_equal(values, bank["values"])
-        np.savez_compressed(
-            output.with_suffix(".npz"),
-            predictions=predictions,
-            precision=precision,
-            names=names,
-            values=values,
-            point_ids=bank["seeds"] if "seeds" in bank else bank["proposal_indices"],
-            point_id_kind="seed" if "seeds" in bank else "proposal_index",
-            point_bank=inputs["bank"],
-            held=held,
-            caps=[setting["cap"] for setting in settings],
-            radial_boost=[setting["radial"] for setting in settings],
-            gs_tolerance=[setting["gs_tol"] for setting in settings],
-            gg_tolerance=[setting["gg_tol"] for setting in settings],
-            reference_index=reference_index,
-            delta_chi2=deltas,
-            seconds=seconds,
-            configuration=inputs["configuration"],
-            configuration_sha256=sha256_of_file(
-                Path(u.TESTS_DIR).parent / inputs["configuration"]
-            ),
-            point_table_sha256=inputs["archive_sha256"],
-            likelihood=inputs["likelihood"],
-            likelihood_settings_json=json.dumps(recorded, sort_keys=True),
-            camb_settings_json=json.dumps(camb_physics, sort_keys=True),
-            omp_threads=threads,
-            mpi_ranks=size,
-        )
+        shipped_index = settings.index(shipped_setting)
+        largest = float(deltas[:, shipped_index].max())
+        footer.append(f"Lambda-CDM example setting: maximum delta chi2 {largest:.4g} "
+                      f"over the {n_points} {bank} points against cap "
+                      f"{REFERENCE_CAP} with both exits off")
+    # the reference itself: the STABILITY_CAP row against it (a report)
+    stability_lines = reference_stability(
+        settings=settings,
+        deltas=deltas,
+        held=held,
+    )
+    for line in stability_lines:
+        footer.append(line)
+    if "focused" == bank:
+        # 1 when the selection fell back to step 5 (no row passes)
+        status = int(selection["chosen"] not in selection["passing"])
     write_record(
-        output=output,
         header=header,
         settings=settings,
         in_use=in_use,
@@ -1197,16 +1775,18 @@ def summarize_scan(
         selection=selection,
         reference_index=reference_index,
         footer=footer,
+        record=record,
     )
     return status
 
 
 def main():
-    """Run the scan, choose the setting, write the record, check the yaml.
+    """Run the scan, choose the setting and write the record, or publish one.
 
     Returns:
-      the process exit status: 0 when the class yaml ships the chosen
-      values, 1 otherwise.
+      the process exit status: on the focused sample 0 when a setting
+      passes at every focused point, 1 otherwise; 0 on the broad sample
+      and for --apply-selection and --install-record.
     """
     parser = argparse.ArgumentParser(
         description="Scan the non-Limber early exit and cap on the "
@@ -1218,30 +1798,90 @@ def main():
         help="split the points over the MPI processes of mpirun",
     )
     parser.add_argument(
-        "--output",
-        type=Path,
-        default=Path(RECORD_FILE),
-        help="text record path (.txt); the prediction archive uses the same stem (.npz)",
-    )
-    parser.add_argument("--bank", choices=("broad", "focused"), default="broad",
-                        help="the 50 broad or 25 focused N-models points")
-    parser.add_argument(
-        "--benchmark-full-cost", action="store_true",
-        help="time complete evaluations at the selected bank; --output must end in .json",
+        "--bank",
+        choices=("broad", "focused"),
+        default="broad",
+        help="the test sample: the 50 broad (postprocessing setting) or the "
+             "25 focused N-models points (MCMC setting)",
     )
     parser.add_argument(
-        "--benchmark-setting", choices=("mcmc", "cap225_off", "cap400_off"),
-        default="mcmc", help="setting for --benchmark-full-cost",
+        "--record",
+        default=None,
+        help="record to write (default tests/data_vector/"
+             "nonlimber_settings_scan_focused.txt for --bank focused, "
+             "nonlimber_settings_scan.txt for --bank broad)",
+    )
+    parser.add_argument(
+        "--install-record",
+        metavar="PATH",
+        default=None,
+        help="no scan: copy the broad record PATH onto --record and print "
+             "whether the postprocessing choice changed",
+    )
+    parser.add_argument(
+        "--apply-selection",
+        metavar="PATH",
+        default=None,
+        help="no scan: report the yaml lines the MCMC setting of the focused "
+             "record PATH changes in the class yamls and every pinning yaml; "
+             "with --write-yamls write them and copy PATH onto --record "
+             "(default the published focused record)",
+    )
+    parser.add_argument(
+        "--change-log",
+        default=None,
+        help="--apply-selection: tab-separated log of every yaml change "
+             "(or recommendation)",
+    )
+    parser.add_argument(
+        "--write-yamls",
+        action="store_true",
+        help="--apply-selection: write the yamls and publish the record "
+             "(default: report the changes only)",
+    )
+    parser.add_argument(
+        "--project",
+        default=None,
+        help="--apply-selection: project folder to write (default this "
+             "project; a copy in dry runs)",
+    )
+    parser.add_argument(
+        "--recompute-references",
+        action="store_true",
+        help="scan: compute the reference rows again and rewrite their "
+             "reference-store entry",
     )
     args = parser.parse_args()
-    output = args.output.resolve()
-    wanted_suffix = ".json" if args.benchmark_full_cost else ".txt"
-    if output.suffix != wanted_suffix or not output.parent.is_dir():
-        parser.error(f"--output requires a {wanted_suffix} path in an existing directory")
-    if args.benchmark_full_cost and args.mpi:
-        parser.error("--benchmark-full-cost runs in one process; omit --mpi")
-    if not args.benchmark_full_cost and args.benchmark_setting != "mcmc":
-        parser.error("--benchmark-setting requires --benchmark-full-cost")
+    if args.install_record is not None and args.apply_selection is not None:
+        parser.error("--install-record and --apply-selection are separate steps")
+    if args.install_record is not None:
+        if "broad" != args.bank:
+            parser.error("--install-record publishes a broad record; a focused "
+                         "record is published by --apply-selection")
+        target = args.record
+        if target is None:
+            target = RECORD_FILES["broad"]
+        return install_record(source=args.install_record, target=target)
+    if args.apply_selection is not None:
+        project = args.project
+        if project is None:
+            project = os.path.dirname(TESTS_DIR)
+        target = args.record
+        if target is None:
+            target = os.path.join(project, os.path.relpath(RECORD_FILES["focused"],
+                                                           os.path.dirname(TESTS_DIR)))
+        return apply_selection(source=args.apply_selection, target=target,
+                               project=project, change_log=args.change_log,
+                               write=args.write_yamls)
+    if args.change_log is not None or args.project is not None or args.write_yamls:
+        parser.error("--change-log, --project and --write-yamls belong to "
+                     "--apply-selection")
+    if args.recompute_references and (args.install_record is not None
+                                      or args.apply_selection is not None):
+        parser.error("--recompute-references belongs to a scan")
+    record = args.record
+    if record is None:
+        record = RECORD_FILES[args.bank]
     communicator = None
     rank = 0
     size = 1
@@ -1251,8 +1891,15 @@ def main():
         communicator = MPI.COMM_WORLD
         rank = communicator.Get_rank()
         size = communicator.Get_size()
-    elif 1 < int(os.environ.get("OMPI_COMM_WORLD_SIZE", "1")):
-        parser.error("use --mpi under mpirun, or every process repeats the scan")
+    else:
+        # the launchers of Open MPI, MPICH, PMIx and MVAPICH set one of
+        # these variables; without --mpi every process would repeat the scan
+        launched = 1
+        for key in ("OMPI_COMM_WORLD_SIZE", "PMI_SIZE", "PMIX_SIZE",
+                    "MV2_COMM_WORLD_SIZE"):
+            launched = max(launched, int(os.environ.get(key, "1")))
+        if 1 < launched:
+            parser.error("use --mpi under mpirun, or every process repeats the scan")
     threads = int(os.environ["OMP_NUM_THREADS"])
 
     # every check below runs before the model is built; it also moves the
@@ -1268,55 +1915,22 @@ def main():
         class_yaml,
     ) = read_shipped_values(likelihood_name=inputs["likelihood"])
     points = inputs["points"]
-
-    if args.benchmark_full_cost:
-        benchmark_setting = {
-            "mcmc": {},
-            "cap225_off": {
-                "lmax_nonlimber": 225,
-                "nonlimber_accuracyboost": 1,
-                "nonlimber_tolerance_gg": 0,
-                "nonlimber_tolerance_gs": 0,
-            },
-            "cap400_off": {
-                "lmax_nonlimber": 400,
-                "nonlimber_accuracyboost": 1,
-                "nonlimber_tolerance_gg": 0,
-                "nonlimber_tolerance_gs": 0,
-            },
-        }[args.benchmark_setting]
-        inputs["info"]["likelihood"][inputs["likelihood"]].update(benchmark_setting)
-        elapsed = []
-        with build_model(info=inputs["info"]) as model:
-            sampled = set(model.parameterization.sampled_params())
-            if sampled != set(points[0]):
-                raise AssertionError("the saved point bank does not match the live model")
-            for index, point in enumerate(points):
-                start = time.perf_counter()
-                evaluate_point(model, point)
-                elapsed.append(time.perf_counter() - start)
-                print(f"full evaluation {index + 1}/{len(points)}: {elapsed[-1]:.3f} s", flush=True)
-        result = {
-            "script": "tests/data_vector/nonlimber_settings_scan.py --benchmark-full-cost",
-            "configuration": inputs["configuration"],
-            "configuration_sha256": sha256_of_file(
-                Path(u.TESTS_DIR).parent / inputs["configuration"]
-            ),
-            "point_bank": inputs["bank"],
-            "point_table": inputs["archive"],
-            "point_table_sha256": inputs["archive_sha256"],
-            "point_count": len(points),
-            "omp_threads": threads,
-            "camb_settings": camb_physics,
-            "benchmark_setting": args.benchmark_setting,
-            "likelihood_overrides": benchmark_setting,
-            "seconds": elapsed,
-            "mean_seconds": float(np.mean(elapsed)),
-            "standard_error_seconds": float(np.std(elapsed, ddof=1) / np.sqrt(len(elapsed))),
-        }
-        output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-        print(f"record written: {output}", flush=True)
-        return 0
+    # the stored reference rows: rank 0 opens the store and looks up the
+    # entry, then every process receives it
+    store = None
+    store_key = None
+    stored = None
+    if 0 == rank:
+        (
+            store,
+            store_key,
+            stored,
+        ) = reference_entry(
+            inputs=inputs,
+            recompute=args.recompute_references,
+        )
+    if communicator is not None:
+        stored = communicator.bcast(stored, root=0)
 
     if 0 == rank:
         print(
@@ -1334,7 +1948,8 @@ def main():
                 "the stored points and the model sample different parameters:\n"
                 f"  only in the model: {sorted(sampled - set(points[0]))}\n"
                 f"  only in the points: {sorted(set(points[0]) - sampled)}\n"
-                "check the named point table against the live sampled parameters",
+                "regenerate the archive with generate_frozen_reference.py "
+                "--nmodels",
             )
         recorded = {}
         for key in RECORDED_LIKELIHOOD_KEYS:
@@ -1346,7 +1961,6 @@ def main():
             recorded[key] = getattr(like, key)
         production = {
             "cap": int(recorded["lmax_nonlimber"]),
-            "radial": float(recorded["nonlimber_accuracyboost"]),
             "gs_tol": float(recorded["nonlimber_tolerance_gs"]),
             "gg_tol": float(recorded["nonlimber_tolerance_gg"]),
         }
@@ -1360,6 +1974,24 @@ def main():
             settings,
             reference_index,
         ) = build_settings(space=space)
+        # stop before the hours of scanning when no row could be chosen;
+        # every MPI process raises here alike, so none waits in the gather
+        eligible_positions(
+            settings=settings,
+            example=example_setting(shipped=shipped),
+            bank=args.bank,
+        )
+        if stored is not None:
+            # a stored reference belongs to this run's precision, mask
+            # and points; check_entry stops every process alike otherwise
+            from shared_test_units import reference_store
+
+            reference_store.check_entry(
+                entry=stored,
+                precision=precision,
+                mask=reference_store.mask_from_precision(precision=precision),
+                count=len(points),
+            )
 
         # the tolerances in use (divided by 1 + 2 (accuracyboost - 1) above
         # accuracyboost 1), read back from cosmolike for every real-space
@@ -1389,6 +2021,7 @@ def main():
                 rank=rank,
                 size=size,
                 camb_physics=camb_physics,
+                stored=stored,
             )
         except Exception as error:
             if communicator is None:
@@ -1398,25 +2031,18 @@ def main():
             traceback.print_exc()
             failure = f"rank {rank}: {type(error).__name__}: {error}"
 
-    # Keep one precision matrix on rank zero. A digest verifies that the
-    # other ranks used the same matrix without transferring it over MPI.
-    part = (
-        local,
-        failure,
-        camb_physics,
-        hashlib.sha256(precision.tobytes()).hexdigest(),
-    )
     if communicator is not None:
-        gathered = communicator.gather(part, root=0)
+        gathered = communicator.gather(
+            (local, failure, camb_physics),
+            root=0,
+        )
     else:
-        gathered = [part]
+        gathered = [(local, failure, camb_physics)]
     status = 0
     summary_error = None
     if 0 == rank:
         try:
             status = summarize_scan(
-                output=output,
-                precision=precision,
                 gathered=gathered,
                 inputs=inputs,
                 settings=settings,
@@ -1429,6 +2055,8 @@ def main():
                 threads=threads,
                 size=size,
                 camb_physics=camb_physics,
+                record=os.path.abspath(record),
+                reference_store_use=(store, store_key, stored, precision),
             )
         except Exception:
             if communicator is None:
