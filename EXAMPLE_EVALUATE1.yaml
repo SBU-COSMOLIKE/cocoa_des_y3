@@ -1,3 +1,5 @@
+# DES Y3 cosmic shear on des_y3_real.dataset with TATT intrinsic alignments.
+# LCDM: w0 = -1 and wa = 0 fixed.
 timing: True
 debug: False
 stop_at_error: True
@@ -94,27 +96,11 @@ params:
   mnu:
     value: 0.06
   w0pwa:
-    prior:
-      # w0 + wa > -3: below it the early phantom regime needs a costlier CAMB
-      min: -3
-      # Exclusive w0 + wa < -0.4 in Cobaya's float64 prior.
-      max: -0.40000000000000013
-    ref:
-      dist: norm
-      loc: -0.99
-      scale: 0.05
-    proposal: 0.05
+    value: -1.0
     latex: w_{0,\mathrm{DE}}+w_{a,\mathrm{DE}}
     drop: true
   w:
-    prior:
-      min: -1.9999999999999998
-      max: -0.01
-    ref:
-      dist: norm
-      loc: -0.99
-      scale: 0.05
-    proposal: 0.05
+    value: -1.0
     latex: w_{0,\mathrm{DE}}
   tau:
     value: 0.0697186
@@ -695,8 +681,6 @@ sampler:
       H0: 67.32
       omegab: 0.04
       omegam: 0.3
-      w0pwa: -0.9
-      w: -0.9
       DES_DZ_S1: 0.0414632
       DES_DZ_S2: 0.00147332
       DES_DZ_S3: 0.0237035

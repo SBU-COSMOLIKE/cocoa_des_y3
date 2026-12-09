@@ -1,6 +1,7 @@
-# DES Y1 3x2pt on des_y1_real.dataset: reproduces the DES Y1 setup, which uses NLA.
+# DES Y3 3x2pt on des_y3_real.dataset with TATT intrinsic alignments.
+# w0waCDM: w0 and wa sampled.
 timing: True
-debug: True
+debug: False
 stop_at_error: True
 
 likelihood:
@@ -12,7 +13,7 @@ likelihood:
     # path: the folder with this project's data (the .dataset file and the files it names)
     path: ./external_modules/data/des_y3
     # data_file: the .dataset file naming the data vector, covariance, n(z) files and mask
-    data_file: des_y1_real.dataset
+    data_file: des_y3_real.dataset
 
     # table limits
     # the options below are used only when use_emulator: 0 or 2
@@ -24,6 +25,11 @@ likelihood:
     # emulator), times accuracyboost; CosmoLike extrapolates P(k) above it. It raises
     # the camb block's kmax when larger
     kmax_boltzmann: 5.0
+
+    # intrinsic alignments
+    # the options below are used only when use_emulator: 0 or 2
+    # IA_model: 0 = NLA, 1 = TATT
+    IA_model: 1
 
 # The amplitude cut: every lens bin i keeps (A_s/A_s,fid)(b_i/b_i,fid)^2 <= 8,
 # with A_s the primordial amplitude (sampled as As_1e9 = 10^9 A_s) and b_i the
@@ -120,95 +126,98 @@ params:
     value: 0.0697186
     latex: \tau_\mathrm{reio}
   # ----------------------------------------------------------------------------
-  # DES-Y1 3x2pt nuissance parameter begins
+  # DES-Y3 3x2pt nuisance parameters begins
+  # ----------------------------------------------------------------------------
+  # ----------------------------------------------------------------------------
+  # DES-Y3 SOURCE VALUES FROM TABLE I, PAGE 11 of 2105.13549
   # ----------------------------------------------------------------------------
   DES_DZ_S1:
     prior:
       dist: norm
-      loc: -0.001
-      scale: 0.016
+      loc: 0.0
+      scale: 0.018
     ref:
       dist: norm
-      loc: -0.001
-      scale: 0.016
+      loc: 0.0
+      scale: 0.018
     proposal: 0.005
     latex: \Delta z_\mathrm{s,DES}^1
   DES_DZ_S2:
     prior:
       dist: norm
-      loc: -0.019
-      scale: 0.013
+      loc: 0.0
+      scale: 0.015
     ref:
       dist: norm
-      loc: -0.019
-      scale: 0.013
+      loc: 0.0
+      scale: 0.015
     proposal: 0.005
     latex: \Delta z_\mathrm{s,DES}^2
   DES_DZ_S3:
     prior:
       dist: norm
-      loc: 0.009
+      loc: 0.0
       scale: 0.011
     ref:
       dist: norm
-      loc: 0.009
+      loc: 0.0
       scale: 0.011
     proposal: 0.005
     latex: \Delta z_\mathrm{s,DES}^3
   DES_DZ_S4:
     prior:
       dist: norm
-      loc: -0.018
-      scale: 0.022
+      loc: 0.0
+      scale: 0.017
     ref:
       dist: norm
-      loc: -0.018
-      scale: 0.022
+      loc: 0.0
+      scale: 0.017
     proposal: 0.005
     latex: \Delta z_\mathrm{s,DES}^4
   DES_M1:
     prior:
       dist: norm
-      loc: 0.012
-      scale: 0.023
+      loc: -0.006
+      scale: 0.009
     ref:
       dist: norm
-      loc: 0.012
-      scale: 0.023
-    proposal: 0.005
+      loc: -0.006
+      scale: 0.009
+    proposal: 0.004
     latex: m_\mathrm{DES}^1
   DES_M2:
     prior:
       dist: norm
-      loc: 0.012
-      scale: 0.023
+      loc: -0.02
+      scale: 0.008
     ref:
       dist: norm
-      loc: 0.012
-      scale: 0.023
-    proposal: 0.005
+      loc: -0.02
+      scale: 0.008
+    proposal: 0.004
     latex: m_\mathrm{DES}^2
   DES_M3:
     prior:
       dist: norm
-      loc: 0.012
-      scale: 0.023
+      loc: -0.024
+      scale: 0.008
     ref:
       dist: norm
-      loc: 0.012
-      scale: 0.023
-    proposal: 0.005
+      loc: -0.024
+      scale: 0.008
+    proposal: 0.004
     latex: m_\mathrm{DES}^3
   DES_M4:
     prior:
       dist: norm
-      loc: 0.012
-      scale: 0.023
+      loc: -0.037
+      scale: 0.008
     ref:
       dist: norm
-      loc: 0.012
-      scale: 0.023
-    proposal: 0.005
+      loc: -0.037
+      scale: 0.008
+    proposal: 0.003
     latex: m_\mathrm{DES}^4
   DES_A1_1:
     prior:
@@ -230,94 +239,115 @@ params:
       scale: 0.5
     proposal: 0.5
     latex: A_\mathrm{1-IA,DES}^2
-  # TATT, not used for Y1 (IA = NLA on cosmolike which does't even consider these params)
   DES_A2_1:
-    value: 0.0
+    prior:
+      min: -5
+      max:  5
+    ref:
+      dist: norm
+      loc: -1.36
+      scale: 0.5
+    proposal: 0.5
     latex: A_\mathrm{2-IA,DES}^1
-  # TATT, not used for Y1 (IA = NLA on cosmolike which does't even consider these params)
   DES_A2_2:
-    value: 0.0
+    prior:
+      min: -5
+      max:  5
+    ref:
+      dist: norm
+      loc: -2.5
+      scale: 0.5
+    proposal: 0.5
     latex: A_\mathrm{2-IA,DES}^2
-  # TATT, not used for Y1 (IA = NLA on cosmolike which does't even consider these params)
   DES_BTA_1:
-    value: 0.0
-    latex: A_\mathrm{BTA-IA,DES}^1
+    prior:
+      min: 0
+      max: 2
+    ref:
+      dist: norm
+      loc: 1
+      scale: 0.15
+    proposal: 0.1
+ # ----------------------------------------------------------------------------
+ # DES-Y3 LENS VALUES FROM TABLE IV, PAGE 34 of 2105.13549
+ # ----------------------------------------------------------------------------
  # Lensing photo-z errors
   DES_DZ_L1:
     prior:
       dist: norm
-      loc: 0.008
-      scale: 0.007
+      loc: 0.006
+      scale: 0.004
     ref:
       dist: norm
-      loc: 0.008
-      scale: 0.007
-    proposal: 0.004
+      loc: 0.006
+      scale: 0.004
+    proposal: 0.002
     latex: \Delta z_\mathrm{l,DES}^1
   DES_DZ_L2:
     prior:
       dist: norm
-      loc: -0.005
-      scale: 0.007
+      loc: 0.001
+      scale: 0.003
     ref:
       dist: norm
-      loc: -0.005
-      scale: 0.007
-    proposal: 0.003
+      loc: 0.0001
+      scale: 0.003
+    proposal: 0.001
     latex: \Delta z_\mathrm{l,DES}^2
   DES_DZ_L3:
     prior:
       dist: norm
-      loc: 0.006
-      scale: 0.006
+      loc: 0.004
+      scale: 0.003
     ref:
       dist: norm
-      loc: 0.006
-      scale: 0.006
-    proposal: 0.003
+      loc: 0.0004
+      scale: 0.003
+    proposal: 0.001
     latex: \Delta z_\mathrm{l,DES}^3
   DES_DZ_L4:
     prior:
       dist: norm
-      loc: 0.0
-      scale: 0.01
+      loc: -0.002
+      scale: 0.005
     ref:
       dist: norm
-      loc: 0.0
-      scale: 0.01
-    proposal: 0.005
+      loc: -0.002
+      scale: 0.005
+    proposal: 0.002
     latex: \Delta z_\mathrm{l,DES}^4
   DES_DZ_L5:
     prior:
       dist: norm
-      loc: 0.0
+      loc: -0.007
       scale: 0.01
     ref:
       dist: norm
-      loc: 0.0
+      loc: -0.007
       scale: 0.01
     proposal: 0.005
     latex: \Delta z_\mathrm{l,DES}^5
   # ----------------------------------------------------------------------------
-  # Cosmolike convention BMAG_COSMOLIKE = 2 BMAG_COSMOSIS - 1
+  # DES-Y3 LENS VALUES FROM TABLE IV, PAGE 34 of 2105.13549
+  # Table IV adopts Cosmolike convention BMAG_COSMOLIKE = 2 BMAG_COSMOSIS - 1
   # ----------------------------------------------------------------------------
   DES_BMAG_1:
-    value: 0.0
+    value: 0.63
     latex: b_\mathrm{BMAG-DES}^1
   DES_BMAG_2:
-    value: 0.0
+    value: -3.04
     latex: b_\mathrm{BMAG-DES}^2
   DES_BMAG_3:
-    value: 0.0
+    value: -1.33
     latex: b_\mathrm{BMAG-DES}^3
   DES_BMAG_4:
-    value: 0.0
+    value: 2.50
     latex: b_\mathrm{BMAG-DES}^4
   DES_BMAG_5:
-    value: 0.0
+    value: 1.93
     latex: b_\mathrm{BMAG-DES}^5
   # ----------------------------------------------------------------------------
-  # POINT MASS MARGINALIZATION
+  # POINT MASS MARGINALIZATION (not following DES paper here)
   # ----------------------------------------------------------------------------
   DES_PM1:
     value: 0.0
@@ -335,7 +365,7 @@ params:
     value: 0.0
     latex: PM_\mathrm{DES}^5
   # ----------------------------------------------------------------------------
-  # DES-Y1 3x2pt nuissance parameter End
+  # DES-Y3 3x2pt nuisance parameters End
   # ----------------------------------------------------------------------------
   # ----------------------------------------------------------------------------
   # -------------------------- DERIVED PARAMETERS ------------------------------
@@ -470,6 +500,8 @@ sampler:
       H0: 67.32
       omegab: 0.04
       omegam: 0.3
+      w0pwa: -0.9
+      w: -0.9
       DES_DZ_S1: 0.0414632
       DES_DZ_S2: 0.00147332
       DES_DZ_S3: 0.0237035
@@ -480,6 +512,10 @@ sampler:
       DES_M4: -0.0158096
       DES_A1_1: 0.606102
       DES_A1_2: -1.51541
+      # A_2 (DES_A2_1), eta_2 (DES_A2_2) and b_TA (DES_BTA_1) at 0: TATT reduces to NLA here
+      DES_A2_1: 0.0
+      DES_A2_2: 0.0
+      DES_BTA_1: 0.0
       DES_DZ_L1: 0.00457604
       DES_DZ_L2: 0.000309875
       DES_DZ_L3: 0.00855907
@@ -490,7 +526,5 @@ sampler:
       DES_B1_3: 1.61423
       DES_B1_4: 1.92886
       DES_B1_5: 2.11633
-      w0pwa: -0.9
-      w: -0.9
 
 output: ./projects/des_y3/chains/EXAMPLE_EVALUATE4

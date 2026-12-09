@@ -1,4 +1,5 @@
-# DES Y1 cosmic shear on des_y1_real.dataset: reproduces the DES Y1 setup, which uses NLA.
+# DES Y3 cosmic shear on des_y3_real.dataset with TATT intrinsic alignments.
+# w0waCDM: w0 and wa sampled.
 timing: True
 debug: False
 stop_at_error: True
@@ -9,10 +10,17 @@ likelihood:
     # path: the folder with this project's data (the .dataset file and the files it names)
     path: ./external_modules/data/des_y3
     # data_file: the .dataset file naming the data vector, covariance, n(z) files and mask
-    data_file: des_y1_real.dataset
+    data_file: des_y3_real.dataset
 
-    # Use the tested cosmic-shear integration level. The class default is
-    # level 0; the MCMC cosmic-shear setting is level 1.
+    # numerical accuracy
+    # the options below are used only when use_emulator: 0 or 2
+    # integration_accuracy: how many quadrature nodes the line-of-sight integrals use.
+    # Each C_ell is an integral over comoving distance, computed as a weighted sum of the
+    # integrand at fixed Gauss-Legendre nodes. This integer is a level on a ladder of
+    # base node counts; every probe uses the same level, on its own ladder (cosmic
+    # shear: 0 -> 96, 1 -> 128, 2 -> 256, 3 -> 512, ...; galaxy-galaxy lensing: 0 -> 64,
+    # then the same). More nodes = more accurate, slower. accuracyboost, the global
+    # knob for CosmoLike's tables, does not change these node counts
     integration_accuracy: 1
 
     # table limits
@@ -21,6 +29,11 @@ likelihood:
     # emulator), times accuracyboost; CosmoLike extrapolates P(k) above it. It raises
     # the camb block's kmax when larger
     kmax_boltzmann: 5.0
+
+    # intrinsic alignments
+    # the options below are used only when use_emulator: 0 or 2
+    # IA_model: 0 = NLA, 1 = TATT
+    IA_model: 1
 
 prior:
   emulator_omegabh2_cap: "lambda omegab, H0: 0.0 if omegab*(H0/100)**2 < 0.035 else -np.inf"
@@ -108,96 +121,99 @@ params:
   tau:
     value: 0.0697186
     latex: \tau_\mathrm{reio}
-  # ---------------------------------------------------------------------------------------
-  # DES-Y1 CS nuissance parameter Start
-  # ---------------------------------------------------------------------------------------
+  # ----------------------------------------------------------------------------
+  # DES-Y3 CS nuisance parameter start
+  # ----------------------------------------------------------------------------
+  # ----------------------------------------------------------------------------
+  # DES-Y3 SOURCE VALUES FROM TABLE I, PAGE 11 of 2105.13549
+  # ----------------------------------------------------------------------------
   DES_DZ_S1:
     prior:
       dist: norm
-      loc: -0.001
-      scale: 0.016
+      loc: 0.0
+      scale: 0.018
     ref:
       dist: norm
-      loc: -0.001
-      scale: 0.016
+      loc: 0.0
+      scale: 0.018
     proposal: 0.005
     latex: \Delta z_\mathrm{s,DES}^1
   DES_DZ_S2:
     prior:
       dist: norm
-      loc: -0.019
-      scale: 0.013
+      loc: 0.0
+      scale: 0.015
     ref:
       dist: norm
-      loc: -0.019
-      scale: 0.013
+      loc: 0.0
+      scale: 0.015
     proposal: 0.005
     latex: \Delta z_\mathrm{s,DES}^2
   DES_DZ_S3:
     prior:
       dist: norm
-      loc: 0.009
+      loc: 0.0
       scale: 0.011
     ref:
       dist: norm
-      loc: 0.009
+      loc: 0.0
       scale: 0.011
     proposal: 0.005
     latex: \Delta z_\mathrm{s,DES}^3
   DES_DZ_S4:
     prior:
       dist: norm
-      loc: -0.018
-      scale: 0.022
+      loc: 0.0
+      scale: 0.017
     ref:
       dist: norm
-      loc: -0.018
-      scale: 0.022
+      loc: 0.0
+      scale: 0.017
     proposal: 0.005
     latex: \Delta z_\mathrm{s,DES}^4
   DES_M1:
     prior:
       dist: norm
-      loc: 0.012
-      scale: 0.023
+      loc: -0.006
+      scale: 0.009
     ref:
       dist: norm
-      loc: 0.012
-      scale: 0.023
-    proposal: 0.005
+      loc: -0.006
+      scale: 0.009
+    proposal: 0.004
     latex: m_\mathrm{DES}^1
   DES_M2:
     prior:
       dist: norm
-      loc: 0.012
-      scale: 0.023
+      loc: -0.02
+      scale: 0.008
     ref:
       dist: norm
-      loc: 0.012
-      scale: 0.023
-    proposal: 0.005
+      loc: -0.02
+      scale: 0.008
+    proposal: 0.004
     latex: m_\mathrm{DES}^2
   DES_M3:
     prior:
       dist: norm
-      loc: 0.012
-      scale: 0.023
+      loc: -0.024
+      scale: 0.008
     ref:
       dist: norm
-      loc: 0.012
-      scale: 0.023
-    proposal: 0.005
+      loc: -0.024
+      scale: 0.008
+    proposal: 0.004
     latex: m_\mathrm{DES}^3
   DES_M4:
     prior:
       dist: norm
-      loc: 0.012
-      scale: 0.023
+      loc: -0.037
+      scale: 0.008
     ref:
       dist: norm
-      loc: 0.012
-      scale: 0.023
-    proposal: 0.005
+      loc: -0.037
+      scale: 0.008
+    proposal: 0.003
     latex: m_\mathrm{DES}^4
   DES_A1_1:
     prior:
@@ -219,24 +235,41 @@ params:
       scale: 0.5
     proposal: 0.5
     latex: A_\mathrm{1-IA,DES}^2
-  # TATT, not used for Y1
   DES_A2_1:
-    value: 0.0
+    prior:
+      min: -5
+      max:  5
+    ref:
+      dist: norm
+      loc: -1.36
+      scale: 0.5
+    proposal: 0.5
     latex: A_\mathrm{2-IA,DES}^1
-  # TATT, not used for Y1
   DES_A2_2:
-    value: 0.0
+    prior:
+      min: -5
+      max:  5
+    ref:
+      dist: norm
+      loc: -2.5
+      scale: 0.5
+    proposal: 0.5
     latex: A_\mathrm{2-IA,DES}^2
-  # TATT, not used for Y1
   DES_BTA_1:
-    value: 0.0
-    latex: A_\mathrm{BTA-IA,DES}^1
-  # ---------------------------------------------------------------------------------------
-  # DES-Y1 CS nuissance parameter End
-  # ---------------------------------------------------------------------------------------
-  # ---------------------------------------------------------------------------------------
-  # ------------------------------------- DERIVED PARAMETERS ------------------------------
-  # ---------------------------------------------------------------------------------------
+    prior:
+      min: 0
+      max: 2
+    ref:
+      dist: norm
+      loc: 1
+      scale: 0.15
+    proposal: 0.1
+  # ----------------------------------------------------------------------------
+  # DES-Y3 CS nuisance parameters End
+  # ----------------------------------------------------------------------------
+  # ----------------------------------------------------------------------------
+  # -------------------------- DERIVED PARAMETERS ------------------------------
+  # ----------------------------------------------------------------------------
   # WARNING: DO NOT REMOVE omegabh2/omegach2/omegamh2/wa FROM DERIVED PARAMETERS
   # WARNING: DO NOT REMOVE THE DROP FLAG FROM omegab/omegam/As_1e9/w0pwa
   # SEE: github.com/CosmoLike/cocoa#warning-warning-warning-weak-lensing-yaml-files-in-cobaya-
@@ -280,6 +313,296 @@ params:
   omegan:
     derived: 'lambda omegan2, H0: omegan2/((H0/100)**2)'
     latex: \Omega_\mathrm{\\nu}
+
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# BARYON FEEDBACK SPK PARAMS
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+  # alpha_spk:
+  #   prior:
+  #     min: 3.8
+  #     max: 4.6
+  #   ref:
+  #     dist: norm
+  #     loc: 4.189
+  #     scale: 0.12
+  #   proposal: 0.12
+  #   latex: alpha_SPk
+  # beta_spk:
+  #   prior:
+  #     min: 1.0
+  #     max: 1.6
+  #   ref:
+  #     dist: norm
+  #     loc: 1.273
+  #     scale: 0.08
+  #   proposal: 0.08
+  #   latex: beta_SPk
+  # gamma_spk:
+  #   prior:
+  #     min: 0.1
+  #     max: 0.75
+  #   ref:
+  #     dist: norm
+  #     loc: 0.298
+  #     scale: 0.10
+  #   proposal: 0.10
+  #   latex: gamma_SPk
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# BARYON FEEDBACK BCE EMU PARAMS
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+  # log10Mc_bcemu:
+  #   prior:
+  #     min: 11
+  #     max: 15
+  #   ref:
+  #     dist: norm
+  #     loc: 13.32
+  #     scale: 0.4
+  #   proposal: 0.4
+  #   latex: \log_{10}(M_c)
+  # mu_bcemu:
+  #   prior:
+  #     min: 0
+  #     max: 2
+  #   ref:
+  #     dist: norm
+  #     loc: 0.93
+  #     scale: 0.2
+  #   proposal: 0.2
+  #   latex: \mu
+  # thej_bcemu:
+  #   prior:
+  #     min: 2
+  #     max: 8
+  #   ref:
+  #     dist: norm
+  #     loc: 4.235
+  #     scale: 0.5
+  #   proposal: 0.5
+  #   latex: \theta_\mathrm{ej}
+  # gamma_bcemu:
+  #   prior:
+  #     min: 1
+  #     max: 4
+  #   ref:
+  #     dist: norm
+  #     loc: 2.25
+  #     scale: 0.4
+  #   proposal: 0.4
+  #   latex: \gamma
+  # delta_bcemu:
+  #   prior:
+  #     min: 3.0
+  #     max: 11.0
+  #   ref:
+  #     dist: norm
+  #     loc: 6.40
+  #     scale: 0.3
+  #   proposal: 0.3
+  #   latex: \delta
+  # eta_bcemu:
+  #   prior:
+  #     min: 0.05
+  #     max: 4.0
+  #   ref:
+  #     dist: norm
+  #     loc: 0.15
+  #     scale: 0.03
+  #   proposal: 0.03
+  #   latex: \eta
+  # deta_bcemu:
+  #   prior:
+  #     min: 0.05
+  #     max: 4.0
+  #   ref:
+  #     dist: norm
+  #     loc: 0.14
+  #     scale: 0.04
+  #   proposal: 0.04
+  #   latex: \eta_\delta
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# BARYON FEEDBACK FLAMINGO PARAMS
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+  # fgas_sigma_flamingo:
+  #   prior:
+  #     min: -10
+  #     max: 4.0
+  #   ref:
+  #     dist: norm
+  #     loc: 0
+  #     scale: 1
+  #   proposal: 1
+  #   latex: f_\mathrm{gas}^{\pm\sigma}
+  # mstar_sigma_flamingo:
+  #   prior:
+  #     min: -3.0
+  #     max: 2.0
+  #   ref:
+  #     dist: norm
+  #     loc: 0
+  #     scale: 0.5
+  #   proposal: 0.5
+  #   latex: M_*^{\pm\sigma}
+  # jet_frac_flamingo:
+  #   prior:
+  #     min: 0
+  #     max: 1
+  #   proposal: 0.1
+  #   latex: f_\mathrm{jet}
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# BARYON FEEDBACK BACCO EMU PARAMS
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+  # M_c_baccoemu:
+  #   prior:
+  #     min: 10
+  #     max: 16
+  #   ref:
+  #     dist: norm
+  #     loc: 14
+  #     scale: 1
+  #   proposal: 1
+  #   latex: \log_{10}[M_c/(M_\odot/h)]
+  # eta_baccoemu:
+  #   prior:
+  #     min: -0.7
+  #     max: 0.2
+  #   ref:
+  #     dist: norm
+  #     loc: -0.3
+  #     scale: 0.08
+  #   proposal: 0.08
+  #   latex: \log_{10}(\eta)
+  # beta_baccoemu:
+  #   prior:
+  #     min: -1
+  #     max: 0.7
+  #   ref:
+  #     dist: norm
+  #     loc: -0.22
+  #     scale: 0.2
+  #   proposal: 0.2
+  #   latex: \log_{10}(\beta)
+  # M1_z0_cen_baccoemu:
+  #   prior:
+  #     min: 9
+  #     max: 13
+  #   ref:
+  #     dist: norm
+  #     loc: 10.5
+  #     scale: 0.5
+  #   proposal: 0.5
+  #   latex: \log_{10}[M_{z_0,\mathrm{cen}}/(M_\odot/h)]
+  # theta_inn_baccoemu:
+  #   prior:
+  #     min: -2
+  #     max: 0
+  #   ref:
+  #     dist: norm
+  #     loc: -0.86
+  #     scale: 0.3
+  #   proposal: 0.3
+  #   latex: \log_{10}(\theta_\mathrm{inn})
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# BARYON FEEDBACK BCEMU2025 PARAMS
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+# ------------------------------------------------------------------------
+  # Theta_co_bcemu25:
+  #   prior:
+  #     min: 0.0
+  #     max: 0.8
+  #   ref:
+  #     dist: norm
+  #     loc: 0.3
+  #     scale: 0.08
+  #   proposal: 0.08
+  #   latex: \Theta_\mathrm{co}
+  # log10Mc_bcemu25:
+  #   prior:
+  #     min: 11.0
+  #     max: 15.0
+  #   ref:
+  #     dist: norm
+  #     loc: 13.1
+  #     scale: 0.4
+  #   proposal: 0.4
+  #   latex: \log_{10}[M_c/(M_\odot/h)]
+  # mu_bcemu25:
+  #   prior:
+  #     min: 0.0
+  #     max: 3.0
+  #   ref:
+  #     dist: norm
+  #     loc: 1.0
+  #     scale: 0.3
+  #   proposal: 0.3
+  #   latex: \mu
+  # delta_bcemu25:
+  #   prior:
+  #     min: 2.0
+  #     max: 12.0
+  #   ref:
+  #     dist: norm
+  #     loc: 6.0
+  #     scale: 1.0
+  #   proposal: 1.0
+  #   latex: \delta
+  # eta_bcemu25:
+  #   prior:
+  #     min: -0.2
+  #     max: 0.2
+  #   ref:
+  #     dist: norm
+  #     loc: 0.10
+  #     scale: 0.04
+  #   proposal: 0.04
+  #   latex: \eta
+  # deta_bcemu25:
+  #   prior:
+  #     min: 0.0
+  #     max: 0.4
+  #   ref:
+  #     dist: norm
+  #     loc: 0.22
+  #     scale: 0.04
+  #   proposal: 0.04
+  #   latex: \delta_\eta
+  # Nstar_bcemu25:
+  #   prior:
+  #     min: 0.0
+  #     max: 0.05
+  #   ref:
+  #     dist: norm
+  #     loc: 0.028
+  #     scale: 0.005
+  #   proposal: 0.005
+  #   latex: N_\star
 
 theory:
   camb:
@@ -358,6 +681,12 @@ theory:
 #      internal_accuracyboost: 1.0
 #      kmax_boltzmann: 7.5
 #      extrap_kmax: 250.0
+  # bfmt:
+  #   baryon_model: 2 # 1 = SP(k), 2 = BCEmu, 3 = FlamingoEmulator, 4 = BACCOemu, 5 = BCemu2025
+  #   nz: 20  # internal (z, k) computation grid; the result is 2D-splined
+  #   nk: 100 # onto the grid the likelihood requests
+  #   above_zmax: unity # S(k,z) above the model range: unity (default) or constant
+  #   q2_bcemu25: 0.70 # BCemu2025 only: q2 coordinate (native grid: 0.5, 0.7, 1.0)
 
 sampler:
   evaluate:
@@ -368,6 +697,8 @@ sampler:
       H0: 67.32
       omegab: 0.04
       omegam: 0.3
+      w0pwa: -0.9
+      w: -0.9
       DES_DZ_S1: 0.0414632
       DES_DZ_S2: 0.00147332
       DES_DZ_S3: 0.0237035
@@ -378,7 +709,37 @@ sampler:
       DES_M4: -0.0158096
       DES_A1_1: 0.606102
       DES_A1_2: -1.51541
-      w0pwa: -0.9
-      w: -0.9
+      DES_A2_1: 0.01
+      DES_A2_2: -1.5448080290038528
+      DES_BTA_1: 0.8154011496506723
+      # ----  SPK EMU PARAMS -----
+      # alpha_spk: 4.189
+      # beta_spk: 1.273
+      # gamma_spk: 0.298
+      # ---- BCE EMULATOR PARAMS -----
+      # log10Mc_bcemu: 13.32
+      # mu_bcemu: 0.93
+      # thej_bcemu: 4.235
+      # gamma_bcemu: 2.25
+      # delta_bcemu: 6.40
+      # eta_bcemu: 0.15
+      # deta_bcemu: 0.14
+      # ----  FLAMINGO PARAMS -----
+      # fgas_sigma_flamingo: 0.0
+      # mstar_sigma_flamingo: 0.0
+      # jet_frac_flamingo: 0.0
+      # ----  BACCO EMU PARAMS -----
+      # M_c_baccoemu: 14
+      # eta_baccoemu: -0.3
+      # beta_baccoemu: -0.22
+      # M1_z0_cen_baccoemu: 10.5
+      # theta_inn_baccoemu: -0.86
+      # Theta_co_bcemu25: 0.3
+      # log10Mc_bcemu25: 13.1
+      # mu_bcemu25: 1.0
+      # delta_bcemu25: 6.0
+      # eta_bcemu25: 0.10
+      # deta_bcemu25: 0.22
+      # Nstar_bcemu25: 0.028
 
 output: ./projects/des_y3/chains/EXAMPLE_EVALUATE3

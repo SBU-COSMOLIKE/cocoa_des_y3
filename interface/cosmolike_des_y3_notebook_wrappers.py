@@ -96,9 +96,12 @@ import cosmolike_des_y3_interface as ci
 # DES_BMAG_<i> = magnification bias (fixed in the yaml, in cosmolike's
 # convention), DES_PM_<i> = point mass of gamma_t (fixed to 0).
 # These are the values of the sampler: evaluate: override blocks of
-# EXAMPLE_EVALUATE1.yaml and EXAMPLE_EVALUATE2.yaml, except DES_A2_1:
-# the yamls set 0.01, while the example notebooks use -1.7938938..., the
-# value kept here so the wrappers and the notebooks share one point.
+# EXAMPLE_EVALUATE1.yaml and EXAMPLE_EVALUATE2.yaml, except two:
+# - DES_A2_1: the yamls set 0.01, while the example notebooks use
+#   -1.7938938..., the value kept here so the wrappers and the notebooks
+#   share one point;
+# - w = w0pwa = -0.9: those two yamls are LCDM (w0 = -1 and wa = 0
+#   fixed); -0.9 is the evaluate point of the w0wa cases 3 and 4.
 As_1e9 = 2.1
 ns = 0.96605
 H0 = 67.32

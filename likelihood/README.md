@@ -124,7 +124,7 @@ A `*` in a parameter name stands for every bin number.
 
 `DES_B2_*` are constants (0) of `params_lens.yaml` but are not in the table: a nonzero value in any lens bin switches on the one-loop bias terms of every lens bin, and with them `DES_B3NL_*` and `DES_BK_*`.
 
-The examples that run `combo_3x2pt` (`EXAMPLE_EVALUATE2.yaml`, `EXAMPLE_EVALUATE4.yaml`, `EXAMPLE_MCMC2.yaml`, and the EMUL2 examples numbered 2) fix `DES_PM1` ... `DES_PM5` at 0 in their own `params` block, which overrides the parameter files, so they do not sample the point masses although `combo_3x2pt` holds `gs`. Every example except `EXAMPLE_EVALUATE3.yaml`, `EXAMPLE_EVALUATE4.yaml`, and `EXAMPLE_EMUL2_EVALUATE2.yaml` runs TATT (`IA_model: 1`), where `DES_A2_1`, `DES_A2_2`, and `DES_BTA_1` act on the data vector. Those three run NLA: the first two fix the three parameters at 0, while `EXAMPLE_EMUL2_EVALUATE2.yaml` (and the hybrid scripts that read it) still samples them, although they are inert there.
+The examples that run `combo_3x2pt` (the even cases 2, 4, 6 and 8, with CAMB and with the hybrid emulators) fix `DES_PM1` ... `DES_PM5` at 0 in their own `params` block, which overrides the parameter files, so they do not sample the point masses although `combo_3x2pt` holds `gs`. The examples of cases 1 to 4 run TATT (`IA_model: 1`), where `DES_A2_1`, `DES_A2_2`, and `DES_BTA_1` act on the data vector. Cases 5 to 8 run NLA and fix the three parameters at 0.
 
 # Changing the mask, the scale cuts, or the probes <a name="des_y3_changing"></a>
 

@@ -1,5 +1,5 @@
 # DES Y3 3x2pt on des_y3_real.dataset with NLA intrinsic alignments:
-# the NLA twin of case 2 (TATT), for comparing chains run with the two models.
+# the NLA twin of case 4 (TATT), for comparing chains run with the two models.
 timing: True
 debug: False
 stop_at_error: False

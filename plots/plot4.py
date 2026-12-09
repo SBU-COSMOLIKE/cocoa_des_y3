@@ -1,7 +1,7 @@
 """Triangle plot 4: DES-Y1 cosmic shear vs DES-Y1 3x2pt.
 
 The chains, read from ../chains/ relative to the working directory, are
-EXAMPLE_MCMC3 (DES Y1 cosmic shear) and EXAMPLE_MCMC4 (DES Y1 3x2pt).
+EXAMPLE_MCMC7 (DES Y1 cosmic shear) and EXAMPLE_MCMC8 (DES Y1 3x2pt).
 Supply each chain from the corresponding DES Y1 likelihood and prior
 configuration.
 
@@ -88,8 +88,8 @@ analysissettings2={
 
 # The two chains compared, by the output prefix Cobaya gave them
 root_chains = (
-  'EXAMPLE_MCMC3',
-  'EXAMPLE_MCMC4'
+  'EXAMPLE_MCMC7',
+  'EXAMPLE_MCMC8'
 )
 
 

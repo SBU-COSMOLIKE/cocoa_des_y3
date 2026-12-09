@@ -1,4 +1,4 @@
-"""Parameter profile of the des_y3 hybrid example 5 (cosmic shear, NLA).
+"""Parameter profile of the des_y3 hybrid example 5 (cosmic shear, NLA, w0waCDM).
 
 In a hybrid example (use_emulator: 2 in the likelihood block), trained
 emulators replace the Boltzmann code for the background expansion and the
@@ -6,7 +6,8 @@ matter power spectra, while CosmoLike still computes the survey
 projections, galaxy bias and intrinsic alignments. Example 5 reads
 EXAMPLE_EMUL2_EVALUATE5.yaml: the des_y3.cosmic_shear likelihood with the
 NLA intrinsic-alignment model on des_y3_real.dataset.
-Example 5 is the NLA twin of example 1 (TATT), for comparing chains
+The dark-energy parameters w0 and wa are sampled (w0waCDM).
+Example 5 is the NLA twin of example 3 (TATT), for comparing chains
 run with the two intrinsic-alignment models.
 
 The profile mode fixes one sampled parameter (by name, e.g. --profile ns) at each

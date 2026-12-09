@@ -1,3 +1,5 @@
+# DES Y3 3x2pt on des_y3_real.dataset with TATT intrinsic alignments.
+# LCDM: w0 = -1 and wa = 0 fixed.
 timing: True
 debug: False
 stop_at_error: True
@@ -98,27 +100,11 @@ params:
   mnu:
     value: 0.06
   w0pwa:
-    prior:
-      # w0 + wa > -3: below it the early phantom regime needs a costlier CAMB
-      min: -3
-      # Exclusive w0 + wa < -0.4 in Cobaya's float64 prior.
-      max: -0.40000000000000013
-    ref:
-      dist: norm
-      loc: -0.99
-      scale: 0.05
-    proposal: 0.05
+    value: -1.0
     latex: w_{0,\mathrm{DE}}+w_{a,\mathrm{DE}}
     drop: true
   w:
-    prior:
-      min: -1.9999999999999998
-      max: -0.01
-    ref:
-      dist: norm
-      loc: -0.99
-      scale: 0.05
-    proposal: 0.05
+    value: -1.0
     latex: w_{0,\mathrm{DE}}
   tau:
     value: 0.0697186
@@ -498,8 +484,6 @@ sampler:
       H0: 67.32
       omegab: 0.04
       omegam: 0.3
-      w0pwa: -0.9
-      w: -0.9
       DES_DZ_S1: 0.0414632
       DES_DZ_S2: 0.00147332
       DES_DZ_S3: 0.0237035
@@ -510,10 +494,9 @@ sampler:
       DES_M4: -0.0158096
       DES_A1_1: 0.606102
       DES_A1_2: -1.51541
-      # A_2 (DES_A2_1), eta_2 (DES_A2_2) and b_TA (DES_BTA_1) at 0: TATT reduces to NLA here
-      DES_A2_1: 0.0
-      DES_A2_2: 0.0
-      DES_BTA_1: 0.0
+      DES_A2_1: 0.01
+      DES_A2_2: -1.5448080290038528
+      DES_BTA_1: 0.8154011496506723
       DES_DZ_L1: 0.00457604
       DES_DZ_L2: 0.000309875
       DES_DZ_L3: 0.00855907

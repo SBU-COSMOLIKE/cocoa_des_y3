@@ -1,4 +1,4 @@
-"""Parameter profile of the des_y3 hybrid example 6 (3x2pt, NLA).
+"""Parameter profile of the des_y3 hybrid example 6 (3x2pt, NLA, w0waCDM).
 
 In a hybrid example (use_emulator: 2 in the likelihood block), trained
 emulators replace the Boltzmann code for the background expansion and the
@@ -7,7 +7,8 @@ projections, galaxy bias and intrinsic alignments. Example 6 reads
 EXAMPLE_EMUL2_EVALUATE6.yaml: the des_y3.combo_3x2pt likelihood (cosmic
 shear, galaxy-galaxy lensing and galaxy clustering) with the NLA
 intrinsic-alignment model on des_y3_real.dataset.
-Example 6 is the NLA twin of example 2 (TATT), for comparing chains
+The dark-energy parameters w0 and wa are sampled (w0waCDM).
+Example 6 is the NLA twin of example 4 (TATT), for comparing chains
 run with the two intrinsic-alignment models.
 
 The profile mode fixes one sampled parameter (by name, e.g. --profile ns) at each

@@ -1,9 +1,9 @@
 """Triangle plot 1: DES-Y1 vs DES-Y3 cosmic shear.
 
 The chains, read from ../chains/ relative to the working directory, are
-EXAMPLE_MCMC3 (DES Y1 cosmic shear) and EXAMPLE_MCMC1 (DES Y3 cosmic shear
-with TATT, written by EXAMPLE_MCMC1.yaml). Supply EXAMPLE_MCMC3 from a
-separate DES Y1 likelihood and prior configuration.
+EXAMPLE_MCMC7 (DES Y1 cosmic shear) and EXAMPLE_MCMC3 (DES Y3 cosmic shear
+with TATT and w0waCDM, written by EXAMPLE_MCMC3.yaml). Supply EXAMPLE_MCMC7
+from a separate DES Y1 likelihood and prior configuration.
 
 Each chain is loaded with GetDist (the first half discarded as burn-in),
 receives two derived parameters, gamma = Omega_m h and SS8 = S_8 = sigma_8
@@ -88,8 +88,8 @@ analysissettings2={
 
 # The two chains compared, by the output prefix Cobaya gave them
 root_chains = (
-  'EXAMPLE_MCMC3',
-  'EXAMPLE_MCMC1'
+  'EXAMPLE_MCMC7',
+  'EXAMPLE_MCMC3'
 )
 
 

@@ -1,5 +1,5 @@
 # DES Y3 cosmic shear on des_y3_real.dataset with NLA intrinsic alignments:
-# the NLA twin of case 1 (TATT), for comparing chains run with the two models.
+# the NLA twin of case 3 (TATT), for comparing chains run with the two models.
 timing: True
 debug: False
 stop_at_error: True

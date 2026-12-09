@@ -1,4 +1,4 @@
-"""Annealed minimization of the des_y3 hybrid example 1 (cosmic shear, TATT).
+"""Annealed minimization of the des_y3 hybrid example 1 (cosmic shear, TATT, LCDM).
 
 In a hybrid example (use_emulator: 2 in the likelihood block), trained
 emulators replace the Boltzmann code for the background expansion and the
@@ -6,6 +6,8 @@ matter power spectra, while CosmoLike still computes the survey
 projections, galaxy bias and intrinsic alignments. Example 1 reads
 EXAMPLE_EMUL2_EVALUATE1.yaml: the des_y3.cosmic_shear likelihood with the
 TATT intrinsic-alignment model on des_y3_real.dataset.
+The dark energy is a cosmological constant (w0 = -1 and wa = 0 fixed);
+the hybrid emulators evaluate their w0wa networks at that point.
 
 The minimize mode searches for the smallest -2 log posterior, the
 chi2-like score -2 (log prior + log likelihood), with emcee, an ensemble

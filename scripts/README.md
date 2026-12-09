@@ -236,9 +236,9 @@ vectors. They do not, because of two effects in cosmolike's n(z) reader
 
 Measured, zcenter with `1` against zleft with `0`:
 
-- `EXAMPLE_EVALUATE2.yaml` (3x2pt, DES-Y3): $\delta^T C^{-1} \delta = 0.12$;
+- `EXAMPLE_EVALUATE4.yaml` (3x2pt, DES-Y3): $\delta^T C^{-1} \delta = 0.12$;
   $\chi^2$ against the data from 897.776 to 898.799.
-- `EXAMPLE_EVALUATE4.yaml` (3x2pt, DES-Y1): $\delta^T C^{-1} \delta = 0.0018$,
+- `EXAMPLE_EVALUATE8.yaml` (3x2pt, DES-Y1): $\delta^T C^{-1} \delta = 0.0018$,
   all from the second effect (no DES-Y1 row is misread).
 
 The zleft tables with `photoz_zmid_convention: 0` read every row
