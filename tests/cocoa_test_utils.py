@@ -503,7 +503,7 @@ FASTPT_FROZEN_SETTINGS = _cct.FASTPT_FROZEN_SETTINGS
 
 # The 30 CFASTPT-vs-FASTPT comparison points under this project's
 # sampled-parameter prefix; the values are identical in every project.
-FASTPT_COMPARISON_POINTS = _cct.fastpt_comparison_points("LSST")
+FASTPT_COMPARISON_POINTS = _cct.fastpt_comparison_points("DES")
 
 # The 10 Halofit-vs-EE2 comparison cosmologies (omegam/ns/As draws,
 # no project prefix); the values are identical in every project.
