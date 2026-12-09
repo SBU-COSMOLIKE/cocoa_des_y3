@@ -493,4 +493,4 @@ sampler:
       w0pwa: -0.9
       w: -0.9
 
-output: ./projects/des_y3/chains/EXAMPLE_EVALUATE4
+output: ./projects/des_y3/chains/EXAMPLE_EVALUATE8

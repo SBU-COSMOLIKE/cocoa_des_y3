@@ -75,7 +75,8 @@ TestNonLimberGG = u.nonlimber_suite(
     u,
     name="TestNonLimberGG",
     kind="gg",
-    measured=9.262177641,
+    # Limber-vs-exact delta chi2 at the frozen 3x2pt fiducial (NLA)
+    measured=9.364795751,
     default=0,
 )
 
@@ -142,7 +143,8 @@ TestNonLimberGGL = u.nonlimber_suite(
     u,
     name="TestNonLimberGGL",
     kind="ggl",
-    measured=0.01204369194,
+    # exact-vs-Limber delta chi2 at the frozen 3x2pt fiducial (NLA)
+    measured=0.01243370325,
     default=1,
 )
 
@@ -195,10 +197,10 @@ TestNonLimberGGL = u.nonlimber_suite(
 #
 #     python -m pytest ./projects/des_y3/tests/data_vector/test_nonlimber.py::TestNonLimberLowrankGG
 
-# The engine delta chi2 of this project's frozen fiducial, measured
-# at OMP 4 with rank 5 and the path's l cap of 150 (the likelihood
-# defaults): see assertion 4 of the module docstring.
-DCHI2_MEASURED = 2.120959e-05
+# The engine delta chi2 of this project's frozen 3x2pt fiducial (NLA),
+# measured at OMP 4 with SVD rank 5 and cap 150 and FKEM cap 225 (the
+# class yaml values): see assertion 4 of the module docstring.
+DCHI2_MEASURED = 3.419166417e-05
 
 # The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the class; assigning its return value to the usual module-level name

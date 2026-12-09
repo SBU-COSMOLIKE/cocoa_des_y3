@@ -11,6 +11,10 @@ likelihood:
     # data_file: the .dataset file naming the data vector, covariance, n(z) files and mask
     data_file: des_y1_real.dataset
 
+    # Use the tested cosmic-shear integration level. The class default is
+    # level 0; the MCMC cosmic-shear setting is level 1.
+    integration_accuracy: 1
+
     # table limits
     # the options below are used only when use_emulator: 0 or 2
     # kmax_boltzmann: largest wavenumber [1/Mpc] of the P(k, z) asked of CAMB (or the
@@ -377,4 +381,4 @@ sampler:
       w0pwa: -0.9
       w: -0.9
 
-output: ./projects/des_y3/chains/EXAMPLE_EVALUATE3
+output: ./projects/des_y3/chains/EXAMPLE_EVALUATE7
