@@ -1,33 +1,33 @@
 {
-  "config_sha256": "7f1172f4f7e400fa3662108f8ddaf3acdedbdc8e0261c77e3d35c17dd7564e7b",
+  "config_sha256": "1d43661b7a1186ad1e2644a3963a1e493714e2ebda9a6411c838d16c6963048a",
   "DES_B2_1": {
     "center": -0.4768029380211384,
     "h": 0.01192007345052846,
-    "relative_derivative_difference": 2.0251147000176258e-11
+    "relative_derivative_difference": 1.9596039504435126e-11
   },
   "DES_B2_2": {
     "center": -0.5571478589854263,
     "h": 0.013928696474635658,
-    "relative_derivative_difference": 2.530284841519458e-11
+    "relative_derivative_difference": 2.780483640374622e-11
   },
   "DES_B2_3": {
     "center": -0.5929137401167478,
     "h": 0.014822843502918695,
-    "relative_derivative_difference": 3.200702360792187e-11
+    "relative_derivative_difference": 2.112286774577213e-11
   },
   "DES_B2_4": {
     "center": -0.20779104134997933,
     "h": 0.005194776033749484,
-    "relative_derivative_difference": 1.0685563549979512e-10
+    "relative_derivative_difference": 1.247238377214744e-10
   },
   "DES_B2_5": {
     "center": 0.1133887815582864,
     "h": 0.00283471953895716,
-    "relative_derivative_difference": 3.257879005787333e-10
+    "relative_derivative_difference": 3.3365949031369467e-10
   },
   "zero_switch": {
     "name": "DES_B2_1",
     "epsilon": 1e-05,
-    "even_jump_delta_chi2_at_zero": 9.184636040283104e-21
+    "even_jump_delta_chi2_at_zero": 1.0395840008592625e-20
   }
 }

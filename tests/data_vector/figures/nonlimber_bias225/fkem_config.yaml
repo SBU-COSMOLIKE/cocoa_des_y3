@@ -4,8 +4,6 @@ center:
   H0: 67.32
   omegab: 0.04
   omegam: 0.3
-  w0pwa: -0.9
-  w: -0.9
   DES_DZ_S1: 0.0414632
   DES_DZ_S2: 0.00147332
   DES_DZ_S3: 0.0237035
@@ -597,25 +595,11 @@ model:
     mnu:
       value: 0.06
     w0pwa:
-      prior:
-        min: -3
-        max: -0.40000000000000013
-      ref:
-        dist: norm
-        loc: -0.99
-        scale: 0.05
-      proposal: 0.05
+      value: -1.0
       latex: w_{0,\mathrm{DE}}+w_{a,\mathrm{DE}}
       drop: true
     w:
-      prior:
-        min: -1.9999999999999998
-        max: -0.01
-      ref:
-        dist: norm
-        loc: -0.99
-        scale: 0.05
-      proposal: 0.05
+      value: -1.0
       latex: w_{0,\mathrm{DE}}
     tau:
       value: 0.0697186

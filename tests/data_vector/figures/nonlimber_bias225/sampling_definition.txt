@@ -3,5 +3,5 @@ Cosmological support includes omegabh2 < 0.035.
 Proposal: importance-weighted joint Gaussian adapted to finite bounds.
 Importance effective count measures weight concentration; Sobol points are not independent posterior draws. Compare independent scramblings.
 sample_power=18; seeds=(137, 138); minimum_effective=200
-coarse_reweight_effective=67981.289
+coarse_reweight_effective=110597.54
 maximum_relative_width_change_h_to_half_h=4.4408921e-16
