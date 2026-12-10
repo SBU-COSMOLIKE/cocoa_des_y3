@@ -46,9 +46,9 @@ This guide records what DES Y3 runs and what it measured.
 
 # Table of contents
 
-1. [Running the tests](#run_tests)
+1. [Overview of the tests](#the_tests)
+2. [Running the tests](#run_tests)
     1. [Running the tests on a cluster](#hpc_mpi_accuracy)
-2. [Overview of the tests](#the_tests)
 3. [Frozen regression and likelihood checks](#frozen_regression)
 4. [CAMB settings of the checks](#camb_baseline)
 5. [HMCode2020 and EuclidEmulator2](#halofit_ee2)
@@ -69,6 +69,54 @@ This guide records what DES Y3 runs and what it measured.
 20. [The CFASTPT vs FASTPT comparison](#cfastpt_fastpt)
 21. [The EE2 modification tests](#ee2_tests)
 22. [Appendix](#appendix)
+
+# Overview of the tests <a name="the_tests"></a>
+
+Each standard configuration has four tests: the frozen-reference drift
+check and the race check, each with NLA and with TATT
+([mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_frozen)).
+NLA (nonlinear alignment) and TATT (tidal alignment and tidal torquing)
+are the two intrinsic-alignment models. The TATT variants set these
+parameters:
+
+    IA_model: 1
+    DES_A2_1: 0.05
+    DES_BTA_1: 0.05
+    DES_A2_2: -1.51541
+
+The frozen data and reference values are the inputs of the regression
+and numerical checks:
+
+```mermaid
+flowchart TD
+  A["generate_frozen_reference.py"] --> B["frozen/: configurations, data, reference fit chi-squared"]
+  B --> C["Regression: frozen fit and repeatability"]
+  B --> D["Numerical: accuracy, power-model and emulator comparisons"]
+```
+
+Each test file groups related calculations. Table 2 gives the
+configurations and test numbers; the appendix
+[What each test file does](#test_files) describes each file.
+
+**Table 2.** Configurations and test numbers of each test file.
+
+| File | Data | Configuration | Test numbers |
+|---|---|---|---|
+| `test_examples.py` | DES Y3 | cosmic shear | 1-4 |
+| `test_examples.py` | DES Y3 | 3×2pt | 5-8 |
+| `test_examples.py` | DES Y3 | 2×2pt | 11-14 |
+| `test_matter_power.py` | DES Y3 | frozen FAST-PT reference | 9-10 |
+| `test_matter_power.py` | DES Y3 | CFASTPT versus FASTPT sweep | 15-17 |
+| `test_matter_power.py` | DES Y3 | EE2 comparison and race condition | 18-19 |
+
+The checks fall into three groups:
+
+- input and state-update checks catch implementation errors;
+- numerical convergence checks test whether a calculation meets the
+  $`\Delta\chi^2 < 0.2`$ target;
+- comparisons between different physical models, such as HMCode2020
+  against EuclidEmulator2, report the differences and do not require
+  agreement within the numerical tolerance.
 
 # Running the tests <a name="run_tests"></a>
 
@@ -150,54 +198,6 @@ Results go to `projects/des_y3/chains/mpi_accuracy/<job id>/`, where
 interrupted run with `--resume`, in the mode it started with. The
 report command, markers, project lock and redraw commands are in
 the appendix [Cluster run details](#hpc_details).
-
-# Overview of the tests <a name="the_tests"></a>
-
-Each standard configuration has four tests: the frozen-reference drift
-check and the race check, each with NLA and with TATT
-([mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_frozen)).
-NLA (nonlinear alignment) and TATT (tidal alignment and tidal torquing)
-are the two intrinsic-alignment models. The TATT variants set these
-parameters:
-
-    IA_model: 1
-    DES_A2_1: 0.05
-    DES_BTA_1: 0.05
-    DES_A2_2: -1.51541
-
-The frozen data and reference values are the inputs of the regression
-and numerical checks:
-
-```mermaid
-flowchart TD
-  A["generate_frozen_reference.py"] --> B["frozen/: configurations, data, reference fit chi-squared"]
-  B --> C["Regression: frozen fit and repeatability"]
-  B --> D["Numerical: accuracy, power-model and emulator comparisons"]
-```
-
-Each test file groups related calculations. Table 2 gives the
-configurations and test numbers; the appendix
-[What each test file does](#test_files) describes each file.
-
-**Table 2.** Configurations and test numbers of each test file.
-
-| File | Data | Configuration | Test numbers |
-|---|---|---|---|
-| `test_examples.py` | DES Y3 | cosmic shear | 1-4 |
-| `test_examples.py` | DES Y3 | 3×2pt | 5-8 |
-| `test_examples.py` | DES Y3 | 2×2pt | 11-14 |
-| `test_matter_power.py` | DES Y3 | frozen FAST-PT reference | 9-10 |
-| `test_matter_power.py` | DES Y3 | CFASTPT versus FASTPT sweep | 15-17 |
-| `test_matter_power.py` | DES Y3 | EE2 comparison and race condition | 18-19 |
-
-The checks fall into three groups:
-
-- input and state-update checks catch implementation errors;
-- numerical convergence checks test whether a calculation meets the
-  $`\Delta\chi^2 < 0.2`$ target;
-- comparisons between different physical models, such as HMCode2020
-  against EuclidEmulator2, report the differences and do not require
-  agreement within the numerical tolerance.
 
 # Frozen regression and likelihood checks <a name="frozen_regression"></a>
 
