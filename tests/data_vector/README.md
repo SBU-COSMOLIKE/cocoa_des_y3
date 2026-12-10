@@ -155,12 +155,20 @@ The checks use the CAMB settings of the baseline copies of the
 examples (the MCMC settings) unless a section says otherwise; the appendix section
 [CAMB settings of the checks](#camb_baseline) lists them.
 
-Each standard configuration has four tests: the frozen-reference drift
-check and the race check, each with NLA and with TATT
-([mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_frozen)).
-NLA (nonlinear alignment) and TATT (tidal alignment and tidal torquing)
-are the two intrinsic-alignment models. The TATT variants set these
-parameters:
+Each standard configuration (cosmic shear, 3×2pt and 2×2pt) has four
+tests: two checks, each run with the two intrinsic-alignment models, NLA
+(nonlinear alignment) and TATT (tidal alignment and tidal torquing).
+
+- The frozen-reference check computes $`\chi^2`$ at the frozen point and
+  requires it to stay within 0.2 of the value saved in the snapshot, so
+  a change of the code or of its inputs shows up.
+- The race check evaluates the fiducial point after nine other
+  cosmologies and requires the same $`\chi^2`$ as a fresh evaluation, so
+  leftover internal state or a thread race shows up.
+
+The CosmoLike core README explains both checks in its section
+[Frozen references and the race check](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_frozen).
+The TATT variants set these parameters:
 
     IA_model: 1
     DES_A2_1: 0.05
