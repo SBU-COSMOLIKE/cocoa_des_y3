@@ -277,11 +277,11 @@ CosmoLike core README explains the shared mechanism in its section
 
 1. Choose the MCMC settings of the line-of-sight integration on the
    focused draws of cosmology and nuisance parameters.
-2. Carry those settings into the [fiducial accuracy checks](#accuracy_checks),
-   which change the CAMB and native grids one control at a time and then
+2. Carry those settings into the fiducial checks of the section
+   [Accuracy checks](#accuracy_checks), which change the CAMB and native grids one control at a time and then
    all together.
-3. [Test the accepted settings at 75 saved points](#nmodels_check), which
-   measures the combined error away from the fiducial.
+3. Test the accepted settings at 75 saved points, in the section
+   [The N-random-models check](#nmodels_check), which measures the combined error away from the fiducial.
 
 At each point, the check raises only the number of integration nodes.
 It keeps CAMB, the input power, the physical parameters and the survey
