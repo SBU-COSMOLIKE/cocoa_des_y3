@@ -2,6 +2,15 @@
 
 [View all saved plots](FIGURES.md).
 
+These tests recommend the numerical settings to use with this project.
+Each test runs from a recommended copy of the example yamls, written by
+a script into `tests/recommended/` with every CAMB and CosmoLike
+setting stated, defaults included, and each test record lists every
+setting it used. Those copies and records are the reference to follow.
+The example yamls at the project root are what users run, and users may
+change them; a report lists every setting where an example differs from
+its recommended copy.
+
 The tests compare against a saved snapshot of the project, the folder
 `frozen/`. In this guide, "frozen" means "stored in that snapshot". The
 snapshot and its checksum list `manifest_sha256.json` are in the parent
