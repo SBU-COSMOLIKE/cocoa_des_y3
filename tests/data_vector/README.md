@@ -304,14 +304,29 @@ The baseline copies state every option of the likelihood class.
 `integration_accuracy` sets the global integration level. Each
 $`C_\ell`$ is a weighted sum of its integrand at fixed Gauss–Legendre
 nodes in comoving distance. Raising the level increases the number of
-nodes in every radial integral. Level 0 uses these node counts:
+nodes in every radial integral, following a fixed ladder for each
+observable (per panel; a lens bin of galaxy–galaxy lensing or
+clustering has up to two panels):
 
-    cosmic shear: 96 nodes
-    galaxy-galaxy lensing: 64 nodes
-    galaxy clustering: 128 nodes
+    level L:                 0     1     2     3     4     5     6    >=7
+    cosmic shear:           96   128   256   512  1024  2048  4096  8192
+    galaxy-galaxy lensing:  64   128   256   512  1024  2048  4096  8192
+    galaxy clustering:     128   256   512  1024  1024  2048  4096  8192
 
 On top of the global level, three keys multiply the node count of a
-single observable (Table 2).
+single observable (Table 2). An observable X then integrates with
+
+```math
+N_X = \left\lceil N_L(X)\, f_X \right\rceil
+```
+
+nodes, where $`N_L(X)`$ is the ladder value at level
+$`L`$ = `integration_accuracy` and $`f_X`$ is the multiplier of $`X`$
+(`integration_accuracy_ss`, `integration_accuracy_gs` or
+`integration_accuracy_gg`). For example, `integration_accuracy: 2`
+with `integration_accuracy_gs: 4` gives galaxy–galaxy lensing
+256 × 4 = 1024 nodes, while cosmic shear and clustering keep their
+own multipliers.
 
 **Table 2.** Integration keys, their MCMC settings and the reference of
 the scan.
