@@ -667,8 +667,15 @@ def bank(probe, reference, output, folder=None, mcmc=None):
                   'root': root, 'root_of': 'covariance'},
         check_row=check_row, seed=seed)
     accepted = drawn['rows']
+    from cobaya.input import update_info
     from cobaya.yaml import yaml_load_file
+    # Resolve the MCMC yaml as the replay test does: update_info adds the
+    # parameters a yaml takes from its likelihood defaults (for example
+    # lens biases), which the yaml's external priors may name.
     current = yaml_load_file(str(mcmc))
+    current.pop('sampler', None)
+    current.pop('output', None)
+    current = update_info(current)
     actual = {'params': current['params'], 'prior': current.get('prior', {})}
     broad_names, broad = draw_nmodels_prior_rows(actual, n_models=25, seed=seed + 10000)
     broad = broad[:, [broad_names.index(n) for n in names]]

@@ -1,0 +1,17 @@
+[
+  {
+    "target": "w0_wa",
+    "relative_step_change": -0.0465346561239669,
+    "step_scale": 0.25
+  },
+  {
+    "target": "As_Om_w0wa",
+    "relative_step_change": -0.009778698509472328,
+    "step_scale": 0.25
+  },
+  {
+    "target": "As_Om_lcdm",
+    "relative_step_change": 0.005985128911657034,
+    "step_scale": 0.25
+  }
+]
