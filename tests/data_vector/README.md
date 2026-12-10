@@ -352,8 +352,7 @@ seed that the test saves, and every candidate integration setting is
 evaluated at these same points, so a difference between two
 candidates comes from the setting alone. A separate comparison covers the ten stress points; the section
 [Broad-prior stress points](#native_integration_selection)
-states how they are chosen. The MCMC settings must give $`\Delta\chi^2<0.2`$
-at every focused point.
+states how they are chosen.
 
 For cosmic shear and 3×2pt, the focused points of each probe are read
 from the saved hybrid-emulator point tables (the section
