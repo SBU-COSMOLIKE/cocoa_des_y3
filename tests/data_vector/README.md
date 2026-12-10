@@ -45,8 +45,7 @@ This limit follows the model-validation rules of the DES Y3 methods
 paper (Krause et al. 2021, [arXiv:2105.13548](https://arxiv.org/abs/2105.13548),
 section "Model Validation"). There, a change of the model that moves the
 data vector by $`\Delta\chi^2 < 0.2`$, without refitting, is
-insignificant, because it is smaller than the difference between two
-independent analysis codes. A change with $`\Delta\chi^2 < 1`$ is not
+insignificant. A change with $`\Delta\chi^2 < 1`$ is not
 negligible, but it is small enough that importance sampling of the
 baseline chain measures its effect on the parameters. Numerical errors
 are such a change, so the same limits apply to them.
