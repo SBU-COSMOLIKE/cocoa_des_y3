@@ -58,14 +58,68 @@ baseline copies of those examples in `tests/baseline_yamls/`, which only
 developers change, so every result in this folder can be reproduced
 from the yaml that produced it. Each test record lists every setting it
 used, and a report lists every setting in which a user's example differs
-from its baseline copy. One check reads the root examples by design,
-because it tests the files users run:
-`test_w0wa_accuracy.py --validate-production` checks that the w0wa MCMC
-examples use the selected settings.
+from its baseline copy. The checks use the CAMB settings of the
+baseline copies of the examples (the MCMC settings) unless a section
+says otherwise; the appendix section
+[CAMB settings of the checks](#camb_baseline) lists them. One check
+reads the root examples by design, because it tests the files users
+run: `test_w0wa_accuracy.py --validate-production` checks that the
+w0wa MCMC examples use the selected settings.
 
 The tests compare their results with a saved snapshot of the project,
 kept in `tests/frozen/`. Throughout this guide, "native" refers to the
 CosmoLike C library, as opposed to CAMB and the Python wrappers.
+
+The frozen snapshot holds three configurations. Each is one fixed
+parameter point with the likelihood and settings of a baseline example:
+cosmic shear (`EXAMPLE_EVALUATE1.yaml`), 3×2pt (`EXAMPLE_EVALUATE2.yaml`)
+and 2×2pt (the same 3×2pt example, evaluated with the 2×2pt likelihood).
+Each configuration has four tests: two checks, each run with the two
+intrinsic-alignment models, NLA (nonlinear alignment) and TATT (tidal
+alignment and tidal torquing).
+
+- The frozen-reference check computes $`\chi^2`$ at the frozen point and
+  requires it to stay within 0.2 of the value saved in the snapshot, so
+  a change of the code or of its inputs shows up.
+- The race check evaluates the fiducial point after nine other
+  cosmologies and requires the same $`\chi^2`$ as a fresh evaluation. A
+  race condition is a bug in which several evaluations in a row corrupt
+  a later result; the cause is leftover internal state or OpenMP threads
+  that write to the same memory, and either shows up here.
+
+The CosmoLike core README explains both checks in its section
+[Frozen references and the race check](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_frozen).
+The TATT variants set these parameters:
+
+    IA_model: 1
+    DES_A2_1: 0.05
+    DES_BTA_1: 0.05
+    DES_A2_2: -1.51541
+
+The frozen data and reference values are the inputs of the regression
+and numerical checks:
+
+```mermaid
+flowchart TD
+  A["generate_frozen_reference.py"] --> B["frozen/: configurations, data, reference fit chi-squared"]
+  B --> C["Regression: frozen fit and repeatability"]
+  B --> D["Numerical: accuracy, power-model and emulator comparisons"]
+```
+
+Each test file groups related calculations. Table 2 gives the
+configurations and test numbers; the appendix
+[What each test file does](#test_files) describes each file.
+
+**Table 2.** Configurations and test numbers of each test file.
+
+| File | Data | Configuration | Test numbers |
+|---|---|---|---|
+| `test_examples.py` | DES Y3 | cosmic shear | 1-4 |
+| `test_examples.py` | DES Y3 | 3×2pt | 5-8 |
+| `test_examples.py` | DES Y3 | 2×2pt | 11-14 |
+| `test_matter_power.py` | DES Y3 | frozen FAST-PT reference | 9-10 |
+| `test_matter_power.py` | DES Y3 | CFASTPT versus FASTPT sweep | 15-17 |
+| `test_matter_power.py` | DES Y3 | EE2 comparison and race condition | 18-19 |
 
 The tests measure numerical accuracy with the prediction distance:
 
@@ -121,11 +175,6 @@ the far regions where the MCMC settings fail, so such a shift is not
 expected; a user who is unsure can run the whole MCMC at the
 postprocessing settings.
 
-The frozen-reference checks also catch race conditions. A race
-condition is a bug in which several evaluations in a row corrupt a
-later result. The cause is leftover internal state or OpenMP threads
-that write to the same memory.
-
 Most checks pass or fail. A failed check shows as FAILED in pytest,
 with the condition it broke and the measured value. The end-to-end run
 records the failure, goes on with the other tests, and skips every step
@@ -152,59 +201,6 @@ such as the hybrid-emulator checks of `test_emul2.py`, read another
 folder with the same layout; with `--yamls projects/des_y3`, they test the
 user's own examples. The frozen-snapshot checks keep the baseline
 copies.
-
-The checks use the CAMB settings of the baseline copies of the
-examples (the MCMC settings) unless a section says otherwise; the appendix section
-[CAMB settings of the checks](#camb_baseline) lists them.
-
-The frozen snapshot holds three configurations. Each is one fixed
-parameter point with the likelihood and settings of a baseline example:
-cosmic shear (`EXAMPLE_EVALUATE1.yaml`), 3×2pt (`EXAMPLE_EVALUATE2.yaml`)
-and 2×2pt (the same 3×2pt example, evaluated with the 2×2pt likelihood).
-Each configuration has four tests: two checks, each run with the two
-intrinsic-alignment models, NLA (nonlinear alignment) and TATT (tidal
-alignment and tidal torquing).
-
-- The frozen-reference check computes $`\chi^2`$ at the frozen point and
-  requires it to stay within 0.2 of the value saved in the snapshot, so
-  a change of the code or of its inputs shows up.
-- The race check evaluates the fiducial point after nine other
-  cosmologies and requires the same $`\chi^2`$ as a fresh evaluation, so
-  leftover internal state or a thread race shows up.
-
-The CosmoLike core README explains both checks in its section
-[Frozen references and the race check](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_frozen).
-The TATT variants set these parameters:
-
-    IA_model: 1
-    DES_A2_1: 0.05
-    DES_BTA_1: 0.05
-    DES_A2_2: -1.51541
-
-The frozen data and reference values are the inputs of the regression
-and numerical checks:
-
-```mermaid
-flowchart TD
-  A["generate_frozen_reference.py"] --> B["frozen/: configurations, data, reference fit chi-squared"]
-  B --> C["Regression: frozen fit and repeatability"]
-  B --> D["Numerical: accuracy, power-model and emulator comparisons"]
-```
-
-Each test file groups related calculations. Table 2 gives the
-configurations and test numbers; the appendix
-[What each test file does](#test_files) describes each file.
-
-**Table 2.** Configurations and test numbers of each test file.
-
-| File | Data | Configuration | Test numbers |
-|---|---|---|---|
-| `test_examples.py` | DES Y3 | cosmic shear | 1-4 |
-| `test_examples.py` | DES Y3 | 3×2pt | 5-8 |
-| `test_examples.py` | DES Y3 | 2×2pt | 11-14 |
-| `test_matter_power.py` | DES Y3 | frozen FAST-PT reference | 9-10 |
-| `test_matter_power.py` | DES Y3 | CFASTPT versus FASTPT sweep | 15-17 |
-| `test_matter_power.py` | DES Y3 | EE2 comparison and race condition | 18-19 |
 
 # Running the tests <a name="run_tests"></a>
 
