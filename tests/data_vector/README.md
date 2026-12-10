@@ -232,11 +232,8 @@ compiled likelihood must give the same
 $`\chi^2 = r^{\mathsf T} C^{-1} r`$. A reader that inverts the full
 covariance, instead of the block of kept rows, fails the test.
 
-The covariance file has ten columns. The covariance value is the sum of
-the last two columns (the Gaussian and non-Gaussian parts), as in the C
-reader. A second check scores the theory vector returned by the
-likelihood again and requires the same Cobaya log-likelihood at that
-point.
+A second check scores the theory vector returned by the likelihood
+again and requires the same Cobaya log-likelihood at that point.
 
 # CAMB settings of the checks <a name="camb_baseline"></a>
 
