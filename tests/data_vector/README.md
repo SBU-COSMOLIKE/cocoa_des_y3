@@ -251,7 +251,15 @@ To run every test as one SLURM job on a cluster, see the appendix
 
 # Native integration accuracy (`test_accuracy.py`) <a name="native_integration_accuracy"></a>
 
-[**Mechanism.**](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy)
+Every angular power spectrum $`C_\ell`$ is an integral along the line
+of sight, which the CosmoLike C library computes as a weighted sum at a
+finite number of nodes. This section tests that integration: it compares
+candidate integration settings with a much finer reference, at
+integration level 7, and keeps the cheapest setting with
+$`\Delta\chi^2 < 0.2`$ at the focused points as the MCMC default. The
+CosmoLike core README explains the shared mechanism in its section
+[Accuracy checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy).
+
 **How the three checks build on one another**
 
 1. Choose the MCMC settings of the line-of-sight integration on the
