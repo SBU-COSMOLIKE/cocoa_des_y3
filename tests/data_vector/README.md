@@ -372,8 +372,9 @@ The largest level-0 distances over the 25 focused points were:
 - 3×2pt: Δχ² = 6.2×10⁻³ (NLA) and 6.3×10⁻³ (TATT).
 
 TATT reuses the NLA draws of each
-probe and fixes its three extra coefficients at `DES_A2_1=0.05`,
-`DES_BTA_1=0.05` and `DES_A2_2=-1.51541`. The TATT evaluations
+probe and fixes its three extra
+coefficients at the TATT values of the section
+[Test snapshots](#test_snapshots). The TATT evaluations
 therefore test the TATT response on the NLA draws. A separately sampled
 TATT posterior would also vary the extra nuisance directions. Each
 saved row keeps its row index in the Fisher sample.
