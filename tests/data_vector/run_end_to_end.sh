@@ -1537,14 +1537,21 @@ if begin_stage 10 "plots"; then
     --output "$w0wa_out/3x2pt/lcdm_w0wa_accuracy.png"
   # the CosmoLike postprocessing figure, from the records the two scans of
   # stage 6 install in both modes (dry run: drawn from the committed
-  # records into the dry folder)
+  # records into the dry folder; a project without them skips the check)
   inputs "$D/w0wa_accuracy/shear/cosmolike_postprocessing.json" \
     "$D/w0wa_accuracy/3x2pt/cosmolike_postprocessing.json"
-  check "$python" "$D/plot_cosmolike_postprocessing.py" --output "$dry/cosmolike_post"
+  if [ -f "$D/w0wa_accuracy/shear/cosmolike_postprocessing.json" ] \
+      && [ -f "$D/w0wa_accuracy/3x2pt/cosmolike_postprocessing.json" ]; then
+    check "$python" "$D/plot_cosmolike_postprocessing.py" --output "$dry/cosmolike_post"
+  elif dry_only; then
+    echo "   no committed cosmolike_postprocessing.json records yet (steps w0wa_cosmolike_post_* write them): the figure check is skipped"
+  fi
   needs w0wa_cosmolike_post_shear w0wa_cosmolike_post_3x2pt
   run_step test plot_cosmolike_post "$python" "$D/plot_cosmolike_postprocessing.py"
-  writes plot_cosmolike_post "$D/w0wa_accuracy/cosmolike_postprocessing.png" \
-    "$D/w0wa_accuracy/cosmolike_postprocessing.pdf"
+  writes plot_cosmolike_post "$D/w0wa_accuracy/cosmolike_postprocessing_shear.png" \
+    "$D/w0wa_accuracy/cosmolike_postprocessing_shear.pdf" \
+    "$D/w0wa_accuracy/cosmolike_postprocessing_3x2pt.png" \
+    "$D/w0wa_accuracy/cosmolike_postprocessing_3x2pt.pdf"
 fi
 
 # ---- end ----------------------------------------------------------------------
