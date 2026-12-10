@@ -48,7 +48,6 @@ This guide records what DES Y3 runs and what it measured.
 
 1. [Overview of the tests](#the_tests)
 2. [Running the tests](#run_tests)
-    1. [Running the tests on a cluster](#hpc_mpi_accuracy)
 3. [Frozen regression and likelihood checks](#frozen_regression)
 4. [CAMB settings of the checks](#camb_baseline)
 5. [HMCode2020 and EuclidEmulator2](#halofit_ee2)
@@ -160,44 +159,8 @@ The standalone commands in this guide use the same setup. Some checks
 run in a child process. The parent test checks the exit status and the
 assertions. An error message from the C library alone proves nothing.
 
-## Running the tests on a cluster <a name="hpc_mpi_accuracy"></a>
-
-From the main `Cocoa/` directory with Cocoa activated
-(`source start_cocoa.sh`), submit one job:
-
-```bash
-sbatch projects/des_y3/tests/data_vector/run_uofa.sbatch
-```
-
-The job runs every stage of [run_end_to_end.sh](run_end_to_end.sh).
-[run_uofa.sbatch](run_uofa.sbatch) is an example SLURM script for the
-University of Arizona (UofA) cluster. It runs every test on a single
-node; we have not adapted it to run on several nodes. Pass your account
-or partition as `sbatch` options if your cluster needs them.
-
-By default the run changes no file of the project: it only lists the
-accuracy settings it would change, in `recommended_settings.tsv` of the
-run folder.
-
-The run can also apply them, as a side effect. It then writes the new
-values into the likelihood yamls (`likelihood/*.yaml`), into every
-example or benchmark yaml that pins one of these settings (such as
-`EXAMPLE_*.yaml` and the yamls in `mcmc/`), and into the w0wa MCMC
-examples `mcmc/EXAMPLE_MCMC3.yaml` and `mcmc/EXAMPLE_MCMC4.yaml`. We do
-not recommend it, and it is off by default, but we provide the option:
-
-```bash
-APPLY_SELECTED_SETTINGS=1 sbatch projects/des_y3/tests/data_vector/run_uofa.sbatch
-```
-
-The run then logs every change in `yaml_changes.tsv`. **Review the yaml
-changes before you commit.**
-
-Results go to `projects/des_y3/chains/mpi_accuracy/<job id>/`, where
-`summary.txt` lists every step with status and time. Resume an
-interrupted run with `--resume`, in the mode it started with. The
-report command, markers, project lock and redraw commands are in
-the appendix [Cluster run details](#hpc_details).
+To run every test as one SLURM job on a cluster, see the appendix
+[Running the tests on a cluster](#hpc_mpi_accuracy).
 
 # Frozen regression and likelihood checks <a name="frozen_regression"></a>
 
@@ -3030,6 +2993,45 @@ python projects/des_y3/tests/data_vector/test_matter_power.py --redraw-ee2 /tmp/
 [Shear vectors and precision](figures/ee2_modifications/ee2_predictions.npz)
 
 # Appendix <a name="appendix"></a>
+
+## Running the tests on a cluster <a name="hpc_mpi_accuracy"></a>
+
+From the main `Cocoa/` directory with Cocoa activated
+(`source start_cocoa.sh`), submit one job:
+
+```bash
+sbatch projects/des_y3/tests/data_vector/run_uofa.sbatch
+```
+
+The job runs every stage of [run_end_to_end.sh](run_end_to_end.sh).
+[run_uofa.sbatch](run_uofa.sbatch) is an example SLURM script for the
+University of Arizona (UofA) cluster. It runs every test on a single
+node; we have not adapted it to run on several nodes. Pass your account
+or partition as `sbatch` options if your cluster needs them.
+
+By default the run changes no file of the project: it only lists the
+accuracy settings it would change, in `recommended_settings.tsv` of the
+run folder.
+
+The run can also apply them, as a side effect. It then writes the new
+values into the likelihood yamls (`likelihood/*.yaml`), into every
+example or benchmark yaml that pins one of these settings (such as
+`EXAMPLE_*.yaml` and the yamls in `mcmc/`), and into the w0wa MCMC
+examples `mcmc/EXAMPLE_MCMC3.yaml` and `mcmc/EXAMPLE_MCMC4.yaml`. We do
+not recommend it, and it is off by default, but we provide the option:
+
+```bash
+APPLY_SELECTED_SETTINGS=1 sbatch projects/des_y3/tests/data_vector/run_uofa.sbatch
+```
+
+The run then logs every change in `yaml_changes.tsv`. **Review the yaml
+changes before you commit.**
+
+Results go to `projects/des_y3/chains/mpi_accuracy/<job id>/`, where
+`summary.txt` lists every step with status and time. Resume an
+interrupted run with `--resume`, in the mode it started with. The
+report command, markers, project lock and redraw commands are in
+the appendix section [Cluster run details](#hpc_details).
 
 ## Cluster run details <a name="hpc_details"></a>
 
