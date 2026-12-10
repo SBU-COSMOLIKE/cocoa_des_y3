@@ -41,6 +41,26 @@ prediction, on the data rows that the scale-cut mask keeps. $`C`$ is
 the measurement covariance. A numerical setting passes when
 $`\Delta\chi^2 < 0.2`$ at every tested point.
 
+This limit follows the model-validation rules of the DES Y3 methods
+paper (Krause et al. 2021, [arXiv:2105.13548](https://arxiv.org/abs/2105.13548),
+section "Model Validation"). There, a change of the model that moves the
+data vector by $`\Delta\chi^2 < 0.2`$, without refitting, is
+insignificant, because it is smaller than the difference between two
+independent analysis codes. A change with $`\Delta\chi^2 < 1`$ is not
+negligible, but it is small enough that importance sampling of the
+baseline chain measures its effect on the parameters. Numerical errors
+are such a change, so the same limits apply to them.
+
+These tests relax the rule in one way. The 0.2 limit holds at the
+fiducial point and inside the 95% Fisher contour, where the MCMC
+walkers concentrate. Far from that region, in the broad prior, the MCMC
+setting may exceed it. The postprocessing settings, applied when the
+chain is importance-sampled, are chosen to bring every broad point back
+below 0.2.
+This assumes that the chain rarely visits those far regions, and the
+assumption has not been tested. A user who is unsure can run the whole
+MCMC at the postprocessing settings.
+
 The frozen-reference checks also catch race conditions. A race
 condition is a bug in which several evaluations in a row corrupt a
 later result. The cause is leftover internal state or OpenMP threads
