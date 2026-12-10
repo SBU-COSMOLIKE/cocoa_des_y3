@@ -242,7 +242,9 @@ The pytest options do the following:
 
 The standalone commands in this guide use the same setup. Some checks
 run in a child process. The parent test checks the exit status and the
-assertions. An error message from the C library alone proves nothing.
+assertions. An error message printed by the C library does not by itself mean
+that a check failed: the parent's exit-status and assertion checks
+decide.
 
 To run every test as one SLURM job on a cluster, see the appendix
 [Running the tests on a cluster](#hpc_mpi_accuracy).
@@ -305,15 +307,17 @@ the scan.
 
 The scan uses level 7 with local multipliers of 2 as its reference,
 with 16384 nodes per integral. A finer setting, level 7 with
-multipliers of 4, checks that the reference is stable.
+multipliers of 4, checks that the reference has converged: the two references agree far
+below the 0.2 limit (the last column of Tables 12 and 13).
 
 ## Cosmologies and nuisance parameters <a name="native_integration_points"></a>
 
 The standard accuracy comparison uses **25 focused and 25 broad-prior
 draws per configuration**. Each draw varies the cosmology and the
 nuisance parameters together. The test saves the seed, and every
-candidate setting uses the same rows. A separate comparison covers the
-known failure points. The MCMC settings must give $`\Delta\chi^2<0.2`$
+candidate setting uses the same rows. A separate comparison covers the ten stress points taken from the
+50-point numerical-accuracy check
+([Broad-prior stress points](#native_integration_selection)). The MCMC settings must give $`\Delta\chi^2<0.2`$
 at every focused point.
 
 For cosmic shear and 3×2pt, the focused points are the 25 Fisher-region
@@ -389,8 +393,9 @@ the saved point table.
 | Prior-tail point with $`A_1=-4.26`$ | 175 | broad | 0.432 | 2.41 | 2.9 | −4.26 | −4.57 |
 | Held point with $`A_1=+4.23`$ | 174 | held | 0.300 | 2.10 | 1.0 | +4.23 | −0.88 |
 
-Two of the high-amplitude points show why the draws must keep the
-nuisance parameters. The prior-tail points with $`A_1=-3.99`$ (seed
+Two of the high-amplitude points show why each draw must keep its own
+correlated nuisance-parameter values instead of fixing them at the
+fiducial. The prior-tail points with $`A_1=-3.99`$ (seed
 191) and $`A_1=-4.91`$ (seed 192) lie outside the marginal 95% Fisher
 ellipses of alignment amplitude and redshift slope, for both probes.
 [Alignment coordinates and marginal ellipses](figures/native_ia_fisher_ellipses.json)
@@ -915,8 +920,7 @@ settings, run the [prediction comparison](#nmodels_running).
 
 ## Measured N-random-models results <a name="nmodels_results"></a>
 
-At the MCMC integration level 0, the focused predictions give a median
-of $`9.2\times10^{-3}`$ and a maximum of $`1.8\times10^{-2}`$. Among the first 50 points, eight broad draws and
+At the MCMC integration level 0, the focused predictions give a median $`\Delta\chi^2`$ of $`9.2\times10^{-3}`$ and a maximum of $`1.8\times10^{-2}`$. Among the first 50 points, eight broad draws and
 two held draws exceed 0.2; the saved record keeps all their distances.
 
 The largest broad distance is Δχ² = 5.81, at the prior-tail point with
@@ -1021,7 +1025,9 @@ the requirement.
 | Cosmic shear | the ΛCDM numerical setting | 0.0091 | 28.83 (8) |
 | 3×2pt | the ΛCDM numerical setting | 0.016 | 1.04 (10) |
 
-Each ladder starts from a passing base.
+For both probes the ladder starts from a base that already passes the
+0.2 requirement at the 25 near-MCMC points, so no stricter candidate
+is required.
 
 The scan allows an **affordable upgrade**: a slightly stricter, more
 conservative MCMC setting is worth taking when it costs little run time
@@ -1141,9 +1147,9 @@ report-only and measures the stability of the reference. The scan
 keeps the first grid setting with $`\Delta\chi^2 < 0.2`$ at every
 wider-prior point or, when none passes, the setting with the smallest
 largest $`\Delta\chi^2`$ (ties: smaller median, then the earlier
-setting), with a warning. The result shows how much of the wider-prior
-tail better CosmoLike integration recovers where more accurate CAMB
-settings do not help, as in the intrinsic-alignment tails.
+setting), with a warning. The result shows how much of the wider-prior $`\Delta\chi^2`$ excess
+better CosmoLike integration removes in the regions where more accurate
+CAMB settings do not help, such as the intrinsic-alignment tails.
 
 No grid setting passes at every wider-prior point, so the scan keeps
 the setting with the smallest largest $`\Delta\chi^2`$ for both probes
@@ -1353,7 +1359,8 @@ engines measures their consistency, not their absolute accuracy.
 [Radial refinement](figures/nonlimber_bias225/radial_comparison.json)
 
 **Does the agreement hold at the MCMC cap and at the reference caps?**
-Stage 7 of the end-to-end run compares FKEM with SVD ranks 5 and 16 at
+The quadratic-bias engine stage of the end-to-end run (stage 7 of
+[run_end_to_end.sh](run_end_to_end.sh)) compares FKEM with SVD ranks 5 and 16 at
 the same 50 points with free $`b_2`$ at three more matched caps:
 
 - the MCMC cap: `lmax_nonlimber` of the baseline copy of
@@ -1367,7 +1374,9 @@ focused points; the broad points are reported. The run also scores
 each engine at each cap against the same engine at cap 250.
 `bias_comparison.json` holds the maxima and the counts below 0.2 of
 every pair, and `bias_comparison_cap<cap>.png` draws Figure 13 for each
-cap. The receipt includes the caps: a new MCMC cap repeats the study.
+cap. The stage's receipt ([Stored references and receipts](#reference_store))
+records the caps, so a change of the MCMC cap makes the end-to-end run
+repeat the study.
 
 The largest FKEM–rank-16 focused distances were $`2.0\times10^{-3}`$
 (cap 225), $`4.2\times10^{-3}`$ (cap 600) and $`4.5\times10^{-3}`$
@@ -1465,7 +1474,7 @@ test_nonlimber_endpoint.py::TestNonLimberEndpoint::test_default_and_accuracy_ind
 ========================= 9 passed in 91.84s (0:01:31) =========================
 ```
 
-The project sets $`z_{\max}=4.5`$; a native reset sets 4.0. The test
+The project sets $`z_{\max}=4.5`$; a reset of the native state restores the library default, 4.0. The test
 changes the endpoint in a running process. It compares each prediction
 with one from a new process, for both alignment models and both
 clustering engines. Endpoints must be finite and at least 4.0: each
@@ -1648,7 +1657,9 @@ caps on the dark-energy parameters.
 | Early-time dark-energy equation of state | w₀ + wₐ < −0.4; EMUL2 cap w₀ + wₐ ≤ −0.7 |
 | Physical baryon density | Ωb (H₀ / 100)² < 0.035 |
 
-Both benchmarks also include the support caps of the EMUL2 examples.
+The two saved benchmarks, shear and 3×2pt
+([Benchmarks and the physics guard](#emulator_benchmarks)), also
+include the support caps of the EMUL2 examples.
 The test adds them to the same box of allowed values:
 
     emulator_ns_cap:     ns <= 1.0625
@@ -1745,8 +1756,8 @@ record](../fisher_reference/joint_points.json) and [3×2pt
 record](../fisher_reference/3x2pt/joint_points.json) identify the broad
 seeds and the rows of the bounded sample that each point came from. In
 advisory mode, the comparison still needs CAMB predictions and at least
-one valid pair. It saves both vectors and reports the points above the
-threshold.
+one valid pair. It saves both vectors and reports the points above the threshold
+($`\Delta\chi^2 = 1`$ by default; `--limit` sets another value).
 
 [Shear broad draws](../fisher_reference/prior_25_joint.txt) ·
 [Shear focused draws](../fisher_reference/focused_25_joint.txt) ·
@@ -1850,7 +1861,9 @@ the repository keep the selection recorded in each probe's
 directly.
 
 `reference.json` records the physics of the run and how the run drew
-both tables. The calibration does not accept `--ladder`. It generates
+both tables. The calibration does not accept `--ladder`, the
+`check_fom_convergence.py` option that selects a named accuracy ladder
+for the quick screen. It generates
 its own tables.
 
 Use the activated `Cocoa/` directory and the thread settings of
@@ -1915,9 +1928,11 @@ The first row of the ladder, the full Fisher baseline, uses the MCMC
 settings for CosmoLike and CAMB. Every derivative turns both early
 exits off and keeps the non-Limber cap at 225. All local multipliers
 stay at 1. The native multipole tables extend to 50,000 for cosmic
-shear and 65,000 for 3×2pt. CAMB requests a maximum transfer
-wavenumber of 10 Mpc⁻¹ in every row; the effective limits are 10, 10,
-15 and 20 Mpc⁻¹, in table order.
+shear and 65,000 for 3×2pt. CAMB requests a maximum transfer wavenumber of 10 Mpc⁻¹ in every row,
+and the likelihood requests `accuracyboost` × `kmax_boltzmann`
+(= 5 Mpc⁻¹; the appendix [CAMB settings of the checks](#camb_baseline)).
+The larger request wins, so the effective limits are 10, 10, 15 and
+20 Mpc⁻¹, in table order.
 [FoM driver](../check_fom_convergence.py) ·
 [Non-Limber checks](#nonlimber_tolerance)
 
@@ -2346,7 +2361,10 @@ project for the listing. To run one test, copy a printed
 `file::class::method` after `pytest -s -v`, with the project path of
 Step :one:.
 
-**Native table ownership.** The ownership check runs eight
+**Native table ownership.** A loaded table belongs to the configuration
+that installed it: after a switch, the prediction must stay valid or
+the native code must stop with a message that names the fix. The
+ownership check runs eight
 transitions, each in its own worker process, for loaded survey data,
 angular bins, baryon principal components and FAST-PT tables.
 
@@ -2689,7 +2707,8 @@ each scale. Top: signed responses; bottom: cumulative fraction of the
 absolute response.
 
 The default grid has 497 logarithmically spaced wavenumbers plus the
-three test nodes. Refining from 252 to 500 total samples changed the
+three wavenumbers of the pytest checks ($`k`$ = 0.05, 0.2 and
+1 $`h/\mathrm{Mpc}`$). Refining from 252 to 500 total samples changed the
 interpolated signed curves by at most 0.4% of each peak.
 
 In the top panels of Figure 4, each curve is divided by its largest
@@ -2797,7 +2816,7 @@ cuts. Table 6 lists the three calculations.
 
 | Nonlinear prescription | Matter power used in the prediction |
 | --- | --- |
-| EuclidEmulator2 (EE2) | Linear CAMB power times EE2's gravity-only boost at $`z<10`$. At $`z\geq10`$ the reference uses gravity-only HMCode2020. |
+| EuclidEmulator2 (EE2) | Linear CAMB power times EE2's gravity-only boost at $`z<10`$. At $`z\geq10`$, where EE2 has no boost, the EE2 prediction uses gravity-only HMCode2020. |
 | HMCode2020 | CAMB with `halofit_version: mead2020` at every redshift. |
 | HMCode2020 with feedback | CAMB with `halofit_version: mead2020_feedback` and $`\log_{10}(T_{\rm AGN}/{\rm K})=7.7`$. |
 
@@ -2881,8 +2900,8 @@ larger data vector. In test 17, the sweep scores the TATT tables
 through galaxy–galaxy lensing alone.
 
 The frozen FAST-PT checks also compare the fit χ² with its own frozen
-reference (allowed drift 0.2) and print the difference FAST-PT minus
-CFASTPT.
+reference (allowed drift 0.2) and print the difference of the two fit χ² values, FAST-PT minus
+CFASTPT, next to its frozen value.
 
 `--mask` accepts these DES Y3 scale-cut masks. The masks M1 to M6 are
 the files `data/des_y3_M1_GGLOLAP0.05.mask` to
@@ -3149,7 +3168,8 @@ The native scan writes its figure into the run folder, and the step
 `native_install` copies its records into `tests/data_vector/figures/`
 of the run folder, where the refinement reads
 `figures/native_integration_selection.txt`.
-The step `cost_plot` draws the refined cost figure inside stage 5.
+The step `cost_plot` draws the refined cost figure inside stage 5 of
+[run_end_to_end.sh](run_end_to_end.sh), the accuracy checks.
 
 **Step :one:**: Redraw the native integration figure.
 
@@ -3216,8 +3236,9 @@ responsibility: run with `RECOMPUTE_REFERENCES=1` (or
 | A reference setting of a scan | | A file of another project |
 | A new sample (a focused or broad table) | | |
 
-A reused vector is not always bit-identical to a new calculation; it
-agrees to the recorded computation noise, far below every test limit.
+A reused vector is not always bit-identical to a new calculation; it agrees within the cross-process computation noise of the store
+(about $`10^{-11}`$ in $`\Delta\chi^2`$ for a TATT vector), far below
+every test limit.
 This command re-evaluates the first point of one stored reference and
 prints the difference as a Δχ²:
 
