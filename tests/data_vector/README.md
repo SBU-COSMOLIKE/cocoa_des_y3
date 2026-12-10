@@ -59,28 +59,31 @@ This guide records what DES Y3 runs and what it measured.
 
 1. [Overview of the tests](#the_tests)
 2. [Running the tests](#run_tests)
-3. [Frozen regression and likelihood checks](#frozen_regression)
-4. [CAMB settings of the checks](#camb_baseline)
-5. [HMCode2020 and EuclidEmulator2](#halofit_ee2)
-6. [Frozen emulator checks](#advisory_checks)
-7. [Scale-cut diagnostics](#scale_cut_diagnostics)
-8. [Native integration accuracy](#native_integration_accuracy)
-9. [Accuracy checks](#accuracy_checks)
-10. [The N-random-models check](#nmodels_check)
-11. [Accuracy requirement: ΛCDM vs w0wa](#lcdm_w0wa_accuracy)
-12. [Baryonic feedback checks](#baryon_checks)
-13. [The photo-z convention checks](#photoz_conventions)
-14. [The non-Limber checks](#nonlimber_checks)
-15. [The sector-ladder cache check](#cache_ladder)
-16. [Setting sequences](#setting_sequences)
-17. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
-18. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
-19. [FoM convergence](#fom-convergence)
-20. [The CFASTPT vs FASTPT comparison](#cfastpt_fastpt)
-21. [The EE2 modification tests](#ee2_tests)
-22. [Appendix](#appendix)
+3. [Native integration accuracy](#native_integration_accuracy)
+4. [Accuracy checks](#accuracy_checks)
+5. [The N-random-models check](#nmodels_check)
+6. [Accuracy requirement: ΛCDM vs w0wa](#lcdm_w0wa_accuracy)
+7. [The non-Limber checks](#nonlimber_checks)
+8. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
+9. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
+10. [FoM convergence](#fom-convergence)
+11. [Frozen regression and likelihood checks](#frozen_regression)
+12. [The sector-ladder cache check](#cache_ladder)
+13. [Setting sequences](#setting_sequences)
+14. [The photo-z convention checks](#photoz_conventions)
+15. [Baryonic feedback checks](#baryon_checks)
+16. [Frozen emulator checks](#advisory_checks)
+17. [Scale-cut diagnostics](#scale_cut_diagnostics)
+18. [HMCode2020 and EuclidEmulator2](#halofit_ee2)
+19. [The CFASTPT vs FASTPT comparison](#cfastpt_fastpt)
+20. [The EE2 modification tests](#ee2_tests)
+21. [Appendix](#appendix)
 
 # Overview of the tests <a name="the_tests"></a>
+
+The checks use the CAMB settings of the examples (the MCMC settings)
+unless a section says otherwise; the appendix section
+[CAMB settings of the checks](#camb_baseline) lists them.
 
 Each standard configuration has four tests: the frozen-reference drift
 check and the race check, each with NLA and with TATT
@@ -172,393 +175,6 @@ assertions. An error message from the C library alone proves nothing.
 
 To run every test as one SLURM job on a cluster, see the appendix
 [Running the tests on a cluster](#hpc_mpi_accuracy).
-
-# Frozen regression and likelihood checks <a name="frozen_regression"></a>
-
-These checks catch unintended changes to the predictions. The frozen
-regression tests evaluate each example at fixed parameters and compare
-its χ² with the value stored in `tests/frozen/`, so a change of the code,
-data or settings that moves a prediction shows up as a χ² drift. The
-likelihood check computes the 3×2pt χ² again with numpy, from the mask,
-data vector and covariance, to confirm that the compiled likelihood
-applies the mask and inverts the covariance correctly.
-
-Use the activated `Cocoa/` directory and the thread settings in the
-section [Running the tests](#run_tests).
-
-**Step :one:**: Run the twelve frozen regression tests for cosmic
-shear, 2×2pt and 3×2pt.
-
-```bash
-python -m pytest -s -v projects/des_y3/tests/data_vector/test_examples.py
-```
-
-The output shows two comparisons for each test:
-
-- the frozen fit χ² and the fit χ² of this run at the same parameters,
-  with an allowed drift $`\lvert\Delta\chi^2\rvert < 0.2`$;
-- the fit χ² of the fiducial evaluated on its own and after nine other
-  points, with an allowed drift $`\lvert\Delta\chi^2\rvert < 10^{-4}`$.
-
-A failure of the second comparison means that the result depends on the
-order of the evaluations.
-
-The output (excerpt):
-
-```text
-test_examples.py::TestExample1CosmicShear::test_1_chi2_matches_frozen_reference
-  evaluating the fiducial point ...
-------------------------------------------------------------------
-TEST 1: example1 (cosmic shear, NLA) chi2 vs frozen reference
-  chi2 (this run)     = 0.006802
-  frozen reference    = 0.006802
-  |delta chi2|        = 0.000000   (limit: < 0.2)
-  -> OK
-    ...
-PASSED
-...
-======================== 12 passed in 147.37s (0:02:27) ========================
-```
-
-**Step :two:**: Check the mask and the likelihood calculation
-independently.
-
-```bash
-python -m pytest -s -v projects/des_y3/tests/data_vector/test_native_likelihood.py
-```
-
-The output (excerpt):
-
-```text
-test_native_likelihood.py::test_mask_data_and_quadratic_form
-PASSED
-...
-============================== 2 passed in 5.41s ===============================
-```
-
-The test reads the mask, the data vector and the covariance named in
-the frozen 3×2pt `.dataset` file. It keeps the rows that pass the mask
-and solves $`C\,x = r`$ with numpy for a known residual $`r`$. The
-compiled likelihood must give the same
-$`\chi^2 = r^{\mathsf T} C^{-1} r`$. A reader that inverts the full
-covariance, instead of the block of kept rows, fails the test.
-
-A second check scores the theory vector returned by the likelihood
-again and requires the same Cobaya log-likelihood at that point.
-
-# CAMB settings of the checks <a name="camb_baseline"></a>
-
-The MCMC settings are the CAMB settings of the examples
-(`EXAMPLE_EVALUATE1.yaml` for cosmic shear, `EXAMPLE_EVALUATE2.yaml`
-for 3×2pt), listed in Table 4. The checks use them unless a section
-says otherwise.
-
-The refined side of the accuracy and N-random-models checks raises
-them to `AccuracyBoost: 2`, `k_per_logint: 50` and `kmax: 50` (Mpc⁻¹).
-The refined likelihood requests matter power up to
-`accuracyboost × kmax_boltzmann` = 3 × 40 = 120 Mpc⁻¹. This product
-sets the effective CAMB transfer cutoff.
-
-**Table 4.** CAMB settings of the examples (the MCMC settings).
-
-| Setting | MCMC setting |
-| --- | ---: |
-| `halofit_version` | `mead2020` |
-| `AccuracyBoost` | 1.05 |
-| `k_per_logint` | 10 |
-| `kmax` (Mpc⁻¹) | 10 |
-| `lens_potential_accuracy` | 1 |
-| `nnu` | 3.046 |
-| `standard_neutrino_neff` | 3.046 |
-| `num_massive_neutrinos` | 1 |
-| `mnu` (eV) | 0.06 |
-
-# HMCode2020 and EuclidEmulator2 <a name="halofit_ee2"></a>
-
-**Mechanism.** Test NL1 predicts cosmic shear and test NL2 predicts the
-full 3×2pt data vector, at the same ten cosmologies. At each point,
-three calculations of the nonlinear matter power use the same linear
-CAMB power, intrinsic alignments, redshift distributions and scale
-cuts. Table 6 lists the three calculations.
-
-**Table 6.** The three nonlinear prescriptions.
-
-| Nonlinear prescription | Matter power used in the prediction |
-| --- | --- |
-| EuclidEmulator2 (EE2) | Linear CAMB power times EE2's gravity-only boost at $`z<10`$. At $`z\geq10`$ the reference uses gravity-only HMCode2020. |
-| HMCode2020 | CAMB with `halofit_version: mead2020` at every redshift. |
-| HMCode2020 with feedback | CAMB with `halofit_version: mead2020_feedback` and $`\log_{10}(T_{\rm AGN}/{\rm K})=7.7`$. |
-
-For either HMCode prediction, define $`\delta m=m_{\rm HMCode}-m_{\rm EE2}`$.
-The distance $`\Delta\chi^2=\delta m^T C^{-1}\delta m`$ uses the survey
-precision (the inverse covariance) for the selected mask. The feedback
-comparison includes two effects: the change of gravity-only
-prescription and the response to feedback.
-
-These are differences between physical models. The checks require
-finite, nonnegative distances. They also check that turning feedback on
-changes the predicted data vector. The medians and ranges of Table 7
-run over the ten cosmologies, with the frozen survey mask.
-
-**Table 7.** Distance of each HMCode2020 prediction from EE2 over ten
-cosmologies.
-
-| Probe | Gravity-only HMCode2020 Δχ², median (range) | HMCode2020 with feedback Δχ², median (range) |
-| --- | ---: | ---: |
-| Cosmic shear | 44 (1.04–77) | 1.6×10² (28–230) |
-| 3×2pt | 46 (1.50–83) | 1.7×10² (29–250) |
-
-![Distances from the EuclidEmulator2 prediction across ten cosmologies](figures/hmcode2020_vs_ee2.png)
-
-**Figure 2.** Distances of the HMCode2020 predictions from the
-EuclidEmulator2 prediction at ten cosmologies.
-
-[Cosmic shear values](figures/nonlinear_example1.txt) ·
-[3×2pt values](figures/nonlinear_example2.txt) ·
-[PDF figure](figures/hmcode2020_vs_ee2.pdf)
-
-**Step :one:**: From the activated `Cocoa/` directory, run both probes
-with the frozen survey mask.
-
-```bash
-python -m pytest -s -v projects/des_y3/tests/data_vector/test_matter_power.py \
-  -k TestHalofitVsEE2
-```
-
-The output (excerpt):
-
-```text
-test_matter_power.py::TestHalofitVsEE2::test_nl1_halofit_vs_ee2_cosmic_shear
-  EE2 cosmology  1/10 evaluated (1.51 s)
-  EE2 cosmology  2/10 evaluated (1.40 s)
-  EE2 cosmology  3/10 evaluated (1.42 s)
-  EE2 cosmology  4/10 evaluated (1.43 s)
-    ...
-PASSED
-...
-================= 2 passed, 23 deselected in 116.88s (0:01:56) =================
-```
-
-The two files in `projects/des_y3/chains/nonlinear_comparison/frozen/`
-store $`\Omega_m`$, $`n_s`$, $`10^9 A_s`$ and both distances for each
-cosmology. The option `--mask=ones` repeats the check with every
-data-vector element and writes a separate pair of tables under `ones/`.
-
-**Step :two:**: Redraw the prediction distances from the two saved
-tables.
-
-```bash
-python projects/des_y3/tests/data_vector/test_matter_power.py \
-  --redraw projects/des_y3/chains/nonlinear_comparison/frozen
-```
-
-# Frozen emulator checks (`test_emul2.py`) <a name="advisory_checks"></a>
-
-At the frozen NLA fiducials, the drift checks (cosmic shear and 3×2pt)
-compare the EMUL2 likelihood score, the fit χ², with its frozen value.
-The repeatability checks evaluate the same point on its own and again
-after nine other evaluations, with the configured OpenMP threads, and
-compare the two scores. The test script labels the drift checks E1
-(shear) and E3 (3×2pt), and the repeatability checks E2 and E4.
-
-**Step :one:**: Run the four checks from the
-[activated environment](#run_tests).
-
-```bash
-python -m pytest -s -v \
-  projects/des_y3/tests/data_vector/test_emul2.py::TestEmul2Advisory
-```
-
-**Read a frozen-score result.** The shear check printed:
-
-```text
-  chi2 (this run)     = 0.029684
-  frozen reference    = 0.029684
-  |delta chi2|        = 0.000000   (limit: < 0.2)
-  -> OK
-```
-
-The absolute drift of the score must be below 0.2. If the check
-fails, inspect these items before you replace any reference:
-
-- the frozen input;
-- the [reference score](../frozen/reference_chi2.json);
-- the installed emulator weights;
-- the likelihood settings.
-
-**Read a repeatability result.** For the same shear model:
-
-```text
-  fresh-model chi2    = 0.02968368
-  10th of 10 in a row = 0.02968368
-  |delta chi2|        = 0.00000000   (consistent)
-```
-
-The two scores must agree within $`10^{-4}`$. If they do not, rerun the
-reported pytest node (the `file::class::method` name of the test) with
-the same thread settings. Then inspect the cached state that the
-parameter changes in between leave behind.
-
-The repeatability check compares scores at one thread setting.
-[The hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
-answers a different question: it
-compares the EMUL2 and CAMB prediction vectors at the same cosmology
-and nuisance parameters, with the full survey precision.
-
-# Scale-cut diagnostics (`test_scale_cut_diagnostics.py`) <a name="scale_cut_diagnostics"></a>
-
-**Which matter-power scales contribute to shear?** At the frozen TATT
-cosmic-shear fiducial, a notebook can compute the response of a shear
-spectrum $`C_\ell`$ or correlation function $`\xi_\pm(\theta)`$ to the
-matter power at each wavenumber, per logarithmic wavenumber and
-normalized. The cumulative response is the fraction of the *absolute*
-response below a chosen wavenumber. These diagnostics describe the
-sensitivity of a measurement and remove no survey bins.
-
-**Step :one:**: Run the four shear checks.
-
-```bash
-python -m pytest -s -v projects/des_y3/tests/data_vector/test_scale_cut_diagnostics.py
-```
-
-The output (excerpt):
-
-```text
-test_scale_cut_diagnostics.py::test_dlnC_ss_dlnk
-PASSED
-...
-============================== 4 passed in 5.04s ===============================
-```
-
-- `test_dlnC_ss_dlnk` and `test_dlnxi_dlnk` require finite responses in
-  Fourier and real space and compare single calculations with the
-  matching batch entries.
-- `test_rf_C_ss` and `test_rf_xi` check the cumulative responses.
-
-The EE and $`\xi_+`$ arrays must stay between $`-10^{-6}`$ and 1.01;
-the margins allow for integration error near the endpoints. For
-nonempty EE entries, the result at the largest cutoff must be at least
-that at the smallest, within $`10^{-6}`$. The Fourier grid includes
-$`\ell=3`$ and 10 to test the low-multipole integration branch.
-
-**Step :two:**: Evaluate the frozen shear model and save the
-shear-response PNG, with an array file next to it.
-
-```bash
-python projects/des_y3/tests/data_vector/test_scale_cut_diagnostics.py \
-  --plot /tmp/scale_cut_responses.png
-```
-
-**Step :three:**: Redraw from the arrays of Step :two: without
-evaluating a model.
-
-```bash
-python projects/des_y3/tests/data_vector/test_scale_cut_diagnostics.py \
-  --redraw /tmp/scale_cut_responses.png
-```
-
-![Fourier and angular shear responses to matter-power scales](figures/scale_cut_responses.png)
-
-**Figure 4.** Fourier and angular shear responses to the matter power at
-each scale. Top: signed responses; bottom: cumulative fraction of the
-absolute response.
-
-The default grid has 497 logarithmically spaced wavenumbers plus the
-three test nodes. Refining from 252 to 500 total samples changed the
-interpolated signed curves by at most 0.4% of each peak.
-
-In the top panels of Figure 4, each curve is divided by its largest
-absolute value over the plotted range; the cumulative fraction in the
-lower panels runs from low to high wavenumber. For source bins 1 and 2 at 54 arcmin,
-modes up to $`k=0.2\,h\,\mathrm{Mpc}^{-1}`$ give 77% of the absolute
-$`\xi_+`$ response and 0.41% of $`\xi_-`$.
-[Saved curves](figures/scale_cut_responses.npz)
-
-## Clustering scale cuts <a name="clustering_scale_cuts"></a>
-
-The UV-fraction cut splits the power spectrum of each lens bin at
-$`k_{\rm max}/D(z)`$ into a low-wavenumber (IR) and a high-wavenumber
-(UV) part, where $`D(z)`$ is the linear growth factor normalized at
-zero redshift. The cut projects both parts into angular bins and keeps
-bins, from large angles down, until the UV fraction reaches 5%.
-
-The test runs the cut with three projection methods:
-
-- Limber: the power at a single wavenumber for each multipole and
-  distance;
-- FKEM: an exact (non-Limber) projection of the linear power below a
-  multipole cap, with the nonlinear correction added in Limber;
-- low-rank SVD: an approximate non-Limber projection for clustering,
-  built from a singular-value decomposition (SVD) truncated at a chosen
-  rank.
-
-[The non-Limber checks](#nonlimber_checks) give the details.
-
-**Step :one:**: Run the three projections together.
-
-```bash
-python -m pytest -s -v projects/des_y3/tests/data_vector/test_nonlimber.py::TestWggScaleCut
-```
-
-The output lists the residual $`w_{\rm IR}+w_{\rm UV}-w`$, the maximum
-UV fraction and each lens bin's smallest kept angle. With the cut off,
-the code must recover the unfiltered $`w(\theta)`$: exactly for Limber,
-within the test tolerances for the non-Limber engines. A tighter cut
-must keep a subset of a looser cut's angular bins.
-Restoring the original settings must recover the initial data vector
-bit for bit.
-
-Part of the output for the FKEM engine (the Limber and SVD blocks have
-the same lines):
-
-```text
-    FKEM: driver 0.037 s, 5 lens bins x 26 angular bins
-    FKEM, lens bin 0: max |w - w_gg_tomo|/max|w_gg_tomo| = 1.91e-05
-    ...
-    FKEM, k_max = 0.1: max |w_IR + w_UV - w|/(|w_IR| + |w_UV|) = 3.491e-14
-    ...
-    FKEM: w_gg_scale_cuts_tomo, 13 cuts in 0.49 s
-    FKEM, k_max = 20.0: max UV fraction = 1.972e-04
-    FKEM, lens bin 0: theta_min [arcmin] = 900 900 516 516 167 133 106 67.3 53.7 42.8 34.1 21.7 2.83
-    ...
-PASSED
-```
-
-**Which modes contribute to clustering at a nonzero quadratic bias?**
-The pytest command of Step :one: only runs assertions; Figure 5
-evaluates FKEM and rank-16 SVD at the same fiducial with nonzero
-quadratic bias, both multipole caps at 250 and both early exits off. The early exit switches a bin to Limber once the non-Limber result
-agrees with Limber within a tolerance
-([early-exit checks](#nonlimber_tolerance)).
-[Model and biases](#nonlimber_checks)
-
-![High-wavenumber fraction of clustering power and angular correlation with matched non-Limber caps](figures/nonlimber_bias225/clustering_windows.png)
-
-**Figure 5.** High-wavenumber (UV) fraction of the clustering power and
-of the angular correlation in the third lens bin, for FKEM and rank-16
-SVD with both multipole caps at 250.
-
-For each cutoff $`k_{\rm cut}`$, the native code splits the signal
-into the IR and UV terms, and Figure 5 plots the fraction
-$`|{\rm UV}|/(|{\rm IR}|+|{\rm UV}|)`$ at 513 logarithmically spaced
-cutoffs. The survey mask stays fixed.
-[Arrays for all five lens bins](figures/nonlimber_bias225/clustering_windows.npz)
-
-**Step :two:**: Recompute the window curves and Figure 5 in a fresh
-directory.
-
-```bash
-python projects/des_y3/tests/data_vector/test_nonlimber.py \
-  --bias-study windows --samples 513 --output /tmp/des_bias225
-```
-
-**Step :three:**: Redraw from the saved arrays without evaluating a
-model.
-
-```bash
-python projects/des_y3/tests/data_vector/test_nonlimber.py \
-  --bias-study redraw-windows --output /tmp/des_bias225
-```
 
 # Native integration accuracy (`test_accuracy.py`) <a name="native_integration_accuracy"></a>
 
@@ -1501,211 +1117,6 @@ In an end-to-end run, `--resume DIR --from-step w0wa_cosmolike_post_shear`
 [run_end_to_end.sh](run_end_to_end.sh) run this scan again in the run
 folder `DIR`.
 
-# Baryonic feedback checks <a name="baryon_checks"></a>
-
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_baryons):
-the accuracy checks (BF) report the $`\Delta\chi^2`$ between the MCMC
-and refined settings with each feedback model turned on. The drift
-tests (BD) compare the prediction of each feedback model with its frozen
-value.
-
-**Step :one:**: Compare the accuracy settings for each feedback model.
-
-```bash
-python -m pytest -s -v projects/des_y3/tests/data_vector/test_matter_power.py \
-  -k TestBaryonAccuracyAdvisory
-```
-
-The output (excerpt):
-
-```text
-test_matter_power.py::TestBaryonAccuracyAdvisory::test_bf0_one_knob_at_a_time
-  building the default model (spk akino) ...
-  evaluating (writes the synthetic vector) ...
-  building the pushed model (accuracyboost 1->3) ...
-  evaluating against the synthetic vector ...
-    ...
-PASSED
-...
-================= 8 passed, 17 deselected in 250.87s (0:04:10) =================
-```
-
-**Step :two:**: Check the frozen feedback predictions and the external
-suppression table.
-
-```bash
-python -m pytest -s -v projects/des_y3/tests/data_vector/test_matter_power.py \
-  -k "TestBaryonDrift or test_emul2_applies_external_baryon_suppression"
-```
-
-The output (excerpt):
-
-```text
-test_matter_power.py::TestBaryonDrift::test_bd1_spk_power_law
-  evaluating the fiducial point ...
-------------------------------------------------------------------
-DRIFT: BD1: SP(k), power-law fb relation
-  chi2 against the frozen feedback vector = 0.000000
-    ...
-PASSED
-...
-================ 8 passed, 17 deselected, 2 warnings in 57.11s =================
-```
-
-An accuracy report measures the change under refinement. A drift
-failure means that a feedback model gives a prediction different from
-its frozen value. The suppression-table check applies an external
-suppression table to the nonlinear power. It checks that the linear
-power stays the same and that clearing the table restores the
-nonlinear power of the default calculation.
-
-# The photo-z convention checks (`test_photoz_conventions.py`) <a name="photoz_conventions"></a>
-
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_photoz):
-the test changes one convention for reading the source and lens
-redshift distributions and compares the prediction with the default
-using $`\Delta\chi^2`$. The cosmology and nuisance parameters stay
-fixed. Restoring the default must recover the original vector bit for
-bit in the same process. Table 17 lists the conventions.
-
-**Table 17.** Redshift-distribution conventions: the default and the
-tested alternatives.
-
-| Setting | DES Y3 default | Alternative tested |
-| --- | --- | --- |
-| `photoz_interpolation_type` | `0`, cubic spline | `1`, linear |
-| `photoz_interpolation_type` | `0`, cubic spline | `2`, monotone Steffen |
-| `photoz_zmid_convention` | `0`, left bin edges (`Z_LOW`) | `1`, sample points (`Z_MID`) |
-
-By default, the code reads the z column of the n(z) files as left bin
-edges. It therefore places each tabulated value at the center of its
-bin. The sample-point alternative places each value at the listed
-redshift, half a bin width lower.
-
-The check evaluates the frozen cosmic-shear fiducial under the default,
-each alternative and the default again (Table 18).
-
-**Table 18.** Fit χ² of the default convention and distance of each
-alternative from it, at the frozen cosmic-shear fiducial.
-
-| Convention | Result |
-| --- | --- |
-| default | $`\chi^2 = 6.8\times10^{-3}`$, the [frozen reference](../frozen/reference_chi2.json) |
-| linear | $`\Delta\chi^2 = 6.6\times10^{-4}`$ |
-| Steffen | $`\Delta\chi^2 = 1.7\times10^{-5}`$ |
-| Z_MID | $`\Delta\chi^2 = 2.60`$ |
-
-[Saved measured values](figures/photoz_conventions_example1.json)
-
-Both interpolation changes are far below the statistical precision of
-the survey. The half-bin shift of the z-column reading is the only
-convention change that matters at this precision.
-
-Use the activated Cocoa directory and the thread settings in
-[Running the tests](#run_tests).
-
-**Step :one:**: Run the convention and restoration assertions.
-
-```bash
-python -m pytest -s -v \
-  projects/des_y3/tests/data_vector/test_photoz_conventions.py::TestPhotozConventions::test_photoz_conventions
-```
-
-The output (excerpt):
-
-```text
-test_photoz_conventions.py::TestPhotozConventions::test_photoz_conventions
-  chi2 report (example1, NLA):
-    default: chi2 = 0.006802 (frozen reference 0.006802)
-    linear  : chi2 = 0.006208, delta^T C^-1 delta vs default = 6.574515e-04
-    steffen : chi2 = 0.006562, delta^T C^-1 delta vs default = 1.662390e-05
-    Z_MID   : chi2 = 2.646327, delta^T C^-1 delta vs default = 2.599390e+00
-PASSED
-============================== 1 passed in 13.15s ==============================
-```
-
-**Step :two:**: (optional) Regenerate Figures 11 and 12 in a new
-output folder, which keeps the published images intact.
-
-```bash
-python projects/des_y3/tests/data_vector/generate_photoz_convention_figure.py \
-  --output-dir /tmp/des_photoz
-```
-
-- The command writes `/tmp/des_photoz/photoz_zmid_dxi.png` and
-  `/tmp/des_photoz/photoz_interp_dxi.png`.
-- Without `--output-dir`, it overwrites the two published PNGs next to
-  the script in `tests/data_vector/`.
-
-The command builds four NLA cosmic-shear models at the same frozen
-fiducial: the default cubic spline with left bin edges, the
-sample-point (`Z_MID`) reading, linear interpolation and Steffen
-interpolation. Each panel compares one pair of source bins with the
-default prediction. The command does not save the prediction vectors.
-Each figure run therefore evaluates the models again.
-
-![The Z_LOW vs Z_MID reading of the n(z) z column](photoz_zmid_dxi.png)
-
-**Figure 11.** Change of the cosmic-shear prediction when the code
-reads the z column of the n(z) files as sample points (`Z_MID`) instead
-of left bin edges (`Z_LOW`).
-
-![Linear and Steffen n(z) interpolation vs cubic spline](photoz_interp_dxi.png)
-
-**Figure 12.** Change of the cosmic-shear prediction with linear and
-Steffen interpolation of n(z), against the cubic spline.
-
-## Redshift-table state (`test_nz_cache_roundtrip.py`) <a name="nz_cache_roundtrip"></a>
-
-The round-trip check runs on synthetic redshift histograms, without
-CAMB. It changes one reading convention, reconstruction or
-interpolation choice at a time; the sampled curves and their bin means
-must update, and restoring the choice must recover the original values
-bit for bit.
-
-**Step :one:**: Run the synthetic histogram checks.
-
-```bash
-python -m pytest -s -v projects/des_y3/tests/data_vector/test_nz_cache_roundtrip.py
-```
-
-The output (excerpt):
-
-```text
-test_nz_cache_roundtrip.py::test_zmid_convention_round_trip[False-0-3]
-PASSED
-...
-============================== 16 passed in 0.27s ==============================
-```
-
-Each test name gives the choice under test, and each pass line names
-the restored convention or interpolation.
-
-As an alternative to Step :one:, the next command runs only the
-histogram-plus-Akima reconstruction on uniform and irregular redshift
-bins:
-
-```bash
-python -m pytest -s -v \
-  projects/des_y3/tests/data_vector/test_nz_cache_roundtrip.py::test_histogram_reader_refinement
-```
-
-The output (excerpt):
-
-```text
-test_nz_cache_roundtrip.py::test_histogram_reader_refinement[False-3]
-  PASS uniform histogram: preparation factor 3, lookup refinements agree at rtol=atol=2e-13; requested thread limits 1 and 8 give exactly equal results
-PASSED
-...
-============================== 6 passed in 0.15s ===============================
-```
-
-Its six cases compare 2,001 evaluation points. Each pass line
-gives the bin spacing and the preparation factor. A finer lookup table
-must agree within relative and absolute tolerances of
-$`2\times10^{-13}`$. Going from one OpenMP thread to the configured
-thread count must give exactly equal arrays.
-
 # The non-Limber checks <a name="nonlimber_checks"></a>
 
 [Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nonlimber):
@@ -1986,162 +1397,6 @@ clustering engines. Endpoints must be finite and at least 4.0: each
 invalid value must make the native code exit with an error and print
 `must be finite and >= 4.0`. The notebook wrapper rejects invalid
 values itself before applying the change.
-
-# The sector-ladder cache check <a name="cache_ladder"></a>
-
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_cache_ladder):
-CosmoLike keeps the tables computed for each group of parameters (a
-"sector"). It rebuilds a table only when its group changes. The test
-walks a "sector ladder" in one process. A sector ladder is a sequence of
-parameter changes with three steps in each sector (cosmology, intrinsic
-alignment, source photo-z shifts, lens photo-z shifts and shear
-calibration). Each step must change the prediction.
-
-A second model walks the ladder in reverse order and must reach the
-same final vector bit for bit. After a step that changes every sector
-at once, a return to the final point must reproduce the stored vector
-and $`\chi^2`$.
-
-Each shear-calibration step must rescale the prediction by the factor
-$`(1+m_i)(1+m_j)`$, with a relative error of at most $`10^{-12}`$.
-Here $`m_i`$ and $`m_j`$ are the multiplicative shear calibrations of
-source bins $`i`$ and $`j`$. Setting the parameters to the values they
-already have must keep the vector the same bit for bit.
-
-**Table 20.** The two 3×2pt models of the sector ladder.
-
-| 3×2pt model | Configuration |
-| --- | --- |
-| NLA | frozen `example2` (`EXAMPLE_EVALUATE2.yaml`) |
-| TATT | frozen `example2` with the TATT point |
-
-The TATT ladder starts from nonzero tidal amplitudes. Its steps
-therefore also test the FAST-PT tables, which NLA does not use.
-
-Use the activated Cocoa directory and the thread settings in
-[Running the tests](#run_tests).
-
-**Step :one:**: Run the cache checks.
-
-```bash
-python -m pytest -s -v projects/des_y3/tests/data_vector/test_cache_consistency.py \
-  -k "TestCacheConsistency"
-```
-
-As an alternative to Step :one:, run only the NLA case:
-
-```bash
-python -m pytest -s -v \
-  projects/des_y3/tests/data_vector/test_cache_consistency.py::TestCacheConsistency::test_cache_consistency_nla
-```
-
-The output (excerpt):
-
-```text
-test_cache_consistency.py::TestCacheConsistency::test_cache_consistency_nla
-  example2, NLA: forward parameter order. Cobaya caching is bypassed; native caches are tested.
-    changing As_1e9, H0, omegam
-      step 1: PASS data vector changed after the parameter update
-      step 2: PASS data vector changed after the parameter update
-    ...
-PASSED
-========================= 1 passed in 63.52s (0:01:03) =========================
-```
-
-# Setting sequences <a name="setting_sequences"></a>
-
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_sequences):
-the test changes settings in an initialized likelihood, as a notebook
-does between evaluations. It compares the prediction bit for bit with
-a new process that saw only the final settings. Some changes would
-break the loaded data layout. For those changes, the test checks that
-the native code refuses the change with a message that names the
-required reinitialization.
-
-The sequences start from the cosmic-shear example (five source bins)
-and the 3×2pt example (five lens bins), with NLA and with TATT. They
-change the number of redshift bins, the intrinsic alignment, the galaxy
-bias, the choice of linear or nonlinear power and the `antilles-2`
-baryonic-feedback scenario. They also rebuild the cosmic-shear model
-and check that a second model in the same process starts from its own
-settings.
-
-Use the activated Cocoa directory and the thread settings in
-[Running the tests](#run_tests).
-
-**Step :one:**: Run the setting sequences.
-
-```bash
-python -m pytest -s -v projects/des_y3/tests/data_vector/test_cache_consistency.py \
-  -k "TestSettingSequences"
-```
-
-Each `change` line gives the operation and its arguments. For a
-supported change, the line with the number of entries and
-`in-process == fresh` compares the vector with that of a separate
-process at the same setting. A rejected change passes only when the
-child process exits with an error and prints the required message. The
-summary prints that message.
-
-For example, the source-bin sequence reports:
-
-```text
-step 2: 1872 entries, in-process == fresh
-PASS step 2: exact equality, no numerical tolerance
-step 3: 1300 entries, in-process == fresh
-PASS step 3: exact equality, no numerical tolerance
-```
-
-Here the number of source bins goes back from six to five.
-
-To list the exact pytest node IDs that can be selected, without
-evaluating a model, run:
-
-```bash
-python -m pytest --collect-only -q -o addopts='' \
-  projects/des_y3/tests/data_vector/test_cache_consistency.py
-```
-
-The output (excerpt):
-
-```text
-data_vector/test_cache_consistency.py::TestCacheConsistency::test_cache_consistency_nla
-data_vector/test_cache_consistency.py::TestCacheConsistency::test_cache_consistency_tatt
-data_vector/test_cache_consistency.py::TestSettingSequences::test_S10_second_model_after_initial_setup
-...
-13 tests collected in 0.01s
-```
-
-The empty `addopts` turns off the default verbose options of the
-project for the listing. To run one test, copy a printed
-`file::class::method` after `pytest -s -v`, with the project path of
-Step :one:.
-
-**Native table ownership.** The ownership check runs eight
-transitions, each in its own worker process, for loaded survey data,
-angular bins, baryon principal components and FAST-PT tables.
-
-**Step :two:**: Run the eight transitions.
-
-```bash
-python -m pytest -s -v \
-  projects/des_y3/tests/data_vector/test_cache_transitions.py::test_native_cache_transition
-```
-
-The output (excerpt):
-
-```text
-test_cache_transitions.py::test_native_cache_transition[data-]
-  PASS data: all reset and restoration assertions passed
-PASSED
-...
-============================== 8 passed in 45.07s ==============================
-```
-
-Each case name is printed in brackets. Valid round trips must exit
-with status zero. Wrong bin edges, missing baryon components and
-out-of-date FAST-PT tables must exit with status 1 and print the
-message for that case. The pass line says which outcome the test checked.
 
 # The non-Limber early-exit tolerance checks <a name="nonlimber_tolerance"></a>
 
@@ -2813,6 +2068,727 @@ Each run writes its derivative settings, selected columns and
 estimates to `fisher/fom_accuracy.tsv` and to the settings files next
 to it.
 
+# Frozen regression and likelihood checks <a name="frozen_regression"></a>
+
+These checks catch unintended changes to the predictions. The frozen
+regression tests evaluate each example at fixed parameters and compare
+its χ² with the value stored in `tests/frozen/`, so a change of the code,
+data or settings that moves a prediction shows up as a χ² drift. The
+likelihood check computes the 3×2pt χ² again with numpy, from the mask,
+data vector and covariance, to confirm that the compiled likelihood
+applies the mask and inverts the covariance correctly.
+
+Use the activated `Cocoa/` directory and the thread settings in the
+section [Running the tests](#run_tests).
+
+**Step :one:**: Run the twelve frozen regression tests for cosmic
+shear, 2×2pt and 3×2pt.
+
+```bash
+python -m pytest -s -v projects/des_y3/tests/data_vector/test_examples.py
+```
+
+The output shows two comparisons for each test:
+
+- the frozen fit χ² and the fit χ² of this run at the same parameters,
+  with an allowed drift $`\lvert\Delta\chi^2\rvert < 0.2`$;
+- the fit χ² of the fiducial evaluated on its own and after nine other
+  points, with an allowed drift $`\lvert\Delta\chi^2\rvert < 10^{-4}`$.
+
+A failure of the second comparison means that the result depends on the
+order of the evaluations.
+
+The output (excerpt):
+
+```text
+test_examples.py::TestExample1CosmicShear::test_1_chi2_matches_frozen_reference
+  evaluating the fiducial point ...
+------------------------------------------------------------------
+TEST 1: example1 (cosmic shear, NLA) chi2 vs frozen reference
+  chi2 (this run)     = 0.006802
+  frozen reference    = 0.006802
+  |delta chi2|        = 0.000000   (limit: < 0.2)
+  -> OK
+    ...
+PASSED
+...
+======================== 12 passed in 147.37s (0:02:27) ========================
+```
+
+**Step :two:**: Check the mask and the likelihood calculation
+independently.
+
+```bash
+python -m pytest -s -v projects/des_y3/tests/data_vector/test_native_likelihood.py
+```
+
+The output (excerpt):
+
+```text
+test_native_likelihood.py::test_mask_data_and_quadratic_form
+PASSED
+...
+============================== 2 passed in 5.41s ===============================
+```
+
+The test reads the mask, the data vector and the covariance named in
+the frozen 3×2pt `.dataset` file. It keeps the rows that pass the mask
+and solves $`C\,x = r`$ with numpy for a known residual $`r`$. The
+compiled likelihood must give the same
+$`\chi^2 = r^{\mathsf T} C^{-1} r`$. A reader that inverts the full
+covariance, instead of the block of kept rows, fails the test.
+
+A second check scores the theory vector returned by the likelihood
+again and requires the same Cobaya log-likelihood at that point.
+
+# The sector-ladder cache check <a name="cache_ladder"></a>
+
+[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_cache_ladder):
+CosmoLike keeps the tables computed for each group of parameters (a
+"sector"). It rebuilds a table only when its group changes. The test
+walks a "sector ladder" in one process. A sector ladder is a sequence of
+parameter changes with three steps in each sector (cosmology, intrinsic
+alignment, source photo-z shifts, lens photo-z shifts and shear
+calibration). Each step must change the prediction.
+
+A second model walks the ladder in reverse order and must reach the
+same final vector bit for bit. After a step that changes every sector
+at once, a return to the final point must reproduce the stored vector
+and $`\chi^2`$.
+
+Each shear-calibration step must rescale the prediction by the factor
+$`(1+m_i)(1+m_j)`$, with a relative error of at most $`10^{-12}`$.
+Here $`m_i`$ and $`m_j`$ are the multiplicative shear calibrations of
+source bins $`i`$ and $`j`$. Setting the parameters to the values they
+already have must keep the vector the same bit for bit.
+
+**Table 20.** The two 3×2pt models of the sector ladder.
+
+| 3×2pt model | Configuration |
+| --- | --- |
+| NLA | frozen `example2` (`EXAMPLE_EVALUATE2.yaml`) |
+| TATT | frozen `example2` with the TATT point |
+
+The TATT ladder starts from nonzero tidal amplitudes. Its steps
+therefore also test the FAST-PT tables, which NLA does not use.
+
+Use the activated Cocoa directory and the thread settings in
+[Running the tests](#run_tests).
+
+**Step :one:**: Run the cache checks.
+
+```bash
+python -m pytest -s -v projects/des_y3/tests/data_vector/test_cache_consistency.py \
+  -k "TestCacheConsistency"
+```
+
+As an alternative to Step :one:, run only the NLA case:
+
+```bash
+python -m pytest -s -v \
+  projects/des_y3/tests/data_vector/test_cache_consistency.py::TestCacheConsistency::test_cache_consistency_nla
+```
+
+The output (excerpt):
+
+```text
+test_cache_consistency.py::TestCacheConsistency::test_cache_consistency_nla
+  example2, NLA: forward parameter order. Cobaya caching is bypassed; native caches are tested.
+    changing As_1e9, H0, omegam
+      step 1: PASS data vector changed after the parameter update
+      step 2: PASS data vector changed after the parameter update
+    ...
+PASSED
+========================= 1 passed in 63.52s (0:01:03) =========================
+```
+
+# Setting sequences <a name="setting_sequences"></a>
+
+[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_sequences):
+the test changes settings in an initialized likelihood, as a notebook
+does between evaluations. It compares the prediction bit for bit with
+a new process that saw only the final settings. Some changes would
+break the loaded data layout. For those changes, the test checks that
+the native code refuses the change with a message that names the
+required reinitialization.
+
+The sequences start from the cosmic-shear example (five source bins)
+and the 3×2pt example (five lens bins), with NLA and with TATT. They
+change the number of redshift bins, the intrinsic alignment, the galaxy
+bias, the choice of linear or nonlinear power and the `antilles-2`
+baryonic-feedback scenario. They also rebuild the cosmic-shear model
+and check that a second model in the same process starts from its own
+settings.
+
+Use the activated Cocoa directory and the thread settings in
+[Running the tests](#run_tests).
+
+**Step :one:**: Run the setting sequences.
+
+```bash
+python -m pytest -s -v projects/des_y3/tests/data_vector/test_cache_consistency.py \
+  -k "TestSettingSequences"
+```
+
+Each `change` line gives the operation and its arguments. For a
+supported change, the line with the number of entries and
+`in-process == fresh` compares the vector with that of a separate
+process at the same setting. A rejected change passes only when the
+child process exits with an error and prints the required message. The
+summary prints that message.
+
+For example, the source-bin sequence reports:
+
+```text
+step 2: 1872 entries, in-process == fresh
+PASS step 2: exact equality, no numerical tolerance
+step 3: 1300 entries, in-process == fresh
+PASS step 3: exact equality, no numerical tolerance
+```
+
+Here the number of source bins goes back from six to five.
+
+To list the exact pytest node IDs that can be selected, without
+evaluating a model, run:
+
+```bash
+python -m pytest --collect-only -q -o addopts='' \
+  projects/des_y3/tests/data_vector/test_cache_consistency.py
+```
+
+The output (excerpt):
+
+```text
+data_vector/test_cache_consistency.py::TestCacheConsistency::test_cache_consistency_nla
+data_vector/test_cache_consistency.py::TestCacheConsistency::test_cache_consistency_tatt
+data_vector/test_cache_consistency.py::TestSettingSequences::test_S10_second_model_after_initial_setup
+...
+13 tests collected in 0.01s
+```
+
+The empty `addopts` turns off the default verbose options of the
+project for the listing. To run one test, copy a printed
+`file::class::method` after `pytest -s -v`, with the project path of
+Step :one:.
+
+**Native table ownership.** The ownership check runs eight
+transitions, each in its own worker process, for loaded survey data,
+angular bins, baryon principal components and FAST-PT tables.
+
+**Step :two:**: Run the eight transitions.
+
+```bash
+python -m pytest -s -v \
+  projects/des_y3/tests/data_vector/test_cache_transitions.py::test_native_cache_transition
+```
+
+The output (excerpt):
+
+```text
+test_cache_transitions.py::test_native_cache_transition[data-]
+  PASS data: all reset and restoration assertions passed
+PASSED
+...
+============================== 8 passed in 45.07s ==============================
+```
+
+Each case name is printed in brackets. Valid round trips must exit
+with status zero. Wrong bin edges, missing baryon components and
+out-of-date FAST-PT tables must exit with status 1 and print the
+message for that case. The pass line says which outcome the test checked.
+
+# The photo-z convention checks (`test_photoz_conventions.py`) <a name="photoz_conventions"></a>
+
+[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_photoz):
+the test changes one convention for reading the source and lens
+redshift distributions and compares the prediction with the default
+using $`\Delta\chi^2`$. The cosmology and nuisance parameters stay
+fixed. Restoring the default must recover the original vector bit for
+bit in the same process. Table 17 lists the conventions.
+
+**Table 17.** Redshift-distribution conventions: the default and the
+tested alternatives.
+
+| Setting | DES Y3 default | Alternative tested |
+| --- | --- | --- |
+| `photoz_interpolation_type` | `0`, cubic spline | `1`, linear |
+| `photoz_interpolation_type` | `0`, cubic spline | `2`, monotone Steffen |
+| `photoz_zmid_convention` | `0`, left bin edges (`Z_LOW`) | `1`, sample points (`Z_MID`) |
+
+By default, the code reads the z column of the n(z) files as left bin
+edges. It therefore places each tabulated value at the center of its
+bin. The sample-point alternative places each value at the listed
+redshift, half a bin width lower.
+
+The check evaluates the frozen cosmic-shear fiducial under the default,
+each alternative and the default again (Table 18).
+
+**Table 18.** Fit χ² of the default convention and distance of each
+alternative from it, at the frozen cosmic-shear fiducial.
+
+| Convention | Result |
+| --- | --- |
+| default | $`\chi^2 = 6.8\times10^{-3}`$, the [frozen reference](../frozen/reference_chi2.json) |
+| linear | $`\Delta\chi^2 = 6.6\times10^{-4}`$ |
+| Steffen | $`\Delta\chi^2 = 1.7\times10^{-5}`$ |
+| Z_MID | $`\Delta\chi^2 = 2.60`$ |
+
+[Saved measured values](figures/photoz_conventions_example1.json)
+
+Both interpolation changes are far below the statistical precision of
+the survey. The half-bin shift of the z-column reading is the only
+convention change that matters at this precision.
+
+Use the activated Cocoa directory and the thread settings in
+[Running the tests](#run_tests).
+
+**Step :one:**: Run the convention and restoration assertions.
+
+```bash
+python -m pytest -s -v \
+  projects/des_y3/tests/data_vector/test_photoz_conventions.py::TestPhotozConventions::test_photoz_conventions
+```
+
+The output (excerpt):
+
+```text
+test_photoz_conventions.py::TestPhotozConventions::test_photoz_conventions
+  chi2 report (example1, NLA):
+    default: chi2 = 0.006802 (frozen reference 0.006802)
+    linear  : chi2 = 0.006208, delta^T C^-1 delta vs default = 6.574515e-04
+    steffen : chi2 = 0.006562, delta^T C^-1 delta vs default = 1.662390e-05
+    Z_MID   : chi2 = 2.646327, delta^T C^-1 delta vs default = 2.599390e+00
+PASSED
+============================== 1 passed in 13.15s ==============================
+```
+
+**Step :two:**: (optional) Regenerate Figures 11 and 12 in a new
+output folder, which keeps the published images intact.
+
+```bash
+python projects/des_y3/tests/data_vector/generate_photoz_convention_figure.py \
+  --output-dir /tmp/des_photoz
+```
+
+- The command writes `/tmp/des_photoz/photoz_zmid_dxi.png` and
+  `/tmp/des_photoz/photoz_interp_dxi.png`.
+- Without `--output-dir`, it overwrites the two published PNGs next to
+  the script in `tests/data_vector/`.
+
+The command builds four NLA cosmic-shear models at the same frozen
+fiducial: the default cubic spline with left bin edges, the
+sample-point (`Z_MID`) reading, linear interpolation and Steffen
+interpolation. Each panel compares one pair of source bins with the
+default prediction. The command does not save the prediction vectors.
+Each figure run therefore evaluates the models again.
+
+![The Z_LOW vs Z_MID reading of the n(z) z column](photoz_zmid_dxi.png)
+
+**Figure 11.** Change of the cosmic-shear prediction when the code
+reads the z column of the n(z) files as sample points (`Z_MID`) instead
+of left bin edges (`Z_LOW`).
+
+![Linear and Steffen n(z) interpolation vs cubic spline](photoz_interp_dxi.png)
+
+**Figure 12.** Change of the cosmic-shear prediction with linear and
+Steffen interpolation of n(z), against the cubic spline.
+
+## Redshift-table state (`test_nz_cache_roundtrip.py`) <a name="nz_cache_roundtrip"></a>
+
+The round-trip check runs on synthetic redshift histograms, without
+CAMB. It changes one reading convention, reconstruction or
+interpolation choice at a time; the sampled curves and their bin means
+must update, and restoring the choice must recover the original values
+bit for bit.
+
+**Step :one:**: Run the synthetic histogram checks.
+
+```bash
+python -m pytest -s -v projects/des_y3/tests/data_vector/test_nz_cache_roundtrip.py
+```
+
+The output (excerpt):
+
+```text
+test_nz_cache_roundtrip.py::test_zmid_convention_round_trip[False-0-3]
+PASSED
+...
+============================== 16 passed in 0.27s ==============================
+```
+
+Each test name gives the choice under test, and each pass line names
+the restored convention or interpolation.
+
+As an alternative to Step :one:, the next command runs only the
+histogram-plus-Akima reconstruction on uniform and irregular redshift
+bins:
+
+```bash
+python -m pytest -s -v \
+  projects/des_y3/tests/data_vector/test_nz_cache_roundtrip.py::test_histogram_reader_refinement
+```
+
+The output (excerpt):
+
+```text
+test_nz_cache_roundtrip.py::test_histogram_reader_refinement[False-3]
+  PASS uniform histogram: preparation factor 3, lookup refinements agree at rtol=atol=2e-13; requested thread limits 1 and 8 give exactly equal results
+PASSED
+...
+============================== 6 passed in 0.15s ===============================
+```
+
+Its six cases compare 2,001 evaluation points. Each pass line
+gives the bin spacing and the preparation factor. A finer lookup table
+must agree within relative and absolute tolerances of
+$`2\times10^{-13}`$. Going from one OpenMP thread to the configured
+thread count must give exactly equal arrays.
+
+# Baryonic feedback checks <a name="baryon_checks"></a>
+
+[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_baryons):
+the accuracy checks (BF) report the $`\Delta\chi^2`$ between the MCMC
+and refined settings with each feedback model turned on. The drift
+tests (BD) compare the prediction of each feedback model with its frozen
+value.
+
+**Step :one:**: Compare the accuracy settings for each feedback model.
+
+```bash
+python -m pytest -s -v projects/des_y3/tests/data_vector/test_matter_power.py \
+  -k TestBaryonAccuracyAdvisory
+```
+
+The output (excerpt):
+
+```text
+test_matter_power.py::TestBaryonAccuracyAdvisory::test_bf0_one_knob_at_a_time
+  building the default model (spk akino) ...
+  evaluating (writes the synthetic vector) ...
+  building the pushed model (accuracyboost 1->3) ...
+  evaluating against the synthetic vector ...
+    ...
+PASSED
+...
+================= 8 passed, 17 deselected in 250.87s (0:04:10) =================
+```
+
+**Step :two:**: Check the frozen feedback predictions and the external
+suppression table.
+
+```bash
+python -m pytest -s -v projects/des_y3/tests/data_vector/test_matter_power.py \
+  -k "TestBaryonDrift or test_emul2_applies_external_baryon_suppression"
+```
+
+The output (excerpt):
+
+```text
+test_matter_power.py::TestBaryonDrift::test_bd1_spk_power_law
+  evaluating the fiducial point ...
+------------------------------------------------------------------
+DRIFT: BD1: SP(k), power-law fb relation
+  chi2 against the frozen feedback vector = 0.000000
+    ...
+PASSED
+...
+================ 8 passed, 17 deselected, 2 warnings in 57.11s =================
+```
+
+An accuracy report measures the change under refinement. A drift
+failure means that a feedback model gives a prediction different from
+its frozen value. The suppression-table check applies an external
+suppression table to the nonlinear power. It checks that the linear
+power stays the same and that clearing the table restores the
+nonlinear power of the default calculation.
+
+# Frozen emulator checks (`test_emul2.py`) <a name="advisory_checks"></a>
+
+At the frozen NLA fiducials, the drift checks (cosmic shear and 3×2pt)
+compare the EMUL2 likelihood score, the fit χ², with its frozen value.
+The repeatability checks evaluate the same point on its own and again
+after nine other evaluations, with the configured OpenMP threads, and
+compare the two scores. The test script labels the drift checks E1
+(shear) and E3 (3×2pt), and the repeatability checks E2 and E4.
+
+**Step :one:**: Run the four checks from the
+[activated environment](#run_tests).
+
+```bash
+python -m pytest -s -v \
+  projects/des_y3/tests/data_vector/test_emul2.py::TestEmul2Advisory
+```
+
+**Read a frozen-score result.** The shear check printed:
+
+```text
+  chi2 (this run)     = 0.029684
+  frozen reference    = 0.029684
+  |delta chi2|        = 0.000000   (limit: < 0.2)
+  -> OK
+```
+
+The absolute drift of the score must be below 0.2. If the check
+fails, inspect these items before you replace any reference:
+
+- the frozen input;
+- the [reference score](../frozen/reference_chi2.json);
+- the installed emulator weights;
+- the likelihood settings.
+
+**Read a repeatability result.** For the same shear model:
+
+```text
+  fresh-model chi2    = 0.02968368
+  10th of 10 in a row = 0.02968368
+  |delta chi2|        = 0.00000000   (consistent)
+```
+
+The two scores must agree within $`10^{-4}`$. If they do not, rerun the
+reported pytest node (the `file::class::method` name of the test) with
+the same thread settings. Then inspect the cached state that the
+parameter changes in between leave behind.
+
+The repeatability check compares scores at one thread setting.
+[The hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
+answers a different question: it
+compares the EMUL2 and CAMB prediction vectors at the same cosmology
+and nuisance parameters, with the full survey precision.
+
+# Scale-cut diagnostics (`test_scale_cut_diagnostics.py`) <a name="scale_cut_diagnostics"></a>
+
+**Which matter-power scales contribute to shear?** At the frozen TATT
+cosmic-shear fiducial, a notebook can compute the response of a shear
+spectrum $`C_\ell`$ or correlation function $`\xi_\pm(\theta)`$ to the
+matter power at each wavenumber, per logarithmic wavenumber and
+normalized. The cumulative response is the fraction of the *absolute*
+response below a chosen wavenumber. These diagnostics describe the
+sensitivity of a measurement and remove no survey bins.
+
+**Step :one:**: Run the four shear checks.
+
+```bash
+python -m pytest -s -v projects/des_y3/tests/data_vector/test_scale_cut_diagnostics.py
+```
+
+The output (excerpt):
+
+```text
+test_scale_cut_diagnostics.py::test_dlnC_ss_dlnk
+PASSED
+...
+============================== 4 passed in 5.04s ===============================
+```
+
+- `test_dlnC_ss_dlnk` and `test_dlnxi_dlnk` require finite responses in
+  Fourier and real space and compare single calculations with the
+  matching batch entries.
+- `test_rf_C_ss` and `test_rf_xi` check the cumulative responses.
+
+The EE and $`\xi_+`$ arrays must stay between $`-10^{-6}`$ and 1.01;
+the margins allow for integration error near the endpoints. For
+nonempty EE entries, the result at the largest cutoff must be at least
+that at the smallest, within $`10^{-6}`$. The Fourier grid includes
+$`\ell=3`$ and 10 to test the low-multipole integration branch.
+
+**Step :two:**: Evaluate the frozen shear model and save the
+shear-response PNG, with an array file next to it.
+
+```bash
+python projects/des_y3/tests/data_vector/test_scale_cut_diagnostics.py \
+  --plot /tmp/scale_cut_responses.png
+```
+
+**Step :three:**: Redraw from the arrays of Step :two: without
+evaluating a model.
+
+```bash
+python projects/des_y3/tests/data_vector/test_scale_cut_diagnostics.py \
+  --redraw /tmp/scale_cut_responses.png
+```
+
+![Fourier and angular shear responses to matter-power scales](figures/scale_cut_responses.png)
+
+**Figure 4.** Fourier and angular shear responses to the matter power at
+each scale. Top: signed responses; bottom: cumulative fraction of the
+absolute response.
+
+The default grid has 497 logarithmically spaced wavenumbers plus the
+three test nodes. Refining from 252 to 500 total samples changed the
+interpolated signed curves by at most 0.4% of each peak.
+
+In the top panels of Figure 4, each curve is divided by its largest
+absolute value over the plotted range; the cumulative fraction in the
+lower panels runs from low to high wavenumber. For source bins 1 and 2 at 54 arcmin,
+modes up to $`k=0.2\,h\,\mathrm{Mpc}^{-1}`$ give 77% of the absolute
+$`\xi_+`$ response and 0.41% of $`\xi_-`$.
+[Saved curves](figures/scale_cut_responses.npz)
+
+## Clustering scale cuts <a name="clustering_scale_cuts"></a>
+
+The UV-fraction cut splits the power spectrum of each lens bin at
+$`k_{\rm max}/D(z)`$ into a low-wavenumber (IR) and a high-wavenumber
+(UV) part, where $`D(z)`$ is the linear growth factor normalized at
+zero redshift. The cut projects both parts into angular bins and keeps
+bins, from large angles down, until the UV fraction reaches 5%.
+
+The test runs the cut with three projection methods:
+
+- Limber: the power at a single wavenumber for each multipole and
+  distance;
+- FKEM: an exact (non-Limber) projection of the linear power below a
+  multipole cap, with the nonlinear correction added in Limber;
+- low-rank SVD: an approximate non-Limber projection for clustering,
+  built from a singular-value decomposition (SVD) truncated at a chosen
+  rank.
+
+[The non-Limber checks](#nonlimber_checks) give the details.
+
+**Step :one:**: Run the three projections together.
+
+```bash
+python -m pytest -s -v projects/des_y3/tests/data_vector/test_nonlimber.py::TestWggScaleCut
+```
+
+The output lists the residual $`w_{\rm IR}+w_{\rm UV}-w`$, the maximum
+UV fraction and each lens bin's smallest kept angle. With the cut off,
+the code must recover the unfiltered $`w(\theta)`$: exactly for Limber,
+within the test tolerances for the non-Limber engines. A tighter cut
+must keep a subset of a looser cut's angular bins.
+Restoring the original settings must recover the initial data vector
+bit for bit.
+
+Part of the output for the FKEM engine (the Limber and SVD blocks have
+the same lines):
+
+```text
+    FKEM: driver 0.037 s, 5 lens bins x 26 angular bins
+    FKEM, lens bin 0: max |w - w_gg_tomo|/max|w_gg_tomo| = 1.91e-05
+    ...
+    FKEM, k_max = 0.1: max |w_IR + w_UV - w|/(|w_IR| + |w_UV|) = 3.491e-14
+    ...
+    FKEM: w_gg_scale_cuts_tomo, 13 cuts in 0.49 s
+    FKEM, k_max = 20.0: max UV fraction = 1.972e-04
+    FKEM, lens bin 0: theta_min [arcmin] = 900 900 516 516 167 133 106 67.3 53.7 42.8 34.1 21.7 2.83
+    ...
+PASSED
+```
+
+**Which modes contribute to clustering at a nonzero quadratic bias?**
+The pytest command of Step :one: only runs assertions; Figure 5
+evaluates FKEM and rank-16 SVD at the same fiducial with nonzero
+quadratic bias, both multipole caps at 250 and both early exits off. The early exit switches a bin to Limber once the non-Limber result
+agrees with Limber within a tolerance
+([early-exit checks](#nonlimber_tolerance)).
+[Model and biases](#nonlimber_checks)
+
+![High-wavenumber fraction of clustering power and angular correlation with matched non-Limber caps](figures/nonlimber_bias225/clustering_windows.png)
+
+**Figure 5.** High-wavenumber (UV) fraction of the clustering power and
+of the angular correlation in the third lens bin, for FKEM and rank-16
+SVD with both multipole caps at 250.
+
+For each cutoff $`k_{\rm cut}`$, the native code splits the signal
+into the IR and UV terms, and Figure 5 plots the fraction
+$`|{\rm UV}|/(|{\rm IR}|+|{\rm UV}|)`$ at 513 logarithmically spaced
+cutoffs. The survey mask stays fixed.
+[Arrays for all five lens bins](figures/nonlimber_bias225/clustering_windows.npz)
+
+**Step :two:**: Recompute the window curves and Figure 5 in a fresh
+directory.
+
+```bash
+python projects/des_y3/tests/data_vector/test_nonlimber.py \
+  --bias-study windows --samples 513 --output /tmp/des_bias225
+```
+
+**Step :three:**: Redraw from the saved arrays without evaluating a
+model.
+
+```bash
+python projects/des_y3/tests/data_vector/test_nonlimber.py \
+  --bias-study redraw-windows --output /tmp/des_bias225
+```
+
+# HMCode2020 and EuclidEmulator2 <a name="halofit_ee2"></a>
+
+**Mechanism.** Test NL1 predicts cosmic shear and test NL2 predicts the
+full 3×2pt data vector, at the same ten cosmologies. At each point,
+three calculations of the nonlinear matter power use the same linear
+CAMB power, intrinsic alignments, redshift distributions and scale
+cuts. Table 6 lists the three calculations.
+
+**Table 6.** The three nonlinear prescriptions.
+
+| Nonlinear prescription | Matter power used in the prediction |
+| --- | --- |
+| EuclidEmulator2 (EE2) | Linear CAMB power times EE2's gravity-only boost at $`z<10`$. At $`z\geq10`$ the reference uses gravity-only HMCode2020. |
+| HMCode2020 | CAMB with `halofit_version: mead2020` at every redshift. |
+| HMCode2020 with feedback | CAMB with `halofit_version: mead2020_feedback` and $`\log_{10}(T_{\rm AGN}/{\rm K})=7.7`$. |
+
+For either HMCode prediction, define $`\delta m=m_{\rm HMCode}-m_{\rm EE2}`$.
+The distance $`\Delta\chi^2=\delta m^T C^{-1}\delta m`$ uses the survey
+precision (the inverse covariance) for the selected mask. The feedback
+comparison includes two effects: the change of gravity-only
+prescription and the response to feedback.
+
+These are differences between physical models. The checks require
+finite, nonnegative distances. They also check that turning feedback on
+changes the predicted data vector. The medians and ranges of Table 7
+run over the ten cosmologies, with the frozen survey mask.
+
+**Table 7.** Distance of each HMCode2020 prediction from EE2 over ten
+cosmologies.
+
+| Probe | Gravity-only HMCode2020 Δχ², median (range) | HMCode2020 with feedback Δχ², median (range) |
+| --- | ---: | ---: |
+| Cosmic shear | 44 (1.04–77) | 1.6×10² (28–230) |
+| 3×2pt | 46 (1.50–83) | 1.7×10² (29–250) |
+
+![Distances from the EuclidEmulator2 prediction across ten cosmologies](figures/hmcode2020_vs_ee2.png)
+
+**Figure 2.** Distances of the HMCode2020 predictions from the
+EuclidEmulator2 prediction at ten cosmologies.
+
+[Cosmic shear values](figures/nonlinear_example1.txt) ·
+[3×2pt values](figures/nonlinear_example2.txt) ·
+[PDF figure](figures/hmcode2020_vs_ee2.pdf)
+
+**Step :one:**: From the activated `Cocoa/` directory, run both probes
+with the frozen survey mask.
+
+```bash
+python -m pytest -s -v projects/des_y3/tests/data_vector/test_matter_power.py \
+  -k TestHalofitVsEE2
+```
+
+The output (excerpt):
+
+```text
+test_matter_power.py::TestHalofitVsEE2::test_nl1_halofit_vs_ee2_cosmic_shear
+  EE2 cosmology  1/10 evaluated (1.51 s)
+  EE2 cosmology  2/10 evaluated (1.40 s)
+  EE2 cosmology  3/10 evaluated (1.42 s)
+  EE2 cosmology  4/10 evaluated (1.43 s)
+    ...
+PASSED
+...
+================= 2 passed, 23 deselected in 116.88s (0:01:56) =================
+```
+
+The two files in `projects/des_y3/chains/nonlinear_comparison/frozen/`
+store $`\Omega_m`$, $`n_s`$, $`10^9 A_s`$ and both distances for each
+cosmology. The option `--mask=ones` repeats the check with every
+data-vector element and writes a separate pair of tables under `ones/`.
+
+**Step :two:**: Redraw the prediction distances from the two saved
+tables.
+
+```bash
+python projects/des_y3/tests/data_vector/test_matter_power.py \
+  --redraw projects/des_y3/chains/nonlinear_comparison/frozen
+```
+
 # The CFASTPT vs FASTPT comparison <a name="cfastpt_fastpt"></a>
 
 CFASTPT is the C implementation of FAST-PT. FAST-PT is the code that
@@ -3202,6 +3178,33 @@ its receipt differs from the current state, or with
 | [test_emul2.py](test_emul2.py) | Check that no EMUL2 yaml can call CAMB and that the hybrid-emulator point tables hold 25 broad and 25 focused points inside the emulator box; run the frozen and hybrid emulator comparisons. |
 | [test_fisher_noise.py](test_fisher_noise.py) | Check the shared Fisher-noise functions on a toy Fisher matrix. |
 
+## CAMB settings of the checks <a name="camb_baseline"></a>
+
+The MCMC settings are the CAMB settings of the examples
+(`EXAMPLE_EVALUATE1.yaml` for cosmic shear, `EXAMPLE_EVALUATE2.yaml`
+for 3×2pt), listed in Table 4. The checks use them unless a section
+says otherwise.
+
+The refined side of the accuracy and N-random-models checks raises
+them to `AccuracyBoost: 2`, `k_per_logint: 50` and `kmax: 50` (Mpc⁻¹).
+The refined likelihood requests matter power up to
+`accuracyboost × kmax_boltzmann` = 3 × 40 = 120 Mpc⁻¹. This product
+sets the effective CAMB transfer cutoff.
+
+**Table 4.** CAMB settings of the examples (the MCMC settings).
+
+| Setting | MCMC setting |
+| --- | ---: |
+| `halofit_version` | `mead2020` |
+| `AccuracyBoost` | 1.05 |
+| `k_per_logint` | 10 |
+| `kmax` (Mpc⁻¹) | 10 |
+| `lens_potential_accuracy` | 1 |
+| `nnu` | 3.046 |
+| `standard_neutrino_neff` | 3.046 |
+| `num_massive_neutrinos` | 1 |
+| `mnu` (eV) | 0.06 |
+
 ## :interrobang: FAQ: What does this project's snapshot hold? <a name="frozen_copy"></a>
 
 [The shared checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_frozen)
@@ -3258,3 +3261,4 @@ The command evaluates each feedback model once, writes its vector and
 dataset file under `frozen/data/`, and updates the checksums in the
 manifest. Review the printed $`\chi^2`$ values of both steps before
 you commit them. They become the references of the tests.
+
