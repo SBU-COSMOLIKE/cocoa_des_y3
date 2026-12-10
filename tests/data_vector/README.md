@@ -50,6 +50,8 @@ and they also look for bugs. They fall into four groups:
 - **Sensitivity to physics choices.** The tests measure how much the
   likelihood changes between sensible choices of physics, such as
   HMCode2020 and EuclidEmulator2 for the nonlinear matter power spectrum.
+  These comparisons report the differences; they do not require
+  agreement within the numerical tolerance.
 
 The tests do not read the example yamls at the project root, but
 baseline copies of those examples in `tests/baseline_yamls/`, which only
@@ -203,15 +205,6 @@ configurations and test numbers; the appendix
 | `test_matter_power.py` | DES Y3 | frozen FAST-PT reference | 9-10 |
 | `test_matter_power.py` | DES Y3 | CFASTPT versus FASTPT sweep | 15-17 |
 | `test_matter_power.py` | DES Y3 | EE2 comparison and race condition | 18-19 |
-
-The checks fall into three groups:
-
-- input and state-update checks catch implementation errors;
-- numerical convergence checks test whether a calculation meets the
-  $`\Delta\chi^2 < 0.2`$ target;
-- comparisons between different physical models, such as HMCode2020
-  against EuclidEmulator2, report the differences and do not require
-  agreement within the numerical tolerance.
 
 # Running the tests <a name="run_tests"></a>
 
