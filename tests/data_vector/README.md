@@ -350,10 +350,9 @@ points per configuration**. Each draw varies the cosmology and the
 nuisance parameters together. The points are drawn once, from a fixed
 seed that the test saves, and every candidate integration setting is
 evaluated at these same points, so a difference between two
-candidates comes from the setting alone. A separate comparison covers the ten stress points: ten demanding
-points taken from the 50-point numerical-accuracy check (the section
-[Broad-prior stress points](#native_integration_selection) states how
-they are chosen). The MCMC settings must give $`\Delta\chi^2<0.2`$
+candidates comes from the setting alone. A separate comparison covers the ten stress points; the section
+[Broad-prior stress points](#native_integration_selection)
+states how they are chosen. The MCMC settings must give $`\Delta\chi^2<0.2`$
 at every focused point.
 
 For cosmic shear and 3×2pt, the focused points of each probe are read
