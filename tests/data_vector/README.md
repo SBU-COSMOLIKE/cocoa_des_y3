@@ -13,9 +13,8 @@ its recommended copy.
 
 The tests compare against a saved snapshot of the project, the folder
 `frozen/`. In this guide, "frozen" means "stored in that snapshot". The
-snapshot and its checksum list `manifest_sha256.json` are in the parent
-`tests/` directory. "Native" means the CosmoLike C library, as opposed
-to CAMB and the Python wrappers.
+snapshot is in the parent `tests/` directory. "Native" means the
+CosmoLike C library, as opposed to CAMB and the Python wrappers.
 
 The tests check three things:
 
