@@ -25,9 +25,10 @@ The tests check three things:
     the MCMC walkers concentrate their inference;
   - points across the broad prior.
 
-Separate comparisons test the hybrid emulator pipeline against CAMB.
-In the hybrid pipeline, called EMUL2, neural-network emulators replace
-CAMB and CosmoLike still computes the projections.
+Separate comparisons test the hybrid emulator pipeline, called EMUL2,
+against CAMB. The pipeline is hybrid because it emulates only the CAMB
+part: neural-network emulators replace CAMB, while CosmoLike still
+computes the projections.
 
 The tests measure numerical accuracy with the prediction distance:
 
