@@ -66,7 +66,7 @@ setting may exceed it.
 
 Keeping $`\Delta\chi^2 < 0.2`$ is much harder across the broad prior
 than near the fiducial, for two reasons.
-Its points reach parameter values far from the fiducial (large
+The broad-prior points reach parameter values far from the fiducial (large
 $`A_s`$, $`\Omega_m`$ or intrinsic-alignment amplitudes, for example),
 where the signal is larger, while the covariance stays at its fiducial
 value; a numerical error that is a fixed fraction of the signal then
