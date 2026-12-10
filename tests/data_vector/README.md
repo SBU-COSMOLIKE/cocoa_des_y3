@@ -262,7 +262,7 @@ decide.
 To run every test as one SLURM job on a cluster, see the appendix
 [Running the tests on a cluster](#hpc_mpi_accuracy).
 
-# Native integration accuracy (`test_accuracy.py`) <a name="native_integration_accuracy"></a>
+# Native integration accuracy <a name="native_integration_accuracy"></a>
 
 Every angular power spectrum $`C_\ell`$ is an integral along the line
 of sight, which the CosmoLike C library computes as a weighted sum at a
@@ -618,7 +618,7 @@ python projects/des_y3/tests/data_vector/generate_native_integration_figure.py \
 Without an argument, the script redraws the published Figure 6 from
 `tests/data_vector/figures`.
 
-# Accuracy checks (`test_accuracy.py`) <a name="accuracy_checks"></a>
+# Accuracy checks <a name="accuracy_checks"></a>
 
 These checks start from the MCMC integration settings selected in the
 [native check](#native_integration_accuracy). They read the frozen
@@ -2455,7 +2455,7 @@ with status zero. Wrong bin edges, missing baryon components and
 out-of-date FAST-PT tables must exit with status 1 and print the
 message for that case. The pass line says which outcome the test checked.
 
-# The photo-z convention checks (`test_photoz_conventions.py`) <a name="photoz_conventions"></a>
+# The photo-z convention checks <a name="photoz_conventions"></a>
 
 A photo-z (photometric redshift) is a galaxy redshift estimated from
 broadband colors, and the analysis reads the resulting source and lens
@@ -2561,7 +2561,7 @@ of left bin edges (`Z_LOW`).
 **Figure 12.** Change of the cosmic-shear prediction with linear and
 Steffen interpolation of n(z), against the cubic spline.
 
-## Redshift-table state (`test_nz_cache_roundtrip.py`) <a name="nz_cache_roundtrip"></a>
+## Redshift-table state <a name="nz_cache_roundtrip"></a>
 
 The round-trip check runs on synthetic redshift histograms, without
 CAMB. It changes one reading convention, reconstruction or
@@ -2677,7 +2677,7 @@ suppression table to the nonlinear power. It checks that the linear
 power stays the same and that clearing the table restores the
 nonlinear power of the default calculation.
 
-# Frozen emulator checks (`test_emul2.py`) <a name="advisory_checks"></a>
+# Frozen emulator checks <a name="advisory_checks"></a>
 
 At the frozen NLA fiducials, the drift checks (cosmic shear and 3×2pt)
 compare the EMUL2 likelihood score, the fit χ², with its frozen value.
@@ -2730,7 +2730,7 @@ answers a different question: it
 compares the EMUL2 and CAMB prediction vectors at the same cosmology
 and nuisance parameters, with the full survey precision.
 
-# Scale-cut diagnostics (`test_scale_cut_diagnostics.py`) <a name="scale_cut_diagnostics"></a>
+# Scale-cut diagnostics <a name="scale_cut_diagnostics"></a>
 
 A scale cut removes the data points that depend on wavenumbers outside
 the trusted range of the matter-power model, and choosing one requires
