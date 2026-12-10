@@ -1,0 +1,85 @@
+{
+  "probe": "shear",
+  "rows_per_table": 25,
+  "columns": [
+    "As_1e9",
+    "DES_A1_1",
+    "DES_A1_2",
+    "DES_A2_1",
+    "DES_A2_2",
+    "DES_BTA_1",
+    "DES_DZ_S1",
+    "DES_DZ_S2",
+    "DES_DZ_S3",
+    "DES_DZ_S4",
+    "DES_M1",
+    "DES_M2",
+    "DES_M3",
+    "DES_M4",
+    "H0",
+    "ns",
+    "omegab",
+    "omegam",
+    "w",
+    "w0pwa"
+  ],
+  "sha256": {
+    "prior_25_joint.txt": "078dc3d15abed3c740a4df1198bd0aa764b895bebd33f3867b43088790a29913",
+    "focused_25_joint.txt": "408d8bd7ed169dfb657253829cb7c163a66c1ef127219b256f2d28c9f6a60f97"
+  },
+  "benchmark_at_generation": {
+    "file": "benchmark.yaml",
+    "sha256": "916e6a6a6d43faa44ac7d0883bbd35f3df1361bc217f8562fe6f8593a18cc07b"
+  },
+  "broad": {
+    "source": "prior_25_joint.txt",
+    "method": "The committed broad table, recorded by fisher_region.py joint-points; the draw that wrote it is not part of this record."
+  },
+  "focused": {
+    "source": "focused_nuisance_25.npz",
+    "source_sha256": "dfc7f48e6a96e0f1aa23d0f762cd5a15f680f52a2413c3d4cc708915b1c9eaff",
+    "original_cosmology_table": "focused_25.txt",
+    "original_cosmology_table_sha256": "647e418b57d46db001efe87e9bd7afa897156d2aba8b0d79c4a92d306109c995",
+    "region": "reference.json center and bounded_covariance.txt",
+    "seed": 10137,
+    "proposal_indices": [
+      4,
+      5,
+      6,
+      7,
+      11,
+      12,
+      14,
+      19,
+      21,
+      27,
+      32,
+      36,
+      37,
+      67,
+      119,
+      141,
+      187,
+      210,
+      219,
+      257,
+      259,
+      299,
+      306,
+      319,
+      336
+    ],
+    "rejected": {
+      "bounds": 72,
+      "duplicate": 0,
+      "emul2_support": 11,
+      "group_full": 215,
+      "joint_95": 14,
+      "prior": 0
+    },
+    "method": "Shared draw_focused_rows: Gaussian proposals center + L g with L L^T the bounded covariance; 13 rows with r2 = g.g inside the joint 68% region and 12 between 68% and 95%. Proposals pass the Fisher bounds, the analysis box, omegabh2 < 0.035, the benchmark priors, the matched EMUL2 support and the CAMB sigma8 window.",
+    "nla_fixed_columns": {},
+    "tatt_fixed_for_native_crosscheck": {},
+    "scope": "The native TATT response is evaluated on the NLA focused rows with its extra coefficients fixed. These points do not independently sample the TATT nuisance posterior."
+  }
+}

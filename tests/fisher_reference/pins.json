@@ -1,3 +1,5 @@
 {
+ "fisher_reference/3x2pt/focused_nuisance_25.npz": "8f7e60d1dcdebb6adc38a806aac544eb5d09a65417be9e04308e3d79997e8fba",
+ "fisher_reference/focused_nuisance_25.npz": "d4ad9de238354465ec62989a608e39788da39af8eaf267476a88427ca86193fb",
  "nmodels_points_example2.npz": "5439cefee52d5cdfd007ef43a4a4efcd17afa7ef1187b06c97afe1fe6a34ee80"
 }
