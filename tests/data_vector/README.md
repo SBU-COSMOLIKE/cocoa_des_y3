@@ -75,12 +75,13 @@ Second, at those values more of the signal also comes from small scales and high
 multipoles, where the integration grids and the multipole range chosen
 near the fiducial are least accurate.
 
-Third, large intrinsic-alignment parameters make the integrals harder
-at specific parameter values. The intrinsic-alignment terms can partly
+Third, some parameter values make the integrals harder in ways
+specific to the physics they switch on. Large intrinsic-alignment
+parameters are one example. The intrinsic-alignment terms can partly
 cancel the lensing signal, so the prediction becomes a small difference
 of large terms, and a small relative error in each term becomes a large
 relative error in the total. An alignment amplitude that grows steeply
-with redshift also makes these terms largest in the highest-redshift
+with redshift can also make these terms largest in the highest-redshift
 source bins.
 
 The postprocessing settings, applied when the chain is
