@@ -49,8 +49,10 @@ that would write a yaml or a record from the failed result. A few
 checks, the accuracy and emulator comparisons, are advisory: they
 report their distances and never fail.
 
-The CosmoLike core describes how each shared check works, in
-[the shared data-vector checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_checks).
+Many checks are shared: the same test code runs in every CosmoLike
+project, and only the project's examples, data and settings change. The
+CosmoLike core README explains how each shared check works, in its
+section [The shared data-vector checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_checks).
 This guide records what DES Y3 runs and what it measured.
 
 # Table of contents
