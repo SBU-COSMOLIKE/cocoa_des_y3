@@ -443,7 +443,7 @@ def _native_reference(
     )
 
 
-# The published place of the native scan records (Figure 6 of the README);
+# The published place of the native scan records (Figure 1 of the README);
 # in a run of run_end_to_end.sh its copy in RUN/tests/ (u.test_output).
 NATIVE_PUBLISHED = u.test_output("data_vector/figures")
 
@@ -476,7 +476,7 @@ def install_native(
     """Install a native scan's records and compare its postprocessing choice.
 
     Steps:
-      1. read the published selection (the gray band of Figure 6);
+      1. read the published selection (the gray band of Figure 1);
       2. copy the six per-likelihood tables, the selection table and
          the figure (png, pdf) from directory into published;
       3. compare the new selected setting with the one of step 1.
