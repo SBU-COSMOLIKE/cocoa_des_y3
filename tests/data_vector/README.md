@@ -86,10 +86,13 @@ source bins.
 
 The postprocessing settings, applied when the chain is
 importance-sampled, are chosen to bring every broad point back below
-0.2. The chain rarely visits those far regions, so the few points
-it draws there should carry little weight. Whether importance sampling
-fully corrects them has not been tested; a user who is unsure can run
-the whole MCMC at the postprocessing settings.
+0.2, and the tests check the result at every broad point. Importance
+sampling has its own limit: it only reweights the points the chain
+already holds, so it cannot correct a large shift of the posterior,
+which would need points the chain never drew. The chain rarely visits
+the far regions where the MCMC settings fail, so such a shift is not
+expected; a user who is unsure can run the whole MCMC at the
+postprocessing settings.
 
 The frozen-reference checks also catch race conditions. A race
 condition is a bug in which several evaluations in a row corrupt a
