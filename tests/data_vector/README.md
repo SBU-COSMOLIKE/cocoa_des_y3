@@ -1563,8 +1563,8 @@ $`\sqrt{70}`$, level 0, both exits off (bound 0.002).
 | Cap 600, both exits off (stability) | 50 broad | 0.012 |
 
 **Table 22.** Settings scan against cap 800 with both exits off.
-[Focused selection](nonlimber_settings_scan_focused.txt) ·
-[Broad comparison](nonlimber_settings_scan.txt)
+[Focused selection](figures/nonlimber_settings_scan_focused.txt) ·
+[Broad comparison](figures/nonlimber_settings_scan.txt)
 
 | Setting, against level 7 at cap 400 | 50 broad | 3 boundary |
 | --- | ---: | ---: |
