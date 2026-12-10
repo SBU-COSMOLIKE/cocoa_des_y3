@@ -35,7 +35,11 @@ Run from Cocoa/ with the cocoa environment active and start_cocoa.sh
 sourced:
 
     python projects/des_y3/tests/data_vector/galaxy_shear_limber_scan.py \\
-        --output projects/des_y3/tests/data_vector/figures/galaxy_shear_limber_scan.json
+        --output projects/des_y3/chains/<folder>/galaxy_shear_limber_scan.json
+
+The published record is tests/data_vector/figures/galaxy_shear_limber_scan.json;
+run_end_to_end.sh writes it into the run folder, and publish --kind run
+copies it into tests/.
 """
 
 import argparse

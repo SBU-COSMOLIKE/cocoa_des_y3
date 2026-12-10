@@ -257,7 +257,9 @@ def _ordinary_nonlimber_inputs(
     from cobaya.yaml import yaml_load_file
 
     assert not tatt
-    path = Path(__file__).resolve().parents[1] / example
+    # the run's copy in a run of run_end_to_end.sh (its selections write
+    # the benchmark there), else the committed benchmark
+    path = u.test_input(example)
     info = yaml_load_file(str(path))
     point = info.pop("sampler")["evaluate"]["override"]
     return info, point
@@ -266,10 +268,10 @@ def _ordinary_nonlimber_inputs(
 def _benchmark_nonlimber_settings():
     """Return the non-Limber settings the 3x2pt benchmark runs with.
 
-    The focused non-Limber selection (nonlimber_settings_scan.py
-    --apply-selection) writes the chosen tolerances into the class yaml and
-    into this benchmark, so the expected values are read here, not written
-    as literals: a new default needs no edit of this file.
+    The focused non-Limber selection of a test run writes the chosen
+    tolerances into the run's copy of this benchmark (u.test_input), so the
+    expected values are read here, not written as literals: a new default
+    needs no edit of this file.
 
     Returns:
       ((gg tolerance, gs tolerance), lmax_nonlimber) of the benchmark's
@@ -277,7 +279,7 @@ def _benchmark_nonlimber_settings():
     """
     from cobaya.yaml import yaml_load_file
 
-    path = Path(__file__).resolve().parents[1] / "fisher_reference" / "3x2pt" / "benchmark.yaml"
+    path = u.test_input("fisher_reference/3x2pt/benchmark.yaml")
     block = yaml_load_file(str(path))["likelihood"]["des_y3.combo_3x2pt"]
     tolerances = (block["nonlimber_tolerance_gg"], block["nonlimber_tolerance_gs"])
     return tolerances, block["lmax_nonlimber"]

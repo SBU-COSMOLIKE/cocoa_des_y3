@@ -3,6 +3,7 @@ from pathlib import Path
 
 from cobaya.yaml import yaml_load_file
 
+from shared_test_units.baseline_yamls import test_output, yaml_path
 from shared_test_units.nonlimber_bias import (
     BiasStudy,
     check_focused_agreement,
@@ -22,18 +23,21 @@ SCAN_REFERENCE_CAPS = (600, 800)
 def selected_cap():
     """Return the MCMC cap of the example the study starts from.
 
-    The cap is the lmax_nonlimber of EXAMPLE_EVALUATE2.yaml when that
-    yaml pins it, else the one of the class yaml likelihood/
-    combo_3x2pt.yaml, where the focused non-Limber selection of the
-    end-to-end run writes it (nonlimber_settings_scan.py
-    --apply-selection). No person chooses it.
+    The cap is the lmax_nonlimber of the baseline copy of
+    EXAMPLE_EVALUATE2.yaml the tests read (yaml_path; in a test run the
+    working copy), where the focused
+    non-Limber selection of the end-to-end run writes it
+    (nonlimber_settings_scan.py --apply-selection); the class yaml
+    likelihood/combo_3x2pt.yaml gives it only when the copy leaves it
+    out. No person chooses it.
 
     Returns:
       the cap, an int.
     """
     project = Path(__file__).resolve().parents[2]
     cap = yaml_load_file(str(project / "likelihood" / "combo_3x2pt.yaml"))["lmax_nonlimber"]
-    example = yaml_load_file(str(project / "EXAMPLE_EVALUATE2.yaml"))
+    baseline = yaml_path(tests_dir=project / "tests", relative="EXAMPLE_EVALUATE2.yaml")
+    example = yaml_load_file(str(baseline))
     block = example["likelihood"]["des_y3.combo_3x2pt"] or {}
     return int(block.get("lmax_nonlimber", cap))
 
@@ -87,7 +91,12 @@ prediction = study.prediction
 windows_stage = study.windows_stage
 # The published study (README, the quadratic-bias engine study):
 # --seed-published reads its inputs, --install refreshes its records.
-PUBLISHED = Path(__file__).resolve().parent / "figures" / "nonlimber_bias225"
+# In a run of run_end_to_end.sh the run's copy of the folder (RUN/tests/,
+# baseline_yamls.test_output), which --install then writes.
+PUBLISHED = Path(test_output(
+    tests_dir=Path(__file__).resolve().parents[1],
+    relative="data_vector/figures/nonlimber_bias225",
+))
 
 
 def main(u, ci, argv):

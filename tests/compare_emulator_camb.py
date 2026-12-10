@@ -136,8 +136,27 @@ def fisher_calibration_columns(
 
 
 # Each probe has its own saved benchmark folder: "shear" is
-# tests/fisher_reference/, "3x2pt" is tests/fisher_reference/3x2pt/.
+# tests/fisher_reference/, "3x2pt" is tests/fisher_reference/3x2pt/ (in a
+# run of run_end_to_end.sh the run's copy, reference_folder()).
 BENCHMARK_PROBES = ("shear", "3x2pt")
+
+
+def reference_folder():
+    """Return tests/fisher_reference, or its copy in a test run (RUN/tests/).
+
+    The run's copy holds the benchmark yamls the run's selections wrote
+    (baseline_yamls.test_input), so E5 and the FoM screens compute at
+    the run's MCMC settings.
+
+    Returns:
+      the folder (Path).
+    """
+    from shared_test_units.baseline_yamls import test_input
+
+    return Path(test_input(
+        tests_dir=project / "tests",
+        relative="fisher_reference",
+    ))
 
 
 # The finite-difference step of the standard benchmarks: their TATT
@@ -161,22 +180,32 @@ def standard_fisher_center(
 
     The screen opens the dark-energy coordinates at the Evaluate fiducial
     (w0 = -1, wa = 0): the benchmark's evaluate override, updated with the
-    Evaluate example's override and its fixed w and w0pwa. Its full CPL
-    matrix also gives the conditional LCDM amplitude-matter target.
+    Evaluate example's override and its fixed w and w0pwa. The example is
+    read from its baseline copy (tests/baseline_yamls/, or the working
+    copy of a test run: baseline_yamls.yaml_path), so an edit of the
+    user's example does not move the center. Its full CPL matrix also gives
+    the conditional LCDM amplitude-matter target.
 
     Arguments:
-      probe = "shear" (EXAMPLE_EVALUATE1.yaml) or "3x2pt" (EXAMPLE_EVALUATE2.yaml).
+      probe = "shear" (tests/baseline_yamls/EXAMPLE_EVALUATE1.yaml) or "3x2pt"
+              (tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml).
 
     Returns:
       {parameter name: value} of the center.
     """
     from cobaya.yaml import yaml_load_file
 
-    benchmark_yaml = project / "tests/fisher_reference" / "benchmark.yaml"
+    benchmark_yaml = reference_folder() / "benchmark.yaml"
     if "shear" != probe:
-        benchmark_yaml = project / "tests/fisher_reference" / probe / "benchmark.yaml"
+        benchmark_yaml = reference_folder() / probe / "benchmark.yaml"
     number = 1 if "shear" == probe else 2
-    evaluate = yaml_load_file(str(project / f"EXAMPLE_EVALUATE{number}.yaml"))
+    from shared_test_units.baseline_yamls import yaml_path
+
+    evaluate_yaml = yaml_path(
+        tests_dir=project / "tests",
+        relative=f"EXAMPLE_EVALUATE{number}.yaml",
+    )
+    evaluate = yaml_load_file(str(evaluate_yaml))
     settings = yaml_load_file(str(benchmark_yaml))
     center = dict(settings["sampler"]["evaluate"]["override"])
     center.update(evaluate["sampler"]["evaluate"]["override"])
@@ -210,9 +239,9 @@ def standard_fom_inputs(
     from cobaya.input import update_info
     from cobaya.yaml import yaml_load_file
 
-    benchmark_yaml = project / "tests/fisher_reference" / "benchmark.yaml"
+    benchmark_yaml = reference_folder() / "benchmark.yaml"
     if "shear" != probe:
-        benchmark_yaml = project / "tests/fisher_reference" / probe / "benchmark.yaml"
+        benchmark_yaml = reference_folder() / probe / "benchmark.yaml"
     info = yaml_load_file(str(benchmark_yaml))
     info.pop("sampler", None)
     info.pop("output", None)
@@ -266,8 +295,9 @@ def main(
         "--matched-mcmc",
         type=Path,
         default=None,
-        help="--mcmc-w0wa: the MCMC yaml the Fisher matches (default "
-             "mcmc/EXAMPLE_MCMC3.yaml shear, EXAMPLE_MCMC4.yaml 3x2pt)",
+        help="--mcmc-w0wa: the MCMC yaml the Fisher matches (default the "
+             "baseline yamls tests/baseline_yamls/mcmc/EXAMPLE_MCMC3.yaml "
+             "shear, EXAMPLE_MCMC4.yaml 3x2pt)",
     )
     parser.add_argument(
         "--fom-pairs",
@@ -427,7 +457,7 @@ def main(
     if args.matched_folder is not None or args.matched_mcmc is not None:
         parser.error("--matched-folder/--matched-mcmc require --mcmc-w0wa")
     import cosmolike_des_y3_interface as ci
-    benchmark = project / "tests/fisher_reference"
+    benchmark = reference_folder()
     if "shear" != args.probe:
         benchmark /= args.probe
     benchmark_yaml = benchmark / "benchmark.yaml"

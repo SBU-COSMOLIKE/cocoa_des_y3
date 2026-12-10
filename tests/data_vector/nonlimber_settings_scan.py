@@ -416,8 +416,13 @@ def apply_selection(
     project,  # project folder whose yamls are written
     change_log,  # tab-separated log of every yaml change, or None
     write=False,  # True writes the yamls; False only reports
+    yamls=None,  # the working copies of a test run to write instead, or None
 ):
     """Make the MCMC setting of a focused record the default, then publish it.
+
+    With yamls (a test run) the selection goes into the working copies of
+    the run (apply_selected_settings.apply_working) and nothing is
+    published: the record stays in the run folder.
 
     Steps:
       1. read the selected MCMC setting of source;
@@ -445,6 +450,30 @@ def apply_selection(
     if text is None:
         raise ValueError(f"{source} names no selected MCMC setting")
     values = parse_selection(text)
+    if yamls is not None:
+        from apply_selected_settings import apply_working
+
+        made = apply_working(
+            folder=yamls,
+            likelihoods=NONLIMBER_DEFAULTS,
+            values=values,
+            selection="nonlimber_settings_scan.py --bank focused",
+            change_log=change_log,
+        )
+        print(f"working copies: MCMC non-Limber default {text} ({len(made)} yaml "
+              f"lines changed in {yamls})", flush=True)
+        # in a test run the record goes into the run's copy of the published
+        # file (RUN/tests/...), where publish --kind run finds it; never
+        # into tests/
+        from shared_test_units.baseline_yamls import run_tests_dir
+
+        if run_tests_dir() is not None:
+            relative = os.path.relpath(RECORD_FILES["focused"], TESTS_DIR)
+            run_record = os.path.join(run_tests_dir(), relative)
+            os.makedirs(os.path.dirname(run_record), exist_ok=True)
+            shutil.copyfile(source, run_record)
+            print(f"Installed {run_record}", flush=True)
+        return 0
     made = apply_defaults(
         project=project,
         likelihoods=NONLIMBER_DEFAULTS,
@@ -638,7 +667,17 @@ def load_scan_inputs(
             example=example,
             high_accuracy=False,
         )
-        configuration = u.EXAMPLES[example]["provenance"]
+        # the committed name of the yaml (a run's working copy is labelled
+        # as its baseline yaml), so the record does not name a job folder
+        from shared_test_units.baseline_yamls import stable_path
+
+        # realpath: stable_path resolves symbolic links, so the project
+        # folder is resolved too
+        project_dir = os.path.realpath(os.path.dirname(TESTS_DIR))
+        configuration = os.path.relpath(
+            stable_path(os.path.join(project_dir, u.EXAMPLES[example]["provenance"])),
+            project_dir,
+        )
     else:
         # the frozen configuration is checked against the SHA-256 manifest
         # of tests/frozen/ before it is used
@@ -762,7 +801,14 @@ def read_shipped_values(likelihood_name):
     for key in SHIPPED_KEYS:
         if key in source:
             values[key] = source[key]
-    return values, project_relative(path) + " + " + project_relative(source_path)
+    # the committed name of the yaml (a run's working copy is labelled as
+    # its baseline yaml), so the record does not name a job folder;
+    # realpath: stable_path resolves symbolic links
+    from shared_test_units.baseline_yamls import stable_path
+
+    project_dir = os.path.realpath(os.path.dirname(TESTS_DIR))
+    source_label = os.path.relpath(stable_path(source_path), project_dir)
+    return values, project_relative(path) + " + " + source_label
 
 
 def build_settings(space):
@@ -1717,6 +1763,13 @@ def summarize_scan(
         "selection order of the eligible rows, cheapest first, as "
         "(cap, tol gg, tol gs): " + ", ".join(order_text),
     ]
+    # every CosmoLike and CAMB setting of the scanned configuration, class
+    # defaults included, before the trial setters change the cap and the
+    # tolerances of each row
+    header.extend(u.settings_lines(
+        info=inputs["info"],
+        likelihood_name=inputs["likelihood"],
+    ))
     fallback = ("the smallest median delta chi2 over the points (a tie goes "
                 "to the earlier row of the order)")
     if "broad" == bank:
@@ -1846,6 +1899,13 @@ def main():
              "project; a copy in dry runs)",
     )
     parser.add_argument(
+        "--yamls",
+        default=None,
+        metavar="WORKING_COPIES",
+        help="--apply-selection: write the working copies of a test run "
+             "(RUN/yamls) instead; nothing is published",
+    )
+    parser.add_argument(
         "--recompute-references",
         action="store_true",
         help="scan: compute the reference rows again and rewrite their "
@@ -1870,12 +1930,16 @@ def main():
         if target is None:
             target = os.path.join(project, os.path.relpath(RECORD_FILES["focused"],
                                                            os.path.dirname(TESTS_DIR)))
+        if args.yamls is not None and (args.write_yamls or args.project is not None):
+            parser.error("--yamls writes only the working copies; drop "
+                         "--write-yamls and --project")
         return apply_selection(source=args.apply_selection, target=target,
                                project=project, change_log=args.change_log,
-                               write=args.write_yamls)
-    if args.change_log is not None or args.project is not None or args.write_yamls:
-        parser.error("--change-log, --project and --write-yamls belong to "
-                     "--apply-selection")
+                               write=args.write_yamls, yamls=args.yamls)
+    if (args.change_log is not None or args.project is not None or args.write_yamls
+            or args.yamls is not None):
+        parser.error("--change-log, --project, --write-yamls and --yamls belong "
+                     "to --apply-selection")
     if args.recompute_references and (args.install_record is not None
                                       or args.apply_selection is not None):
         parser.error("--recompute-references belongs to a scan")

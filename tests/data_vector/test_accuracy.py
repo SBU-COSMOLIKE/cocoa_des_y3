@@ -428,7 +428,9 @@ def _native_reference(
     their region; tests/fisher_region.py draw writes the draws and their
     pins into tests/fisher_reference/pins.json.
     """
-    directory = os.path.join(u.TESTS_DIR, "fisher_reference")
+    # the run's copy in a run of run_end_to_end.sh (its benchmark yamls
+    # follow the run's selections), else the committed folder
+    directory = u.test_input("fisher_reference")
     if "example2" == example:
         return (
             os.path.join(directory, "3x2pt"),
@@ -441,8 +443,9 @@ def _native_reference(
     )
 
 
-# The published place of the native scan records (Figure 6 of the README).
-NATIVE_PUBLISHED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "figures")
+# The published place of the native scan records (Figure 6 of the README);
+# in a run of run_end_to_end.sh its copy in RUN/tests/ (u.test_output).
+NATIVE_PUBLISHED = u.test_output("data_vector/figures")
 
 
 def _native_selected_setting(
@@ -762,12 +765,15 @@ def apply_focused_native(
     figures=None,  # published records folder; None = <project>/tests/data_vector/figures
     change_log=None,  # tab-separated log of every yaml change, or None
     write=False,  # True writes the yamls and the records; False only reports
+    yamls=None,  # the working copies of a test run to write instead, or None
 ):
     """Make a focused native selection the MCMC default and publish its records.
 
     With write=False (the default) steps 2 and 3 only report: the yaml
     lines are printed as recommendations and logged, and nothing is
-    written.
+    written. With yamls (a test run), step 2 writes the working copies of
+    the run instead (apply_selected_settings.apply_working) and step 3 is
+    left out: the records stay in the run folder.
 
     Steps:
       1. read the selected setting of directory/focused_native_selection_
@@ -810,6 +816,31 @@ def apply_focused_native(
     values = {}
     for key, value in zip(projection_suites.NATIVE_KEYS, setting, strict=True):
         values[key] = value
+    if yamls is not None:
+        from apply_selected_settings import apply_working
+
+        made = apply_working(
+            folder=yamls,
+            likelihoods=FOCUSED_NATIVE_DEFAULTS[probe],
+            values=values,
+            selection=f"test_accuracy.py --select-focused-native ({probe})",
+            change_log=change_log,
+        )
+        print(f"working copies: MCMC native default of {probe} {values} "
+              f"({len(made)} yaml lines changed in {yamls})", flush=True)
+        # in a test run the records go into the run's copy of the published
+        # folder (RUN/tests/data_vector/figures), where publish --kind run
+        # finds them; never into tests/
+        from shared_test_units.baseline_yamls import run_tests_dir
+
+        if run_tests_dir() is not None:
+            run_figures = os.path.join(run_tests_dir(), "data_vector", "figures")
+            os.makedirs(run_figures, exist_ok=True)
+            for name in names:
+                shutil.copyfile(os.path.join(directory, name),
+                                os.path.join(run_figures, name))
+                print(f"Installed {os.path.join(run_figures, name)}", flush=True)
+        return 0
     made = apply_defaults(
         project=project,
         likelihoods=FOCUSED_NATIVE_DEFAULTS[probe],
@@ -1001,7 +1032,14 @@ if "__main__" == __name__:
         parser.add_argument("--write-yamls", action="store_true",
                             help="write the yamls and publish the records "
                                  "(default: report the changes only)")
+        parser.add_argument("--yamls", default=None, metavar="WORKING_COPIES",
+                            help="write the working copies of a test run "
+                                 "(RUN/yamls) instead; no record is published")
         args = parser.parse_args()
+        if args.yamls is not None and (args.write_yamls or args.project is not None
+                                       or args.figures is not None):
+            parser.error("--yamls writes only the working copies; drop "
+                         "--write-yamls, --project and --figures")
         raise SystemExit(apply_focused_native(
             directory=args.apply_focused_native,
             probe=args.probe,
@@ -1009,6 +1047,7 @@ if "__main__" == __name__:
             figures=args.figures,
             change_log=args.change_log,
             write=args.write_yamls,
+            yamls=args.yamls,
         ))
     elif sys.argv[1:2] == ["--cost-seed"]:
         import argparse

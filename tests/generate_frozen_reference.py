@@ -29,7 +29,8 @@ state against the manifest, then re-pins it):
     when none is listed).
   --draw-nmodels-points example2 draws the 50 broad points of the
     N-random-models check (tests/nmodels_points_example2.npz) from the
-    current EXAMPLE_EVALUATE2.yaml prior and writes the file digest into
+    prior of the baseline copy tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml
+    and writes the file digest into
     tests/fisher_reference/pins.json, which NMODELS_POINT_TABLES reads.
     No cosmological model runs; see draw_nmodels_points.
   --write-focused-draws example2 draws the 25 complete coordinate rows
@@ -45,6 +46,19 @@ state against the manifest, then re-pins it):
     inner and 12 shell rows without running a cosmological model.
   --nmodels-focused example2 [--mpi] adds the 25 pushed vectors for
     the joint Fisher-region check, preserving the original 50 rows.
+
+The baseline yamls of the tests (tests/baseline_yamls/, listed in
+cocoa_test_utils.BASELINE_YAMLS; shared_test_units/baseline_yamls.py).
+These modes never touch frozen/:
+  --write-baseline-yamls creates the first copies, once: each
+    likelihood block with every option of its class yaml. It refuses to
+    run when a copy exists (later changes are reviewed developer edits)
+    and refuses a copy that would compute differently from its example.
+  --check-baseline-yamls [--report-output FILE] fails on a missing
+    copy, a class option a copy leaves out or a CAMB block without the
+    pinned keys, then prints the settings in which each example differs
+    from its copy (report only).
+  --report-baseline-yamls [--report-output FILE] prints that report only.
 """
 
 import os
@@ -80,8 +94,8 @@ def draw_nmodels_points(example):
     """Draw and pin the 50 broad points of the N-random-models check.
 
     The design is the box-prior stress sample of the shared harness
-    (CocoaTestHarness.nmodels_points), drawn from the live example yaml
-    instead of the frozen configuration:
+    (CocoaTestHarness.nmodels_points), drawn from the baseline copy of
+    the example yaml instead of the frozen configuration:
       1. model m (0 <= m < 50) seeds numpy.random.default_rng(137 + m)
          (RANDOM_MODEL_SEED + m);
       2. in sorted name order, every sampled parameter with a uniform
@@ -199,7 +213,19 @@ def draw_nmodels_points(example):
     return 0
 
 
+# the modes of the baseline yamls run before freeze_main, so they
+# never reach its --overwrite path
+BASELINE_MODES = (
+    "--write-baseline-yamls",
+    "--check-baseline-yamls",
+    "--report-baseline-yamls",
+)
+
+
 if "__main__" == __name__:
+    for mode in BASELINE_MODES:
+        if mode in sys.argv:
+            sys.exit(u.baseline_main(u=u, argv=sys.argv[1:]))
     if "--draw-nmodels-points" in sys.argv:
         position = sys.argv.index("--draw-nmodels-points")
         sys.exit(draw_nmodels_points(sys.argv[position + 1]))

@@ -2,7 +2,10 @@
 
 What the script decides. The w0wa examples (mcmc/EXAMPLE_MCMC3.yaml for
 cosmic shear, mcmc/EXAMPLE_MCMC4.yaml for 3x2pt) compute the theory with
-CAMB and CosmoLike. Both codes have accuracy controls: stricter values give
+CAMB and CosmoLike. The script computes with their baseline copies
+(tests/baseline_yamls/mcmc/), which a user's edit of an example does not
+change; it never writes a baseline copy. Both codes have accuracy
+controls: stricter values give
 a more accurate data vector and cost more time. The script chooses the
 values the MCMC examples ship, and the values a postprocessing run (the
 chains evaluated again, for example with Cobaya's post) should use.
@@ -90,8 +93,9 @@ evaluates nothing; --points rebuilds the point banks from a certified Fisher
 reference (--fisher-input); --plot draws the LCDM and w0wa 3x2pt records
 (the records on disk; a record that differs from the last commit gets a
 warning);
---validate-production checks that the example yaml still holds the
-committed selection; --apply-selection reports the selected controls of
+--validate-production checks that the user's example yaml
+(mcmc/EXAMPLE_MCMC<n>.yaml) still holds the committed selection;
+--apply-selection reports the selected controls of
 the record of --output (for example a new --run) that differ from the
 example yaml (lines that start with "RECOMMENDED"; --change-log FILE logs
 them), and with --write-yamls writes them into the example yaml (--yaml
@@ -108,7 +112,8 @@ w0wa_accuracy/<probe>/ (--output); the evaluation files of --preflight,
 Model inputs: --pairs "x1:y1,x2:y2" names the parameter planes of the
 record contours and of --plot (shared_test_units.figures.resolve_pairs;
 default omegam:As_1e9,w:wa, keeping the planes the points carry);
---lcdm-example replaces the LCDM example (EXAMPLE_MCMC1/2) whose fixed
+--lcdm-example replaces the LCDM example (the baseline copy of
+EXAMPLE_MCMC1/2) whose fixed
 values define the LCDM timing rows and whose controls start the ladder.
 """
 import argparse
@@ -144,7 +149,8 @@ OUTPUT = SCRIPT.with_name('w0wa_accuracy')
 # the worker processes write and the driver reads back. These files are not
 # records; chains/ keeps them out of git. One subfolder per probe.
 WORK = PROJECT / 'chains' / 'w0wa_accuracy'
-# Probe name -> number n of its w0wa example, mcmc/EXAMPLE_MCMC<n>.yaml.
+# Probe name -> number n of its w0wa example, mcmc/EXAMPLE_MCMC<n>.yaml
+# (read from its baseline copy, test_yaml()).
 PROBES = {'shear': 3, '3x2pt': 4}
 # Probe name -> number n of its LCDM example, mcmc/EXAMPLE_MCMC<n>.yaml:
 # the first candidate's controls and the LCDM timing rows come from it
@@ -288,10 +294,11 @@ def dependencies():
     return u, np, update_info, yaml_load_file, Parameterization, Prior
 
 
-def configuration(probe):
+def configuration(probe, path=None):
     """Read the w0wa example of one probe and check its physics choices.
 
-    Reads mcmc/EXAMPLE_MCMC<n>.yaml (n from PROBES), removes the sampler and
+    Reads the baseline copy test_yaml('mcmc/EXAMPLE_MCMC<n>.yaml') (n
+    from PROBES), or path when given, removes the sampler and
     output blocks, turns on Cobaya's timers (the workers read per-component
     times from them) and fills the defaults with update_info. The physics
     must be the one the selection is made for: one survey likelihood, CAMB
@@ -300,6 +307,8 @@ def configuration(probe):
 
     Arguments:
       probe = 'shear' or '3x2pt'.
+      path = another yaml of the same probe (the --yaml target of
+             --apply-selection), or None for the baseline copy.
 
     Returns:
       (info, name): the full Cobaya input dict and the likelihood name.
@@ -317,7 +326,9 @@ def configuration(probe):
         parameterization,
         prior,
     ) = dependencies()
-    source = PROJECT / 'mcmc' / f'EXAMPLE_MCMC{PROBES[probe]}.yaml'
+    source = test_yaml(f'mcmc/EXAMPLE_MCMC{PROBES[probe]}.yaml')
+    if path is not None:
+        source = Path(path).resolve()
     info = load(str(source))
     info.pop('sampler', None)
     info.pop('output', None)
@@ -409,7 +420,7 @@ def candidates(info, like, probe, lcdm_path=None):
     base = {'likelihood': deepcopy(info['likelihood'][like]),
             'camb': deepcopy(info['theory']['camb']['extra_args'])}
     base['likelihood'].update(lcdm_start_controls(probe, lcdm_path))
-    base['likelihood']['lmax'] = 50000 if 'shear' == probe else 50000
+    base['likelihood']['lmax'] = 50000
     base['camb'].update(LCDM_CAMB)
     ladder = [('base', deepcopy(base))]
     if '3x2pt' == probe:
@@ -436,20 +447,83 @@ def candidates(info, like, probe, lcdm_path=None):
     return ladder, finer
 
 
+def test_yaml(relative):
+    """Return the yaml the tests read for one example.
+
+    The baseline copy tests/baseline_yamls/<relative>, or the working copy
+    of a test run when COCOA_TEST_YAMLS names one (run_end_to_end.sh sets
+    it; shared_test_units.baseline_yamls.yaml_path). Never the user's
+    example <relative> itself.
+
+    Arguments:
+      relative = the example's path relative to the project, for example
+                 'mcmc/EXAMPLE_MCMC3.yaml'.
+
+    Returns:
+      the Path of the yaml.
+    """
+    # dependencies() puts cosmolike_core (shared_test_units) on the path
+    dependencies()
+    from shared_test_units.baseline_yamls import yaml_path
+    return Path(yaml_path(tests_dir=TESTS, relative=relative))
+
+
+def test_input(relative):
+    """Return the run's copy of a published file, else the committed one.
+
+    RUN/tests/<relative> in a run of run_end_to_end.sh (COCOA_TEST_RUN)
+    when that file exists, tests/<relative> otherwise
+    (shared_test_units.baseline_yamls.test_input).
+
+    Arguments:
+      relative = the path relative to tests/.
+
+    Returns:
+      the Path of the file.
+    """
+    # dependencies() puts cosmolike_core (shared_test_units) on the path
+    dependencies()
+    from shared_test_units.baseline_yamls import test_input as run_first
+    return Path(run_first(tests_dir=TESTS, relative=relative))
+
+
+def camb_theory_options(info):
+    """Return the CAMB theory options of a configuration, extra_args left out.
+
+    The candidate settings of the record hold the CAMB extra_args; the
+    other options of the CAMB block (path, stop_at_error, the Cobaya
+    defaults update_info filled in) complete the list of CAMB settings.
+
+    Arguments:
+      info = Cobaya input from configuration().
+
+    Returns:
+      {option: value} of theory.camb without extra_args; a value JSON
+      cannot store is written as its text (default=str), so the record
+      write after a long --run never fails on it.
+    """
+    options = {}
+    for key, value in info['theory']['camb'].items():
+        if 'extra_args' != key:
+            text = json.dumps(value, default=str)
+            options[key] = json.loads(text)
+    return options
+
+
 def lcdm_example(probe, path=None):
     """Return the path of the LCDM example of one probe.
 
     Arguments:
       probe = 'shear' or '3x2pt'.
-      path = the --lcdm-example yaml; None selects
-             mcmc/EXAMPLE_MCMC<n>.yaml with n from LCDM_PROBES.
+      path = the --lcdm-example yaml; None selects the baseline copy
+             test_yaml('mcmc/EXAMPLE_MCMC<n>.yaml') with n from LCDM_PROBES.
 
     Returns:
       Path of the yaml.
     """
     if path is not None:
         return Path(path).resolve()
-    return PROJECT / 'mcmc' / f'EXAMPLE_MCMC{LCDM_PROBES[probe]}.yaml'
+    return test_yaml(f'mcmc/EXAMPLE_MCMC{LCDM_PROBES[probe]}.yaml')
 
 
 def lcdm_twin_values(probe, info, path=None):
@@ -534,7 +608,7 @@ def verify_lcdm_start(probe, path=None):
     current = update_info(current)
     like = next(iter(current['likelihood'].values()))
     expected = lcdm_start_controls(probe, path)
-    expected['lmax'] = 50000 if 'shear' == probe else 50000
+    expected['lmax'] = 50000
     for key, value in expected.items():
         if like[key] != value:
             raise ValueError(f'{source}: LCDM {key} differs from its frozen starting control')
@@ -579,11 +653,10 @@ def bank(probe, info):
     ) = dependencies()
     root = REFERENCE / probe
     metadata = json.loads((root / 'reference.json').read_text())
-    from mcmc_w0wa_fisher import check_certification
+    from mcmc_w0wa_fisher import USABLE_QUALITIES, check_certification
     check_certification(reference=root, metadata=metadata)
-    if 'converged' != metadata['quality']:
-        raise ValueError(f'{root}: Fisher reference must be converged')
-    source = PROJECT / 'mcmc' / f'EXAMPLE_MCMC{PROBES[probe]}.yaml'
+    if metadata['quality'] not in USABLE_QUALITIES:
+        raise ValueError(f'{root}: Fisher reference quality must be one of {USABLE_QUALITIES}')
     from mcmc_w0wa_fisher import mcmc_support_hash
     if mcmc_support_hash(probe) != metadata['mcmc_support_sha256']:
         raise ValueError('Matched MCMC priors or physics changed; rebuild Fisher reference')
@@ -1224,7 +1297,7 @@ def runtime_preflight(probe, ladder, finer, points, output, mpi_comm=None):
     return records
 
 
-def validate_production(probe, info, like, record):
+def validate_production(probe, info, like, record, mcmc=None):
     """Check that the shipped example still runs the committed selection.
 
     Compares every CosmoLike control of NATIVE_NUMERICAL and every CAMB key
@@ -1236,6 +1309,8 @@ def validate_production(probe, info, like, record):
       info = Cobaya input of the example, from configuration().
       like = likelihood name, from configuration().
       record = the committed results.json contents.
+      mcmc = the yaml of info (the user's example), whose prior and
+             physics hash is compared; None for the baseline copy.
 
     Returns:
       nothing when everything matches.
@@ -1248,7 +1323,9 @@ def validate_production(probe, info, like, record):
     if differences:
         block, key, _, _ = differences[0]
         raise ValueError(f'Production {block} {key} differs from the saved selection')
-    if record['provenance']['prior_physics_sha256'] != provenance_support(probe):
+    from mcmc_w0wa_fisher import mcmc_support_hash
+    shipped = mcmc_support_hash(probe, mcmc=mcmc)
+    if record['provenance']['prior_physics_sha256'] != shipped:
         raise ValueError('Production prior or physics differs from the scored model')
 
 
@@ -2369,10 +2446,12 @@ def lcdm_record():
       points are in a different order.
     """
     import numpy as np
-    source = TESTS / 'data_vector/accuracy_nmodels75_example2_seed137.txt'
-    broad_path = TESTS / 'nmodels_points_example2.npz'
-    focused_path = TESTS / 'nmodels_focused_example2.npz'
-    contour_path = TESTS / 'fisher_reference/3x2pt/lcdm_accuracy_contours.json'
+    # the run's copies in a run of run_end_to_end.sh (stage 4 writes the
+    # scores there), else the committed files
+    source = test_input('data_vector/accuracy_nmodels75_example2_seed137.txt')
+    broad_path = test_input('nmodels_points_example2.npz')
+    focused_path = test_input('nmodels_focused_example2.npz')
+    contour_path = test_input('fisher_reference/3x2pt/lcdm_accuracy_contours.json')
     for path in (source, broad_path, focused_path, contour_path):
         warn_if_uncommitted(path)
     scores = np.loadtxt(source, ndmin=2)
@@ -2777,7 +2856,8 @@ def main():
     parser.add_argument('--fisher-input', type=Path)
     parser.add_argument('--lcdm-record', type=Path)
     parser.add_argument('--lcdm-example', type=Path, default=None,
-                        help='LCDM example yaml (default mcmc/EXAMPLE_MCMC1.yaml shear, '
+                        help='LCDM example yaml (default the baseline yamls '
+                             'tests/baseline_yamls/mcmc/EXAMPLE_MCMC1.yaml shear, '
                              'EXAMPLE_MCMC2.yaml 3x2pt)')
     parser.add_argument('--pairs', default=None,
                         help='Parameter planes x:y,... of the records and the --plot '
@@ -2786,8 +2866,9 @@ def main():
     parser.add_argument('--mpi', action='store_true',
                         help='Split --preflight and --run evaluations over MPI ranks')
     parser.add_argument('--yaml', type=Path, default=None,
-                        help='--apply-selection: yaml to write (default the example, '
-                             'mcmc/EXAMPLE_MCMC3.yaml shear, EXAMPLE_MCMC4.yaml 3x2pt)')
+                        help='--apply-selection: yaml to report on or write (default '
+                             'the user\'s example mcmc/EXAMPLE_MCMC3.yaml shear, '
+                             'EXAMPLE_MCMC4.yaml 3x2pt; never a baseline yaml)')
     parser.add_argument('--change-log', type=Path, default=None,
                         help='--apply-selection: tab-separated log of every change '
                              '(or recommendation)')
@@ -2850,7 +2931,12 @@ def main():
     if args.validate_production:
         record_path = args.output / args.probe / 'results.json'
         committed(record_path)
-        validate_production(args.probe, info, like, json.loads(record_path.read_text()))
+        # the user's example, not its baseline copy: this mode checks the
+        # file the user runs
+        production = PROJECT / 'mcmc' / f'EXAMPLE_MCMC{PROBES[args.probe]}.yaml'
+        production_info, _ = configuration(args.probe, production)
+        validate_production(args.probe, production_info, like,
+                            json.loads(record_path.read_text()), production)
         print('Production numerical controls equal the committed selection')
         return
     if args.apply_selection:
@@ -2862,12 +2948,16 @@ def main():
         target = args.yaml
         if target is None:
             target = PROJECT / 'mcmc' / f'EXAMPLE_MCMC{PROBES[args.probe]}.yaml'
+        # the target's own values (resolved with its class yaml) decide
+        # which controls change; the baseline copy the selection computed
+        # with is not the file written
+        target_info, _ = configuration(args.probe, target)
         # only the controls whose selected value differs from the value the
-        # example runs with (its own or the class yaml default) are written;
+        # target runs with (its own or the class yaml default) are written;
         # a control left to the class yaml stays there when it is unchanged
         native = {}
         camb = {}
-        for block, key, _, selected in selection_differences(info, like, record):
+        for block, key, _, selected in selection_differences(target_info, like, record):
             if block.startswith('likelihood'):
                 native[key] = selected
             else:
@@ -3101,6 +3191,12 @@ def main():
               'lcdm_selected_over_base_component_cost':
               (lcdm_selected / lcdm_base).tolist(),
               'provenance': source, 'base': base, 'selected': selected,
+              # every CosmoLike and CAMB setting of every candidate and of
+              # the finer reference, class defaults included (the
+              # likelihood block is resolved by update_info), and the CAMB
+              # theory options outside extra_args
+              'candidate_settings': settings, 'finer_setting': finer,
+              'camb_theory_options': camb_theory_options(info),
               'selected_controls': settings[selected], 'post': post,
               'post_controls': settings[post], 'post_warning': post_warning,
               'focused_delta_chi2': scores, 'broad': broad,

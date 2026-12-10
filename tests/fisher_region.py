@@ -91,6 +91,14 @@ Modes (run from the activated Cocoa/ folder):
                      --kind e5 --probe shear --run RUN
              --kind e5   -> tests/data_vector/figures/e5_<probe>/
              --kind fom  -> tests/fisher_reference/forecast_<probe>/
+             (in a run of run_end_to_end.sh: the run's copy, RUN/tests/...)
+             --kind run --run RUN  (the developer's step, never run by a
+             test run) copies the run's reference-store entries into the
+             committed store and every new or changed file of RUN/tests/
+             into tests/, printing each file. It refuses the files of
+             RUN/tests/ while the run's baseline or benchmark yamls differ
+             from the committed ones (records at other settings); those
+             yamls change only by reviewed edits.
              Text records only (.txt, .tsv, .yaml, .json), in the folder
              layout of the run; arrays (.npy, .npz) and figures stay in the
              run folder. The published folder is replaced as a whole, so
@@ -137,12 +145,6 @@ from pathlib import Path
 TESTS = Path(__file__).resolve().parent
 PROJECT = TESTS.parent
 ROOT = PROJECT.parents[1]
-REFERENCE = TESTS / "fisher_reference"
-# The saved E5 reference folder of each probe.
-E5_FOLDERS = {
-    "shear": REFERENCE,
-    "3x2pt": REFERENCE / "3x2pt",
-}
 # The committed N-models summary of each probe (the conditional Fisher
 # of the example that probe's N-models check evaluates).
 NMODELS_EXAMPLES = {
@@ -152,6 +154,16 @@ SIGMA8_WINDOW = (0.6, 1.0)
 
 sys.path.insert(0, str(TESTS))
 import cocoa_test_utils as u  # noqa: E402  (puts cosmolike_core on the path)
+
+# The saved Fisher references: in a run of run_end_to_end.sh its copy in
+# RUN/tests/ (u.test_output), which the draws and publish write; else the
+# committed folder.
+REFERENCE = Path(u.test_output("fisher_reference"))
+# The saved E5 reference folder of each probe.
+E5_FOLDERS = {
+    "shear": REFERENCE,
+    "3x2pt": REFERENCE / "3x2pt",
+}
 
 
 def run_existing(arguments, launcher):
@@ -208,12 +220,12 @@ def summarize(fisher, probe, install):
     output = fisher.parent.parent / f"nmodels_summary_{probe}.json"
     relative = u.NMODELS_FOCUSED_FISHER[example][0]
     if install:
-        output = TESTS / relative
+        output = Path(u.test_output(relative))
     digest = write_nmodels_fisher_summary(u=u, example=example,
                                           fisher_path=fisher, output=output)
     contours = output.with_name(f"nmodels_contours_{probe}.json")
     if install:
-        contours = TESTS / u.EXAMPLES[example]["nmodels_focused_fisher"]
+        contours = Path(u.test_output(u.EXAMPLES[example]["nmodels_focused_fisher"]))
     write_focused_contours(output, contours)
     if install:
         u.write_focused_pin(relative, digest)
@@ -316,7 +328,10 @@ def draw(tables, output=None):
                 destination=destination,
             )
             # the pin key is the committed path, relative to tests/
-            relative = str((folder / "focused_nuisance_25.npz").relative_to(TESTS))
+            # (fisher_reference/... whether folder is the committed one or
+            # the run's copy)
+            relative = str(Path("fisher_reference")
+                           / (folder / "focused_nuisance_25.npz").relative_to(REFERENCE))
             u.write_focused_pin(relative, digests["focused_nuisance_25.npz"],
                                 path=pins_file)
     if "nmodels" in tables:
@@ -429,7 +444,9 @@ def write_joint_points(output=None):
 
 
 # The w0wa MCMC example each probe's matched benchmark copies, and the
-# Evaluate example whose override gives its fiducial.
+# Evaluate example whose override gives its fiducial, read from their
+# baseline copies (u.test_yaml), never from the user's examples. A copy
+# lists every class option, so dict.update below gives the same block.
 MATCHED_EXAMPLES = {
     "shear": ("mcmc/EXAMPLE_MCMC3.yaml", "EXAMPLE_EVALUATE1.yaml"),
     "3x2pt": ("mcmc/EXAMPLE_MCMC4.yaml", "EXAMPLE_EVALUATE2.yaml"),
@@ -515,8 +532,8 @@ def matched_benchmark(probe, output=None):
     from cobaya.yaml import yaml_dump, yaml_load_file
 
     mcmc, evaluate = MATCHED_EXAMPLES[probe]
-    example = yaml_load_file(str(PROJECT / mcmc))
-    fiducial = yaml_load_file(str(PROJECT / evaluate))
+    example = yaml_load_file(str(PROJECT / u.test_yaml(mcmc)))
+    fiducial = yaml_load_file(str(PROJECT / u.test_yaml(evaluate)))
     name = next(iter(example["likelihood"]))
     defaults = yaml_load_file(str(PROJECT / "likelihood" / (name.split(".")[-1] + ".yaml")))
     # deep copies: the two blocks must not share objects (yaml_dump would
@@ -605,7 +622,7 @@ def publish(kind, probe, run, published=None):
     if not finished.is_file():
         raise ValueError(f"{run} has no {finished.name}; the {kind} run did not finish.")
     if published is None:
-        published = TESTS / PUBLISH_FOLDERS[kind].format(probe=probe)
+        published = Path(u.test_output(PUBLISH_FOLDERS[kind].format(probe=probe)))
     published = Path(published)
     # Step 2: the files, sorted so the record lists them in a fixed order
     files = []
@@ -663,6 +680,119 @@ def publish(kind, probe, run, published=None):
 
 # The receipt of a published FoM screen, next to its records.
 FOM_RECEIPT = "receipt.json"
+
+
+# The settings files a run may change in its copy (the selections write
+# them); publish --kind run compares them with tests/ and refuses the
+# run's records while one differs, and never copies them.
+RUN_SETTINGS_FILES = (
+    "fisher_reference/benchmark.yaml",
+    "fisher_reference/3x2pt/benchmark.yaml",
+)
+
+
+def publish_run(run):
+    """Copy the published files of a finished test run into tests/ (developer step).
+
+    A run of run_end_to_end.sh writes only into its folder: RUN/tests/
+    holds its copies of the published files (the tests/ layout),
+    RUN/tests/data_vector/references/ its own reference store, and
+    RUN/yamls/ the working copies of the baseline yamls. This command,
+    never run by a test run:
+      1. compares the run's settings with the committed ones: every
+         working copy in RUN/yamls/ with tests/baseline_yamls/ and the
+         run's RUN_SETTINGS_FILES with tests/. When one differs, the
+         run's records (the frozen N-models vectors, the scores, the
+         receipts and figures) were computed at settings the tests do
+         not start from, so no file of RUN/tests/ is copied; the command
+         lists the differing yamls and stops. Edit the baseline and
+         benchmark yamls to the run's values first (a reviewed edit),
+         then publish;
+      2. copies the run store's entries into the committed store
+         (reference_store.publish_store), in both cases: an entry is
+         keyed by its full setting, so it is valid whatever the
+         baseline;
+      3. when the settings agree, copies every new or changed file below
+         RUN/tests/ (the store folder left out) into tests/, printing
+         one line per file.
+    Review the result with git diff before committing.
+
+    Arguments:
+      run = the run folder (chains/mpi_accuracy/<run>).
+
+    Returns:
+      0 when the records were published, 1 when they were refused.
+
+    Raises:
+      ValueError when run has no tests/ folder.
+    """
+    import filecmp
+    import shutil
+
+    from shared_test_units import reference_store
+
+    run = Path(run).resolve()
+    source = run / "tests"
+    if not source.is_dir():
+        raise ValueError(f"{run} has no tests/ folder; it is not a run folder of "
+                         "run_end_to_end.sh")
+    # Step 1: the run's settings against the committed ones
+    differing = []
+    yamls = run / "yamls"
+    baseline = TESTS / "baseline_yamls"
+    if yamls.is_dir():
+        for path in sorted(yamls.rglob("*.yaml")):
+            relative = path.relative_to(yamls)
+            target = baseline / relative
+            if not target.is_file() or not filecmp.cmp(path, target, shallow=False):
+                differing.append("baseline_yamls/" + str(relative))
+    for relative in RUN_SETTINGS_FILES:
+        path = source / relative
+        target = TESTS / relative
+        if path.is_file() and (not target.is_file()
+                               or not filecmp.cmp(path, target, shallow=False)):
+            differing.append(relative)
+    # Step 2: the reference store
+    store = Path(reference_store.STORE_SUBFOLDER)
+    copied = 0
+    written = reference_store.publish_store(
+        run_store=source / store,
+        committed=TESTS / store,
+    )
+    for name in written:
+        print(f"published {Path(name).relative_to(ROOT)}", flush=True)
+        copied += 1
+    if differing:
+        for relative in differing:
+            print(f"REFUSED: tests/{relative} differs from the run's copy in "
+                  f"{run.relative_to(ROOT)}", flush=True)
+        print("REFUSED: the run computed its records at settings that differ from "
+              "the baseline and benchmark yamls above, so none of RUN/tests/ is "
+              "published (the reference-store entries are keyed by their "
+              "settings and were published). Edit those yamls to the run's "
+              "values in a reviewed commit, then publish again.", flush=True)
+        return 1
+    # Step 3: the records
+    for path in sorted(source.rglob("*")):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(source)
+        if store in relative.parents:
+            continue
+        # caches and file-manager metadata are never published
+        if ("__pycache__" in relative.parts or ".pyc" == path.suffix
+                or ".DS_Store" == path.name):
+            continue
+        target = TESTS / relative
+        if target.is_file() and filecmp.cmp(path, target, shallow=False):
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, target)
+        print(f"published {target.relative_to(ROOT)}", flush=True)
+        copied += 1
+    print(f"{copied} file(s) published from {run.relative_to(ROOT)}; review with "
+          "git diff", flush=True)
+    return 0
 
 
 def fom_receipt_parts(probe):
@@ -733,7 +863,7 @@ def check_fom_receipt(probe, published=None):
     import json
 
     if published is None:
-        published = TESTS / PUBLISH_FOLDERS["fom"].format(probe=probe)
+        published = Path(u.test_output(PUBLISH_FOLDERS["fom"].format(probe=probe)))
     path = Path(published) / FOM_RECEIPT
     if not path.is_file():
         print(f"fom_{probe} receipt: repeat: {path} does not exist", flush=True)
@@ -850,7 +980,7 @@ def main():
                                          "joint-points"))
     parser.add_argument("--tables", default="e5,nmodels",
                         help="draw: comma list of e5, nmodels, w0wa")
-    parser.add_argument("--kind", choices=("e5", "nmodels", "w0wa", "fom"))
+    parser.add_argument("--kind", choices=("e5", "nmodels", "w0wa", "fom", "run"))
     parser.add_argument("--probe", choices=("shear", "3x2pt"), default="3x2pt")
     parser.add_argument("--configuration", type=Path,
                         help="compute: benchmark yaml (default: the probe's saved one)")
@@ -866,7 +996,8 @@ def main():
     parser.add_argument("--install", action="store_true",
                         help="copy the new summary into tests/fisher_reference/")
     parser.add_argument("--run", type=Path,
-                        help="publish: the --output folder of a finished E5 or FoM run")
+                        help="publish: the --output folder of a finished E5 or FoM "
+                             "run; --kind run: a run folder of run_end_to_end.sh")
     parser.add_argument("--published", type=Path,
                         help="publish: destination folder instead of the "
                              "project's (dry runs)")
@@ -898,6 +1029,10 @@ def main():
             parser.error("dry-run needs --output, a new folder.")
         dry_run(args.output.resolve())
         return
+    if "publish" == args.mode and "run" == args.kind:
+        if args.run is None or args.published is not None:
+            parser.error("publish --kind run needs --run RUN_FOLDER and no --published.")
+        raise SystemExit(publish_run(args.run))
     if "publish" == args.mode:
         if args.kind not in ("e5", "fom") or args.run is None:
             parser.error("publish needs --kind e5 or fom, --probe and --run.")

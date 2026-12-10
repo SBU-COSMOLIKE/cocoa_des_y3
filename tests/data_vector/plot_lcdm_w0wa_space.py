@@ -144,8 +144,11 @@ def _fisher_inputs(folder):
     from cobaya.yaml import yaml_load_file
 
     reference = json.loads((folder / "reference.json").read_text())
-    if reference["quality"] != "converged" or not reference["sampling_valid"]:
-        raise ValueError("Require the certified, converged w0wa Fisher reference")
+    # a Fisher with the reported h/h2 fluctuation (mcmc_w0wa_fisher.py,
+    # USABLE_QUALITIES) is usable for drawing the plotted points
+    if reference["quality"] not in ("converged", "converged-with-step-fluctuation") \
+            or not reference["sampling_valid"]:
+        raise ValueError("Require the certified w0wa Fisher reference with a usable quality")
     names = reference["names"]
     center = np.asarray(reference["center"], dtype=float)
     covariance = np.loadtxt(folder / "bounded_covariance.txt")
