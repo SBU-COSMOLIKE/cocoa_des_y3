@@ -32,9 +32,13 @@ and they also look for bugs. They fall into four groups:
 - **Numerical accuracy.** The numerical settings are accurate enough for
   the data vector in three regions of parameter space:
   - the fiducial point;
-  - points inside the 95% contour of a Fisher forecast, the region where
-    the MCMC walkers concentrate their inference;
-  - points across the broad prior.
+  - the focused points: Gaussian draws from the covariance of a Fisher
+    forecast, 13 inside the joint 68% region and 12 between the 68% and
+    95% contours, the region where the MCMC walkers concentrate their
+    inference; a draw is kept only when it respects the analysis prior
+    and the emulator box (the parameter range in which the emulators
+    were trained);
+  - the broad points, which cover the whole prior.
 - **Emulators.** The hybrid emulator pipeline, called EMUL2, is compared
   with CAMB. The pipeline is hybrid because it emulates only the CAMB
   part: neural-network emulators replace CAMB, while CosmoLike still
@@ -67,16 +71,25 @@ run: `test_w0wa_accuracy.py --validate-production` checks that the
 w0wa MCMC examples use the selected settings.
 
 The tests compare their results with a saved snapshot of the project,
-kept in `tests/frozen/`. Throughout this guide, "native" refers to the
-CosmoLike C library, as opposed to CAMB and the Python wrappers.
+kept in `tests/frozen/`. It holds the frozen configurations, each a
+complete Cobaya configuration with its evaluation point; the data they
+read (data vectors, covariance, redshift distributions, masks, and the
+generated TATT and feedback vectors); the reference $`\chi^2`$ of
+every configuration and variant; and the refined vectors of the
+[N-random-models](#nmodels_check) points. The appendix section
+[FAQ: What does this project's snapshot hold?](#frozen_copy) lists the
+files. Throughout this guide, "native" refers to the CosmoLike C
+library, as opposed to CAMB and the Python wrappers.
 
-The frozen snapshot holds three configurations. Each is one fixed
-parameter point with the likelihood and settings of a baseline example:
-cosmic shear (`EXAMPLE_EVALUATE1.yaml`), 3×2pt (`EXAMPLE_EVALUATE2.yaml`)
-and 2×2pt (the same 3×2pt example, evaluated with the 2×2pt likelihood).
-Each configuration has four tests: two checks, each run with the two
-intrinsic-alignment models, NLA (nonlinear alignment) and TATT (tidal
-alignment and tidal torquing).
+Many checks read the snapshot (the diagram below). The basic regression
+checks of `test_examples.py` use three of its configurations, each one
+fixed parameter point with the likelihood and settings of a baseline
+example: cosmic shear (`EXAMPLE_EVALUATE1.yaml`), 3×2pt
+(`EXAMPLE_EVALUATE2.yaml`) and 2×2pt (the same 3×2pt example, evaluated
+with the 2×2pt likelihood). Each of these configurations has four
+tests: the frozen-reference check and the race check, each run with the
+two intrinsic-alignment models, NLA (nonlinear alignment) and TATT
+(tidal alignment and tidal torquing).
 
 - The frozen-reference check computes $`\chi^2`$ at the frozen point and
   requires it to stay within 0.2 of the value saved in the snapshot, so
@@ -256,7 +269,7 @@ of sight, which the CosmoLike C library computes as a weighted sum at a
 finite number of nodes. This section tests that integration: it compares
 candidate integration settings with a much finer reference, at
 integration level 7, and requires the MCMC setting to keep
-$`\Delta\chi^2 < 0.2`$ at the focused points. The
+$`\Delta\chi^2 < 0.2`$ at the [focused points](#the_tests). The
 CosmoLike core README explains the shared mechanism in its section
 [Accuracy checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_accuracy).
 
@@ -269,11 +282,6 @@ CosmoLike core README explains the shared mechanism in its section
    all together.
 3. [Test the accepted settings at 75 saved points](#nmodels_check), which
    measures the combined error away from the fiducial.
-
-Focused draws are Gaussian draws from the Fisher covariance, 13 inside
-the joint 68% region and 12 in the 68–95% shell, kept only when they
-respect the analysis prior and the emulator box. Broad draws cover the
-whole prior.
 
 At each point, the check raises only the number of integration nodes.
 It keeps CAMB, the input power, the physical parameters and the survey
@@ -782,10 +790,15 @@ the physics and parameters they were made for.
 
 # The N-random-models check <a name="nmodels_check"></a>
 
-[**Mechanism.**](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nmodels)
 The N-random-models check compares the MCMC prediction with a refined
 prediction at many saved random points in parameter space, not only at
-the fiducial.
+the fiducial. A setting chosen at one point can hide an error at
+another, so this check measures the combined numerical error across
+the region that the chains sample. The [focused points](#the_tests)
+must keep $`\Delta\chi^2 < 0.2`$; the broad points that exceed 0.2
+are reported with their distances. The CosmoLike core README explains
+the shared mechanism in its section
+[The N-random-models check](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nmodels).
 
 **Carry the fiducial settings into the 75-point check.** The fiducial
 checks read the [frozen 3×2pt configuration](../frozen/frozen_config_example2.py)
@@ -1207,8 +1220,17 @@ folder `DIR`.
 
 # The non-Limber checks <a name="nonlimber_checks"></a>
 
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nonlimber):
-the test keeps the cosmology, nuisance parameters and CAMB spectra
+CosmoLike projects the three-dimensional matter power onto the
+measured angular correlations either exactly (the non-Limber
+calculation) or with the faster Limber approximation, defined below.
+These checks measure how much the projection choice changes the
+prediction, and they show why this project keeps the exact calculation
+at low multipoles: replacing it with Limber moves the prediction far above
+the $`\Delta\chi^2 < 0.2`$ accuracy target. The CosmoLike core
+README explains the shared mechanism in its section
+[Non-Limber checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_nonlimber).
+
+The test keeps the cosmology, nuisance parameters and CAMB spectra
 fixed. It changes one projection and measures $`\Delta\chi^2`$ on the
 data rows that the mask keeps, with the full covariance. Only the
 selected probe may change, and restoring the default must recover the
@@ -1634,6 +1656,15 @@ PASSED
 
 # Hybrid-emulator accuracy test <a name="hybrid-emulator-accuracy-test"></a>
 
+The hybrid emulator, EMUL2, replaces CAMB in the likelihood:
+neural-network emulators supply the distances, the matter power, the
+sound horizon and $`\sigma_8`$. A chain run with EMUL2 is only as good
+as the emulated prediction, so this test evaluates EMUL2 and CAMB at
+the same saved points and reports the distance $`\Delta\chi^2`$
+between the two predictions. Every [focused point](#the_tests) keeps
+that distance below 0.2 for both probes; the broad points are reported
+with their distances.
+
 **Mechanism.** [The driver](../compare_emulator_camb.py) compares a pure
 EMUL2 prediction with a CAMB prediction at 25 broad and 25 focused
 points per probe. Each point sets the cosmology and the nuisance
@@ -1905,6 +1936,16 @@ probe. Keep the saved joint comparison points and their provenance
 records as they are.
 
 # FoM convergence <a name="fom-convergence"></a>
+
+A Fisher forecast estimates parameter constraints from
+finite-difference derivatives of the data vector, and the figure of
+merit (FoM) condenses one forecast into one number
+([What the FoM measures](#fom_definition)). A derivative subtracts
+nearby predictions, so numerical steps that the likelihood tolerates
+can still bias it; the Fisher settings are therefore selected
+separately from the MCMC settings. A setting is accepted when the
+remaining, more accurate rungs of the ladder change every estimated
+FoM by less than 1%.
 
 **Result: which setting Fisher forecasts use.** Every Fisher forecast
 of this project uses the bold row of Table 27. The ladder of Table 27
@@ -2241,7 +2282,15 @@ again and requires the same Cobaya log-likelihood at that point.
 
 # The sector-ladder cache check <a name="cache_ladder"></a>
 
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_cache_ladder):
+Between evaluations, CosmoLike reuses the internal tables whose input
+parameters did not change instead of rebuilding everything, and a
+reuse bug returns a prediction that belongs to an earlier parameter
+point. This check requires exact cache behavior: every parameter step
+must change the prediction, and the same ladder walked in reverse must
+reach the same final vector bit for bit. The CosmoLike core README
+explains the shared mechanism in its section
+[The sector-ladder cache check](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_cache_ladder).
+
 CosmoLike keeps the tables computed for each group of parameters (a
 "sector"). It rebuilds a table only when its group changes. The test
 walks a "sector ladder" in one process. A sector ladder is a sequence of
@@ -2302,8 +2351,16 @@ PASSED
 
 # Setting sequences <a name="setting_sequences"></a>
 
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_sequences):
-the test changes settings in an initialized likelihood, as a notebook
+Interactive work, a notebook for example, changes settings on an
+already initialized likelihood instead of restarting Python, and a
+missed internal reset would then leave part of the prediction at the
+old setting. This check requires bit-for-bit agreement with a clean
+start for every supported change, and a clear refusal for every change
+the loaded data layout cannot survive. The CosmoLike core README
+explains the shared mechanism in its section
+[Setting sequences](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_sequences).
+
+The test changes settings in an initialized likelihood, as a notebook
 does between evaluations. It compares the prediction bit for bit with
 a new process that saw only the final settings. Some changes would
 break the loaded data layout. For those changes, the test checks that
@@ -2400,8 +2457,18 @@ message for that case. The pass line says which outcome the test checked.
 
 # The photo-z convention checks (`test_photoz_conventions.py`) <a name="photoz_conventions"></a>
 
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_photoz):
-the test changes one convention for reading the source and lens
+A photo-z (photometric redshift) is a galaxy redshift estimated from
+broadband colors, and the analysis reads the resulting source and lens
+redshift distributions $`n(z)`$ from tabulated files. Those files do
+not state where each tabulated value sits inside its bin or how to
+interpolate between rows, so the code fixes these conventions, and
+this check measures how much each alternative convention moves the
+prediction. The interpolation alternatives sit far below the survey
+precision; only the half-bin shift of the z-column reading matters.
+The CosmoLike core README explains the shared mechanism in its section
+[Photo-z convention checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_photoz).
+
+The test changes one convention for reading the source and lens
 redshift distributions and compares the prediction with the default
 using $`\Delta\chi^2`$. The cosmology and nuisance parameters stay
 fixed. Restoring the default must recover the original vector bit for
@@ -2547,8 +2614,15 @@ thread count must give exactly equal arrays.
 
 # Baryonic feedback checks <a name="baryon_checks"></a>
 
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_baryons):
-the accuracy checks (BF) report the $`\Delta\chi^2`$ between the MCMC
+Baryonic feedback is the change of the small-scale matter power by
+gas processes in halos, which the likelihood represents with optional
+feedback models. These checks measure the numerical error of the MCMC
+settings with each feedback model turned on, and they confirm that
+each feedback prediction still equals its frozen value. The CosmoLike
+core README explains the shared mechanism in its section
+[Baryonic feedback: accuracy and drift](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_baryons).
+
+The accuracy checks (BF) report the $`\Delta\chi^2`$ between the MCMC
 and refined settings with each feedback model turned on. The drift
 tests (BD) compare the prediction of each feedback model with its frozen
 value.
@@ -2657,6 +2731,15 @@ compares the EMUL2 and CAMB prediction vectors at the same cosmology
 and nuisance parameters, with the full survey precision.
 
 # Scale-cut diagnostics (`test_scale_cut_diagnostics.py`) <a name="scale_cut_diagnostics"></a>
+
+A scale cut removes the data points that depend on wavenumbers outside
+the trusted range of the matter-power model, and choosing one requires
+knowing which wavenumbers each observable responds to. These
+diagnostics compute that response for the shear observables; they
+describe the sensitivity of the measurement and remove no survey bins.
+The checks require finite responses and cumulative responses that stay
+between $`-10^{-6}`$ and 1.01, with the margins allowing for
+integration error near the endpoints.
 
 **Which matter-power scales contribute to shear?** At the frozen TATT
 cosmic-shear fiducial, a notebook can compute the response of a shear
@@ -2813,6 +2896,15 @@ python projects/des_y3/tests/data_vector/test_nonlimber.py \
 ```
 
 # HMCode2020 and EuclidEmulator2 <a name="halofit_ee2"></a>
+
+HMCode2020 and EuclidEmulator2 (EE2) are two prescriptions for the
+nonlinear matter power, so the distance between their predictions is a
+physical model difference, not a numerical error. These checks measure
+that difference where the analysis sees it, in the predicted data
+vectors, as the distance $`\Delta\chi^2`$ with the survey precision.
+Because two models are compared, the pass conditions are structural:
+the distances must be finite and nonnegative, and turning feedback on
+must change the prediction.
 
 **Mechanism.** Test NL1 predicts cosmic shear and test NL2 predicts the
 full 3×2pt data vector, at the same ten cosmologies. At each point,
@@ -2991,7 +3083,15 @@ python external_modules/code/cosmolike_core/shared_test_units/plot_fastpt_sweep.
 
 # The EE2 modification tests <a name="ee2_tests"></a>
 
-[Mechanism](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_ee2).
+Cocoa runs a modified EuclidEmulator2 build, loading the emulator
+once and interpolating in parallel. These tests compare that build
+with the unmodified EE2 code in the final shear prediction: the
+measured distance is $`\Delta\chi^2 = 1.1\times10^{-5}`$, against
+the 0.2 limit, and the repeated-evaluation check requires the same
+result after nine other cosmologies. The CosmoLike core README
+explains the shared mechanism in its section
+[The EE2 modification tests](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_ee2).
+
 EE2 multiplies the linear matter power by a nonlinear boost. Cocoa
 loads the emulator and its trained coefficients once and reuses them
 for every cosmology. The Cocoa C++ implementation interpolates the
