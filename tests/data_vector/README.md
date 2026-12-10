@@ -64,7 +64,8 @@ fiducial point and inside the 95% Fisher contour, where the MCMC
 walkers concentrate. Far from that region, in the broad prior, the MCMC
 setting may exceed it.
 
-The broad prior is much harder for two reasons.
+Keeping $`\Delta\chi^2 < 0.2`$ is much harder across the broad prior
+than near the fiducial, for two reasons.
 Its points reach parameter values far from the fiducial (large
 $`A_s`$, $`\Omega_m`$ or intrinsic-alignment amplitudes, for example),
 where the signal is larger, while the covariance stays at its fiducial
