@@ -17,8 +17,8 @@ Fisher contours of each probe only draw the figure. Outputs go under
 chains/hybrid_emulator_tests/.
 
 Two cheap checks need no emulator and build no model.
-TestEmul2YamlsUseOnlyEmulators parses every EXAMPLE_EMUL2_*.yaml of
-the project and requires that none can call CAMB: no camb block, the
+TestEmul2YamlsUseOnlyEmulators parses every EXAMPLE_EMUL2_*.yaml the
+tests read and requires that none can call CAMB: no camb block, the
 distances from emulbaosn, the linear power, the boost and sigma8 from
 emulmps. TestBenchmarkTables requires that the saved
 point tables of both probes hold exactly 25 broad and 25 focused
@@ -28,8 +28,8 @@ with omegab h^2 < 0.035. A row outside that box makes E5 stop before
 any comparison, and a table with another row count silently changes
 the benchmark.
 
-The seven runtime-provider checks also build and evaluate the published
-Evaluate and MCMC inputs. They verify that the actual theory objects supply
+The runtime-provider checks also build and evaluate the Evaluate and
+MCMC yamls the tests read. They verify that the actual theory objects supply
 the requested quantities, including H0 and CMB spectra when derived from the
 acoustic scale. An additional sigma8_z(0) request exercises the normalization
 of the matter emulator after each original graph has been evaluated.
@@ -39,6 +39,15 @@ assumptions of the two predictions before measuring their distance. The
 weights in external_modules/data/emultrf are pinned by the installation
 options. A change to those weights can change a frozen EMUL2 score even
 when the YAML and data files agree. The frozen configurations use the CPU.
+
+Which yamls. Every check reads the baseline copies of the examples,
+tests/baseline_yamls/, so a result in tests/data_vector/ can always be
+reproduced from the yaml that made it. The pytest option --yamls FOLDER
+reads another folder with the same layout instead; the project folder
+itself tests the user's own examples:
+
+    python -m pytest ./projects/des_y3/tests/data_vector/test_emul2.py \
+      --yamls ./projects/des_y3
 
 To run (from the Cocoa/ folder, cocoa environment active,
 start_cocoa.sh sourced):
@@ -95,9 +104,10 @@ E5_TABLES = (
 )
 
 
-# The folders, relative to the project folder, that may hold EMUL2
-# yamls: the EXAMPLE_EMUL2_EVALUATE files at the root (which the min/
-# and prof/ drivers also read) and the sampler folders.
+# The folders that may hold EMUL2 yamls, relative to the folder of the
+# yamls the tests read (u.test_yaml: the baseline copies, or --yamls):
+# the EXAMPLE_EMUL2_EVALUATE files at the top (which the min/ and prof/
+# drivers also read) and the sampler folders.
 EMUL2_YAML_FOLDERS = (
     ".",
     "mcmc",
@@ -127,6 +137,28 @@ class TestEmul2YamlsUseOnlyEmulators(unittest.TestCase):
     A failure names the file and the condition it breaks.
     """
 
+    def test_every_root_emul2_example_has_a_baseline_copy(self):
+        """Every EXAMPLE_EMUL2_*.yaml of the project has a baseline copy.
+
+        The checks read the baseline copies (u.BASELINE_YAMLS), so a new
+        example without a copy would go untested.
+        """
+        from pathlib import Path
+
+        project = Path(__file__).resolve().parents[2]
+        missing = []
+        for folder in EMUL2_YAML_FOLDERS:
+            for filename in sorted((project / folder).glob("EXAMPLE_EMUL2_*.yaml")):
+                relative = os.path.relpath(filename, project)
+                if relative not in u.BASELINE_YAMLS:
+                    missing.append(relative)
+        self.assertEqual(
+            [],
+            missing,
+            msg="examples without a baseline copy (add them to BASELINE_YAMLS "
+                "and write their copies in tests/baseline_yamls/)",
+        )
+
     def test_numbered_emul2_theory_uses_only_emulators(self):
         """Every EXAMPLE_EMUL2_*.yaml: emulator theory blocks only."""
         from pathlib import Path
@@ -138,14 +170,17 @@ class TestEmul2YamlsUseOnlyEmulators(unittest.TestCase):
         for folder in EMUL2_YAML_FOLDERS:
             # sorted(...) gives a fixed order, so a failure report is
             # reproducible
-            for filename in sorted((project / folder).glob("EXAMPLE_EMUL2_*.yaml")):
+            yamls = project / u.test_yaml(folder)
+            for filename in sorted(yamls.glob("EXAMPLE_EMUL2_*.yaml")):
                 inputs.append(filename)
         self.assertTrue(
             len(inputs) > 0,
-            msg=f"no EXAMPLE_EMUL2_*.yaml found under {project}",
+            msg=f"no EXAMPLE_EMUL2_*.yaml found under {project / u.test_yaml('.')}",
         )
         for filename in inputs:
-            label = str(filename.relative_to(project))
+            # relpath, not relative_to: a --yamls folder may lie outside
+            # the project
+            label = os.path.relpath(filename, project)
             with self.subTest(yaml=label):
                 # cobaya's loader, because the yamls may use its !defaults tag
                 theory = yaml_load_file(str(filename))["theory"]
@@ -209,7 +244,9 @@ def test_emul2_runtime_providers(filename):
 
     u.require_cocoa_environment()
     project = Path(__file__).resolve().parents[2]
-    info = yaml_load_file(str(project / filename))
+    # filename is relative to the project; u.test_yaml returns the
+    # baseline copy (or the --yamls file) the tests read
+    info = yaml_load_file(str(project / u.test_yaml(filename)))
     sampler = info.pop("sampler")
     info.pop("output", None)
     expected_threads = int(os.environ["OMP_NUM_THREADS"])
@@ -337,11 +374,8 @@ class TestBenchmarkTables(unittest.TestCase):
                         )
                         check_reference_focused_table(table=path, reference=benchmark)
                     for key in base_point:
-                        # The NLA Fisher has no information in the extra TATT
-                        # coordinates. Only these remain fixed in focused rows.
-                        if "focused_25_joint.txt" == name and key in u.TATT_POINT:
-                            self.assertTrue(np.all(table[key] == base_point[key]))
-                            continue
+                        # the joint Fisher draw varies every coordinate,
+                        # the TATT ones included (a TATT benchmark)
                         self.assertGreater(np.ptp(table[key]), 0, f"{path}: fixed {key}")
                     for index, row in enumerate(table):
                         point = dict(base_point)

@@ -467,6 +467,9 @@ BASELINE_YAMLS = (
     "EXAMPLE_EMUL2_EVALUATE1.yaml",
     "EXAMPLE_EMUL2_EVALUATE2.yaml",
     "EXAMPLE_EMUL2_EVALUATE3.yaml",
+    "EXAMPLE_EMUL2_EVALUATE4.yaml",
+    "EXAMPLE_EMUL2_EVALUATE5.yaml",
+    "EXAMPLE_EMUL2_EVALUATE6.yaml",
     "EXAMPLE_EVALUATE7.yaml",
     "EXAMPLE_EVALUATE8.yaml",
     "mcmc/EXAMPLE_MCMC1.yaml",
@@ -477,6 +480,8 @@ BASELINE_YAMLS = (
     "mcmc/EXAMPLE_EMUL2_MCMC2.yaml",
     "mcmc/EXAMPLE_EMUL2_MCMC3.yaml",
     "mcmc/EXAMPLE_EMUL2_MCMC4.yaml",
+    "mcmc/EXAMPLE_EMUL2_MCMC5.yaml",
+    "mcmc/EXAMPLE_EMUL2_MCMC6.yaml",
 )
 # The folder of the committed copies (the tests read test_yaml(), which
 # a test run points at its working copies).

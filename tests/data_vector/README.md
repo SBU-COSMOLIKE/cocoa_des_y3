@@ -1,34 +1,47 @@
 # Data-vector and likelihood tests
 
-These tests recommend the numerical settings to use with this project.
-They do not read the example yamls at the project root, but baseline
-copies of those examples in `tests/baseline_yamls/`, which only
-developers change. Each test record lists every setting it used, and a
-report lists every setting in which a user's example differs from its
-baseline copy. Two checks read the root examples instead, because they
-test the files users run: `test_emul2.py` runs each hybrid-emulator
-example, and `test_w0wa_accuracy.py --validate-production` checks that
-the w0wa MCMC examples use the selected settings.
+These tests recommend the numerical settings to use with this project,
+and they also look for bugs. They fall into four groups:
 
-The tests compare their results with a saved snapshot of the project,
-kept in `tests/frozen/`. Throughout this guide, "native" refers to the
-CosmoLike C library, as opposed to CAMB and the Python wrappers.
-
-The tests check three things:
-
-- the DES Y3 likelihood reads its inputs correctly;
-- a change of a parameter or a setting updates the prediction;
-- the numerical settings are accurate enough for the data vector. This
-  check has three parts, one for each region of parameter space:
+- **Numerical accuracy.** The numerical settings are accurate enough for
+  the data vector in three regions of parameter space:
   - the fiducial point;
   - points inside the 95% contour of a Fisher forecast, the region where
     the MCMC walkers concentrate their inference;
   - points across the broad prior.
+- **Emulators.** The hybrid emulator pipeline, called EMUL2, is compared
+  with CAMB. The pipeline is hybrid because it emulates only the CAMB
+  part: neural-network emulators replace CAMB, while CosmoLike still
+  computes the projections.
+- **Bugs.** For example:
+  - the DES Y3 likelihood reads its inputs correctly;
+  - a change of a parameter or a setting updates the prediction;
+  - the C version of FAST-PT (CFASTPT) agrees with the original Python
+    code;
+  - a prediction stays the same when the same point is evaluated again
+    after other cosmologies, which a race condition or leftover state
+    would change.
+- **Sensitivity to physics choices.** The tests measure how much the
+  likelihood changes between sensible choices of physics, such as
+  HMCode2020 and EuclidEmulator2 for the nonlinear matter power spectrum.
 
-Separate comparisons test the hybrid emulator pipeline, called EMUL2,
-against CAMB. The pipeline is hybrid because it emulates only the CAMB
-part: neural-network emulators replace CAMB, while CosmoLike still
-computes the projections.
+The tests do not read the example yamls at the project root, but
+baseline copies of those examples in `tests/baseline_yamls/`, which only
+developers change, so every result in this folder can be reproduced
+from the yaml that produced it. Each test record lists every setting it
+used, and a report lists every setting in which a user's example differs
+from its baseline copy. The pytest option `--yamls FOLDER` makes the
+checks that load an example while they run, such as the hybrid-emulator
+checks of `test_emul2.py`, read another folder with the same layout;
+with `--yamls projects/des_y3`, they test the user's own examples. The
+frozen-snapshot checks keep the baseline copies. One
+check reads the root examples by design, because it tests the files
+users run: `test_w0wa_accuracy.py --validate-production` checks that the
+w0wa MCMC examples use the selected settings.
+
+The tests compare their results with a saved snapshot of the project,
+kept in `tests/frozen/`. Throughout this guide, "native" refers to the
+CosmoLike C library, as opposed to CAMB and the Python wrappers.
 
 The tests measure numerical accuracy with the prediction distance:
 
