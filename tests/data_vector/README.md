@@ -65,15 +65,23 @@ walkers concentrate. Far from that region, in the broad prior, the MCMC
 setting may exceed it.
 
 Keeping $`\Delta\chi^2 < 0.2`$ is much harder across the broad prior
-than near the fiducial, for two reasons.
-The broad-prior points reach parameter values far from the fiducial (large
+than near the fiducial, for three reasons.
+First, the broad-prior points reach parameter values far from the fiducial (large
 $`A_s`$, $`\Omega_m`$ or intrinsic-alignment amplitudes, for example),
 where the signal is larger, while the covariance stays at its fiducial
 value; a numerical error that is a fixed fraction of the signal then
-gives a $`\Delta\chi^2`$ that grows with the square of the signal. At
-those values more of the signal also comes from small scales and high
+gives a $`\Delta\chi^2`$ that grows with the square of the signal.
+Second, at those values more of the signal also comes from small scales and high
 multipoles, where the integration grids and the multipole range chosen
 near the fiducial are least accurate.
+
+Third, large intrinsic-alignment parameters make the integrals harder
+at specific parameter values. The intrinsic-alignment terms can partly
+cancel the lensing signal, so the prediction becomes a small difference
+of large terms, and a small relative error in each term becomes a large
+relative error in the total. An alignment amplitude that grows steeply
+with redshift also makes these terms largest in the highest-redshift
+source bins.
 
 The postprocessing settings, applied when the chain is
 importance-sampled, are chosen to bring every broad point back below
