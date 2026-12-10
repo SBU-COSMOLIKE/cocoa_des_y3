@@ -55,10 +55,10 @@ fiducial point and inside the 95% Fisher contour, where the MCMC
 walkers concentrate. Far from that region, in the broad prior, the MCMC
 setting may exceed it. The postprocessing settings, applied when the
 chain is importance-sampled, are chosen to bring every broad point back
-below 0.2.
-This assumes that the chain rarely visits those far regions, and the
-assumption has not been tested. A user who is unsure can run the whole
-MCMC at the postprocessing settings.
+below 0.2. The chain rarely visits those far regions, so the few points
+it draws there should carry little weight. Whether importance sampling
+fully corrects them has not been tested; a user who is unsure can run
+the whole MCMC at the postprocessing settings.
 
 The frozen-reference checks also catch race conditions. A race
 condition is a bug in which several evaluations in a row corrupt a
