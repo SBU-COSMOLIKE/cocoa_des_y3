@@ -155,9 +155,13 @@ The checks use the CAMB settings of the baseline copies of the
 examples (the MCMC settings) unless a section says otherwise; the appendix section
 [CAMB settings of the checks](#camb_baseline) lists them.
 
-Each standard configuration (cosmic shear, 3×2pt and 2×2pt) has four
-tests: two checks, each run with the two intrinsic-alignment models, NLA
-(nonlinear alignment) and TATT (tidal alignment and tidal torquing).
+The frozen snapshot holds three configurations. Each is one fixed
+parameter point with the likelihood and settings of a baseline example:
+cosmic shear (`EXAMPLE_EVALUATE1.yaml`), 3×2pt (`EXAMPLE_EVALUATE2.yaml`)
+and 2×2pt (the same 3×2pt example, evaluated with the 2×2pt likelihood).
+Each configuration has four tests: two checks, each run with the two
+intrinsic-alignment models, NLA (nonlinear alignment) and TATT (tidal
+alignment and tidal torquing).
 
 - The frozen-reference check computes $`\chi^2`$ at the frozen point and
   requires it to stay within 0.2 of the value saved in the snapshot, so
