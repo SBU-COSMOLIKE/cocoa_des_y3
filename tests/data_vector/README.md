@@ -1,5 +1,31 @@
 # Data-vector and likelihood tests
 
+# Table of contents
+
+1. [Overview of the tests](#the_tests)
+2. [Running the tests](#run_tests)
+3. [Native integration accuracy](#native_integration_accuracy)
+4. [Accuracy checks](#accuracy_checks)
+5. [The N-random-models check](#nmodels_check)
+6. [Accuracy requirement: ΛCDM vs w0wa](#lcdm_w0wa_accuracy)
+7. [The non-Limber checks](#nonlimber_checks)
+8. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
+9. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
+10. [FoM convergence](#fom-convergence)
+11. [Frozen regression and likelihood checks](#frozen_regression)
+12. [The sector-ladder cache check](#cache_ladder)
+13. [Setting sequences](#setting_sequences)
+14. [The photo-z convention checks](#photoz_conventions)
+15. [Baryonic feedback checks](#baryon_checks)
+16. [Frozen emulator checks](#advisory_checks)
+17. [Scale-cut diagnostics](#scale_cut_diagnostics)
+18. [HMCode2020 and EuclidEmulator2](#halofit_ee2)
+19. [The CFASTPT vs FASTPT comparison](#cfastpt_fastpt)
+20. [The EE2 modification tests](#ee2_tests)
+21. [Appendix](#appendix)
+
+# Overview of the tests <a name="the_tests"></a>
+
 These tests recommend the numerical settings to use with this project,
 and they also look for bugs. They fall into four groups:
 
@@ -124,32 +150,6 @@ such as the hybrid-emulator checks of `test_emul2.py`, read another
 folder with the same layout; with `--yamls projects/des_y3`, they test the
 user's own examples. The frozen-snapshot checks keep the baseline
 copies.
-
-# Table of contents
-
-1. [Overview of the tests](#the_tests)
-2. [Running the tests](#run_tests)
-3. [Native integration accuracy](#native_integration_accuracy)
-4. [Accuracy checks](#accuracy_checks)
-5. [The N-random-models check](#nmodels_check)
-6. [Accuracy requirement: ΛCDM vs w0wa](#lcdm_w0wa_accuracy)
-7. [The non-Limber checks](#nonlimber_checks)
-8. [The non-Limber early-exit tolerance checks](#nonlimber_tolerance)
-9. [Hybrid-emulator accuracy test](#hybrid-emulator-accuracy-test)
-10. [FoM convergence](#fom-convergence)
-11. [Frozen regression and likelihood checks](#frozen_regression)
-12. [The sector-ladder cache check](#cache_ladder)
-13. [Setting sequences](#setting_sequences)
-14. [The photo-z convention checks](#photoz_conventions)
-15. [Baryonic feedback checks](#baryon_checks)
-16. [Frozen emulator checks](#advisory_checks)
-17. [Scale-cut diagnostics](#scale_cut_diagnostics)
-18. [HMCode2020 and EuclidEmulator2](#halofit_ee2)
-19. [The CFASTPT vs FASTPT comparison](#cfastpt_fastpt)
-20. [The EE2 modification tests](#ee2_tests)
-21. [Appendix](#appendix)
-
-# Overview of the tests <a name="the_tests"></a>
 
 The checks use the CAMB settings of the baseline copies of the
 examples (the MCMC settings) unless a section says otherwise; the appendix section
