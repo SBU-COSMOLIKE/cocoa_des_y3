@@ -347,8 +347,10 @@ below the 0.2 limit (the last column of Tables 5 and 6).
 
 The standard accuracy comparison uses **25 focused and 25 broad
 points per configuration**. Each draw varies the cosmology and the
-nuisance parameters together. The test saves the seed, and every
-candidate setting uses the same rows. A separate comparison covers the ten stress points: ten demanding
+nuisance parameters together. The points are drawn once, from a fixed
+seed that the test saves, and every candidate integration setting is
+evaluated at these same points, so a difference between two
+candidates comes from the setting alone. A separate comparison covers the ten stress points: ten demanding
 points taken from the 50-point numerical-accuracy check (the section
 [Broad-prior stress points](#native_integration_selection) states how
 they are chosen). The MCMC settings must give $`\Delta\chi^2<0.2`$
