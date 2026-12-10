@@ -42,11 +42,12 @@ condition is a bug in which several evaluations in a row corrupt a
 later result. The cause is leftover internal state or OpenMP threads
 that write to the same memory.
 
-Some checks are advisory: they report their distances and have no pass
-limit. The advisory checks are the accuracy checks of
-`test_accuracy.py`, the frozen emulator checks and the hybrid-emulator
-accuracy comparison. Every other check asserts its stated
-condition.
+Most checks pass or fail. A failed check shows as FAILED in pytest,
+with the condition it broke and the measured value. The end-to-end run
+records the failure, goes on with the other tests, and skips every step
+that would write a yaml or a record from the failed result. A few
+checks, the accuracy and emulator comparisons, are advisory: they
+report their distances and never fail.
 
 The CosmoLike core describes how each shared check works, in
 [the shared data-vector checks](https://github.com/CosmoLike/cocoa-cosmolike-core/blob/main/README.md#dv_checks).
