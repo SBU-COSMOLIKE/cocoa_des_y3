@@ -479,18 +479,22 @@ groups: the galaxy nodes $`G = N_{\rm gs} + N_{\rm gg}`$
 (galaxy–galaxy lensing plus clustering) and the shear nodes
 $`S = N_{\rm ss}`$.
 
-A galaxy node costs more than a shear node. At each node, the code
-evaluates the cosmological functions (the comoving distance, the
-growth factor and the expansion rate) and prepares the kernel weights
-of the quadrature. Cosmic shear places one set of nodes over the whole
-source redshift range, and every source bin shares that set.
-Galaxy–galaxy lensing and clustering place a separate set inside each
-lens bin's narrow redshift range, and a lens bin with magnification
-can need two panels, each a full copy of the rule: one for its n(z)
-support and one for the magnification foreground. One more shear node
-therefore adds one node evaluation, while one more galaxy node adds
-one per lens bin and panel: up to 10 with the five lens bins of this
-project.
+**Why galaxy nodes are compared first.** The cost of a node is the work
+done there: evaluating the cosmological functions (comoving distance,
+growth factor, expansion rate) and the kernel weights. Cosmic shear
+uses one set of nodes for all its source bins, so it evaluates its
+nodes once. Galaxy–galaxy lensing and clustering use a separate set
+inside each lens bin, with up to two panels per bin (the second for
+the magnification foreground), so they evaluate their nodes once per
+lens bin and panel.
+
+For example, at level 0 with unit multipliers, cosmic shear evaluates
+its 96 nodes once: 96 evaluations. Galaxy–galaxy lensing evaluates its
+64 nodes in each of the five lens bins: 320 evaluations, or 640
+with two panels. Doubling the shear multiplier adds 96 evaluations;
+doubling the galaxy–galaxy lensing multiplier adds 320 to 640. That is
+why a galaxy node counts for more, and why the order compares galaxy
+nodes first.
 
 The scan therefore sorts the candidates by G first and by S only when
 G is equal; the level and the multipliers break the remaining ties.
