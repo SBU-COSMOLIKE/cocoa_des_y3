@@ -485,17 +485,22 @@ with the cosmological functions there. Cosmic shear uses one set of
 nodes for all its source bins: it reads the power spectrum once per
 node and reuses it for every source bin, which only adds that bin's
 lensing weight, a cheap number. Galaxy–galaxy lensing and clustering
-place a separate set of nodes inside each lens bin, with up to two
-panels per bin (the second for the magnification foreground), so they
-read the power spectrum again for every lens bin and panel.
+place a separate set of nodes inside each lens bin, so they read the
+power spectrum again for every lens bin.
+
+A lens bin with magnification needs a second set of nodes: the matter
+in front of the bin, from us up to it, magnifies its galaxies, so its
+kernel also has a long foreground part. One rule spread over that whole
+range would leave few nodes in the narrow n(z) range, so the code uses
+two panels, one full rule for the n(z) range and one for the foreground.
 
 For example, at level 0 with unit multipliers, cosmic shear reads the
 power spectrum at its 96 nodes once: 96 reads. Galaxy–galaxy lensing
-reads it at its 64 nodes in each of the five lens bins: 320 reads, or
-640 with two panels. Doubling the shear multiplier adds 96 reads;
-doubling the galaxy–galaxy lensing multiplier adds 320 to 640. That
-is why a galaxy node counts for more, and why the order compares galaxy
-nodes first.
+reads it at 2 × 64 nodes in each of the five lens bins, because this
+project's examples include magnification: 640 reads. Doubling the shear
+multiplier adds 96 reads; doubling the galaxy–galaxy lensing
+multiplier adds 640. That is why a galaxy node counts for more, and why the order compares
+galaxy nodes first.
 
 The scan therefore sorts the candidates by G first and by S only when
 G is equal; the level and the multipliers break the remaining ties.
