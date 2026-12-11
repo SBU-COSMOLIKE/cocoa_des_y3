@@ -467,6 +467,9 @@ def test_yaml(relative):
     from shared_test_units.baseline_yamls import yaml_path
     return Path(yaml_path(tests_dir=TESTS, relative=relative))
 
+# a path helper, not a test: pytest must not collect it
+test_yaml.__test__ = False
+
 
 def test_input(relative):
     """Return the run's copy of a published file, else the committed one.
@@ -485,6 +488,9 @@ def test_input(relative):
     dependencies()
     from shared_test_units.baseline_yamls import test_input as run_first
     return Path(run_first(tests_dir=TESTS, relative=relative))
+
+# a path helper, not a test: pytest must not collect it
+test_input.__test__ = False
 
 
 def camb_theory_options(info):
