@@ -484,7 +484,9 @@ node is reading the matter power spectrum at every multipole, together
 with the cosmological functions there. Cosmic shear uses one set of
 nodes for all its source bins: it reads the power spectrum once per
 node and reuses it for every source bin, which only adds that bin's
-lensing weight, a cheap number. Galaxy–galaxy lensing and clustering
+lensing weight, a cheap number. The 10 pairs of its 4 source bins differ
+only in the product of their two lensing weights at each node, so they
+reuse the same power-spectrum reads. Galaxy–galaxy lensing and clustering
 place a separate set of nodes inside each lens bin, so they read the
 power spectrum again for every lens bin.
 
