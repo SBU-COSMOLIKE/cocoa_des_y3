@@ -3482,12 +3482,30 @@ nodes $`p \in i`$ placed inside that lens bin's narrow redshift range.
 Each lens bin has its own nodes, at its own redshifts, so the code reads
 $`P`$ again for every lens bin.
 
-A lens bin with magnification needs a second set of nodes. The matter
-in front of the bin, from us up to it, magnifies its galaxies, so its
-weight also has a long foreground part. One rule spread over that whole
-range would leave few nodes in the narrow n(z) range, so the code uses
-two panels: one full rule for the n(z) range and one for the
-foreground. DES Y3's examples include magnification, so every lens bin with a
+The galaxy weight of lens bin $`i`$ has two terms (radial_weights.c):
+
+```math
+W^g_i(a) = b_i\,W^{\rm gal}_i(a) + b^{\rm mag}_i\,W^{\mu}_i(a),
+\qquad
+W^{\rm gal}_i = n_i\big(z(a)\big)\,\frac{dz}{d\chi},
+\qquad
+W^{\mu}_i = \frac{3}{2}\,\Omega_m\,\frac{\chi(a)}{a}\,g_i(a).
+```
+
+The first term, the galaxies themselves, is nonzero only inside the
+bin's n(z) range, $`a_{\min,i} \le a \le a_{n(z),i}`$. The second,
+magnification, uses the lensing efficiency $`g_i`$ of the lens sample:
+the matter in front of the bin bends the light of its galaxies, so it
+is nonzero all the way from the bin to us. When
+$`b^{\rm mag}_i \neq 0`$, the integration range therefore widens to the
+near edge of the source sample, $`a_{\max} = 1/(1 + z_{\min,\rm source})`$
+(amax_lens in redshift_spline.c). One Gauss–Legendre rule spread over
+that whole range would put only a small fraction of its nodes inside
+the narrow n(z) range, where the first term lives. The code
+(create_cosmo_nodes_lens in cosmo2D.c) therefore uses two panels, a
+full rule on $`[a_{\min,i},\, a_{n(z),i}]`$ and a second full rule on
+$`[a_{n(z),i},\, a_{\max}]`$: $`2N`$ nodes instead of $`N`$.
+DES Y3's examples include magnification, so every lens bin with a
 foreground has two panels, and the counts below double.
 
 At level 0 with unit multipliers, the number of power-spectrum reads
