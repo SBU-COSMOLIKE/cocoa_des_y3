@@ -1202,7 +1202,7 @@ if begin_stage 5 "accuracy checks"; then
     diagnose --check-receipt --seed "$cost_seed" --native-selection "$RF/native_integration_selection.txt"
   # the point comes from the committed native record, which stage 2 rewrites
   check --records native_install "$python" "$D/test_accuracy.py" diagnose \
-    --seed "$cost_seed" --dry-run
+    --seed "$cost_seed" --native-selection "$RF/native_integration_selection.txt" --dry-run
   if dry_only; then
     mkdir "$dry/accuracy_diagnostic"
     cp -R "$RF/accuracy_diagnostic/." "$dry/accuracy_diagnostic/"
@@ -1225,14 +1225,18 @@ if begin_stage 5 "accuracy checks"; then
     echo "-- [$stage_number] $gated_steps (the published receipt matches today's computation; not run)"
   else
     # the diagnosis checks its ordinary distance against the broad scores
-    # the N-models check of stage 4 wrote at today's defaults
-    needs nmodels
+    # the N-models check of stage 4 wrote at today's defaults, and builds
+    # its configurations on the native selection of stage 2
+    needs nmodels native_install
     force "$receipt_reason"
-    run_step test cost_dry_run "$python" "$D/test_accuracy.py" diagnose --seed "$cost_seed" --dry-run
+    run_step test cost_dry_run "$python" "$D/test_accuracy.py" diagnose --seed "$cost_seed" \
+      --native-selection "$RF/native_integration_selection.txt" --dry-run
+    needs nmodels native_install
     fresh "$run_dir/cost_base"
     force "$receipt_reason"
     run_step test cost_base run_mpi "$ranks" "$D/test_accuracy.py" diagnose --mpi \
-      --seed "$cost_seed" --output "$run_dir/cost_base"
+      --seed "$cost_seed" --native-selection "$RF/native_integration_selection.txt" \
+      --output "$run_dir/cost_base"
     writes cost_base "$run_dir/cost_base/complete.rc"
     inputs "$run_dir/cost_base/complete.rc"
     needs cost_base native_install

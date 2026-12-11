@@ -963,7 +963,7 @@ if "__main__" == __name__:
     elif sys.argv[1:2] == ["diagnose"]:
         from shared_test_units.accuracy_diagnostic import main
 
-        main(u=u, argv=sys.argv[2:], extended=True)
+        main(u=u, argv=sys.argv[2:])
     elif sys.argv[1:2] == ["--redraw-native"]:
         import argparse
         from shared_test_units.figures import plot_native_integration
