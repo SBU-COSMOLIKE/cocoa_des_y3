@@ -589,35 +589,38 @@ Without an argument, the script redraws the published Figure 1 from
 
 #### Per-observable multiplier test <a name="native_multiplier_test"></a>
 
-This is a single-point wiring check: it raises each of
-`integration_accuracy_ss`, `integration_accuracy_gs` and
-`integration_accuracy_gg` to 2, one at a time, at the frozen 3×2pt
-fiducial, and only the raised observable's block may change.
+**What it tests.** Each observable has its own multiplier,
+`integration_accuracy_ss`, `_gs` or `_gg`, which scales its number of
+integration nodes on top of the global level. This test checks the
+wiring of those keys: that each one reaches the integral of its own
+observable and no other, and that the code notices every change. A key
+that changed the wrong part of the data vector, or a cache that kept an
+old result, would pass every accuracy check.
 
-**Step :one:**: Double one multiplier at a time.
+**How.** The test takes the frozen 3×2pt configuration at its frozen
+point, at integration level 0. The setter changes only the integration
+rules, after Cobaya has supplied the power spectra, so every comparison
+shares the same spectra, redshift distributions and parameters; only
+the quadrature changes. It then checks that:
+
+- raising one multiplier to 2 changes that observable's block of the
+  data vector ($`\xi_\pm`$ for ss, $`\gamma_t`$ for gs, $`w(\theta)`$ for
+  gg) and leaves every other block identical bit for bit;
+- for gs and gg, which this project computes with the non-Limber FKEM
+  method, the multiplier also reaches the two Limber integrals that FKEM
+  uses as inputs;
+- setting the multiplier back to 1 restores the first vector bit for
+  bit, so no cache keeps the old result;
+- setting `integration_accuracy_gs: 2` in the yaml and through the
+  notebook setter `ci.init_accuracy_boost` gives the same vector bit for
+  bit;
+- a multiplier of 0, −1, nan or inf stops the run with an error that
+  names the setting and says it must be finite and positive.
+
+**Step :one:**: Run the test.
 
 ```bash
 python -m pytest -s -v projects/des_y3/tests/data_vector/test_projection_quadrature.py
-```
-
-Every other entry must stay the same bit for bit. For gs and gg, both Limber inputs of
-the FKEM split must change too.
-
-Resetting the multiplier to 1 must restore the vector. Setting
-`integration_accuracy_gs: 2` in the YAML and through the notebook
-setter must give the same result. The values 0, −1, nan and inf must
-stop the run with an error message. The message names the setting and
-says that it must be finite and positive.
-
-The output:
-
-```text
-test_projection_quadrature.py::test_probe_quadrature_round_trip PASSED
-test_projection_quadrature.py::test_invalid_probe_quadrature_factor[integration_accuracy_ss-0] PASSED
-test_projection_quadrature.py::test_invalid_probe_quadrature_factor[integration_accuracy_gs--1] PASSED
-test_projection_quadrature.py::test_invalid_probe_quadrature_factor[integration_accuracy_gg-nan] PASSED
-test_projection_quadrature.py::test_invalid_probe_quadrature_factor[integration_accuracy_gs-inf] PASSED
-============================== 5 passed in 6.06s ===============================
 ```
 
 ## Accuracy checks <a name="accuracy_checks"></a>
