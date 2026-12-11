@@ -479,30 +479,13 @@ groups: the galaxy nodes $`G = N_{\rm gs} + N_{\rm gg}`$
 (galaxy–galaxy lensing plus clustering) and the shear nodes
 $`S = N_{\rm ss}`$.
 
-**Why galaxy nodes are compared first.** The most expensive work at a
-node is reading the matter power spectrum at every multipole, together
-with the cosmological functions there. Cosmic shear uses one set of
-nodes for all its source bins: it reads the power spectrum once per
-node and reuses it for every source bin, which only adds that bin's
-lensing weight, a cheap number. The 10 pairs of its 4 source bins differ
-only in the product of their two lensing weights at each node, so they
-reuse the same power-spectrum reads. Galaxy–galaxy lensing and clustering
-place a separate set of nodes inside each lens bin, so they read the
-power spectrum again for every lens bin.
-
-A lens bin with magnification needs a second set of nodes: the matter
-in front of the bin, from us up to it, magnifies its galaxies, so its
-kernel also has a long foreground part. One rule spread over that whole
-range would leave few nodes in the narrow n(z) range, so the code uses
-two panels, one full rule for the n(z) range and one for the foreground.
-
-For example, at level 0 with unit multipliers, cosmic shear reads the
-power spectrum at its 96 nodes once: 96 reads. Galaxy–galaxy lensing
-reads it at 2 × 64 nodes in each of the five lens bins, because this
-project's examples include magnification: 640 reads. Doubling the shear
-multiplier adds 96 reads; doubling the galaxy–galaxy lensing
-multiplier adds 640. That is why a galaxy node counts for more, and why the order compares
-galaxy nodes first.
+**Why galaxy nodes are compared first.** Cosmic shear reads the matter
+power spectrum once per node and shares it across all its source bins,
+while galaxy–galaxy lensing and clustering read it again inside each
+lens bin, so a galaxy node costs several times more than a shear node.
+The appendix section
+[Why galaxy nodes cost more than shear nodes](#node_cost) works this out
+with the Limber sums the code evaluates.
 
 The scan therefore sorts the candidates by G first and by S only when
 G is equal; the level and the multipliers break the remaining ties.
@@ -3452,6 +3435,70 @@ sets the effective CAMB transfer cutoff.
 | `standard_neutrino_neff` | 3.046 |
 | `num_massive_neutrinos` | 1 |
 | `mnu` (eV) | 0.06 |
+
+## Why galaxy nodes cost more than shear nodes <a name="node_cost"></a>
+
+CosmoLike computes each angular power spectrum in the Limber
+approximation, as an integral over the scale factor $`a`$ that it
+evaluates with Gauss–Legendre nodes $`a_p`$ and weights $`w_p`$. For
+two source bins $`i`$ and $`j`$, cosmic shear is
+
+```math
+C^{\kappa\kappa}_{ij}(\ell) = \int da\,\frac{d\chi/da}{\chi^2}\,
+W_i(a)\,W_j(a)\,P\!\left(\frac{\ell+1/2}{\chi(a)},\,a\right)
+\approx \sum_p w_p\,\frac{d\chi/da}{\chi^2}\bigg|_{a_p}\,
+W_i(a_p)\,W_j(a_p)\,P\!\left(\frac{\ell+1/2}{\chi(a_p)},\,a_p\right),
+```
+
+where $`\chi(a)`$ is the comoving distance, $`W_i`$ the lensing weight of
+source bin $`i`$ and $`P`$ the matter power spectrum. At each node the
+code computes $`\chi`$, $`d\chi/da`$ and the growth factor once, then
+reads $`P`$ at every multipole in one batched table read, which is the
+expensive step.
+
+Cosmic shear places one set of nodes over the whole source redshift
+range, and every pair of source bins uses it. In the sum above, only
+$`W_i(a_p)\,W_j(a_p)`$ changes from pair to pair, and the code stores
+these weights once per bin and node. The 10 pairs of the four source
+bins therefore reuse the same $`P`$ reads and add only a product and a
+sum each.
+
+Galaxy–galaxy lensing between lens bin $`i`$ and source bin $`j`$, and
+galaxy clustering of lens bin $`i`$, have the same form,
+
+```math
+C^{g\kappa}_{ij}(\ell) \approx \sum_{p \in i} w_p\,\frac{d\chi/da}{\chi^2}\bigg|_{a_p}\,
+W^g_i(a_p)\,W_j(a_p)\,P\!\left(\frac{\ell+1/2}{\chi(a_p)},\,a_p\right),
+\qquad
+C^{gg}_{ii}(\ell) \approx \sum_{p \in i} w_p\,\frac{d\chi/da}{\chi^2}\bigg|_{a_p}\,
+\left[W^g_i(a_p)\right]^2 P\!\left(\frac{\ell+1/2}{\chi(a_p)},\,a_p\right),
+```
+
+with the galaxy weight $`W^g_i`$ of lens bin $`i`$, but the sum runs over
+nodes $`p \in i`$ placed inside that lens bin's narrow redshift range.
+Each lens bin has its own nodes, at its own redshifts, so the code reads
+$`P`$ again for every lens bin.
+
+A lens bin with magnification needs a second set of nodes. The matter
+in front of the bin, from us up to it, magnifies its galaxies, so its
+weight also has a long foreground part. One rule spread over that whole
+range would leave few nodes in the narrow n(z) range, so the code uses
+two panels: one full rule for the n(z) range and one for the
+foreground. DES Y3's examples include magnification, so every lens bin with a
+foreground has two panels, and the counts below double.
+
+At level 0 with unit multipliers, the number of power-spectrum reads
+per multipole is:
+
+- cosmic shear: 96 nodes, read once: **96**;
+- galaxy–galaxy lensing: 64 nodes in each of the five lens bins: **640**;
+- galaxy clustering: 128 nodes in each of the five lens bins: **1280**.
+
+Doubling the shear multiplier adds 96 reads; doubling the
+galaxy–galaxy lensing multiplier adds 640. That is why the scan of
+integration settings (the section
+[Finding the MCMC and postprocessing settings](#native_setting_scan))
+counts galaxy nodes first.
 
 ## :interrobang: FAQ: What does this project's snapshot hold? <a name="frozen_copy"></a>
 
