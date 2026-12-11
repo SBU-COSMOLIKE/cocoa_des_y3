@@ -479,21 +479,22 @@ groups: the galaxy nodes $`G = N_{\rm gs} + N_{\rm gg}`$
 (galaxy–galaxy lensing plus clustering) and the shear nodes
 $`S = N_{\rm ss}`$.
 
-**Why galaxy nodes are compared first.** The cost of a node is the work
-done there: evaluating the cosmological functions (comoving distance,
-growth factor, expansion rate) and the kernel weights. Cosmic shear
-uses one set of nodes for all its source bins, so it evaluates its
-nodes once. Galaxy–galaxy lensing and clustering use a separate set
-inside each lens bin, with up to two panels per bin (the second for
-the magnification foreground), so they evaluate their nodes once per
-lens bin and panel.
+**Why galaxy nodes are compared first.** The most expensive work at a
+node is reading the matter power spectrum at every multipole, together
+with the cosmological functions there. Cosmic shear uses one set of
+nodes for all its source bins: it reads the power spectrum once per
+node and reuses it for every source bin, which only adds that bin's
+lensing weight, a cheap number. Galaxy–galaxy lensing and clustering
+place a separate set of nodes inside each lens bin, with up to two
+panels per bin (the second for the magnification foreground), so they
+read the power spectrum again for every lens bin and panel.
 
-For example, at level 0 with unit multipliers, cosmic shear evaluates
-its 96 nodes once: 96 evaluations. Galaxy–galaxy lensing evaluates its
-64 nodes in each of the five lens bins: 320 evaluations, or 640
-with two panels. Doubling the shear multiplier adds 96 evaluations;
-doubling the galaxy–galaxy lensing multiplier adds 320 to 640. That is
-why a galaxy node counts for more, and why the order compares galaxy
+For example, at level 0 with unit multipliers, cosmic shear reads the
+power spectrum at its 96 nodes once: 96 reads. Galaxy–galaxy lensing
+reads it at its 64 nodes in each of the five lens bins: 320 reads, or
+640 with two panels. Doubling the shear multiplier adds 96 reads;
+doubling the galaxy–galaxy lensing multiplier adds 320 to 640. That
+is why a galaxy node counts for more, and why the order compares galaxy
 nodes first.
 
 The scan therefore sorts the candidates by G first and by S only when
