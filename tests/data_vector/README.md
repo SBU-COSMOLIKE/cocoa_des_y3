@@ -63,7 +63,7 @@ used, and a report lists every setting in which a user's example differs
 from its baseline copy. The checks use the CAMB settings of the
 baseline copies of the examples (the MCMC settings) unless a section
 says otherwise; the appendix section
-[CAMB settings of the checks](#camb_baseline) lists them. One check
+[FAQ: Which CAMB settings do the checks use?](#camb_baseline) lists them. One check
 reads the root examples by design, because it tests the files users
 run: `test_w0wa_accuracy.py --validate-production` checks that the
 w0wa MCMC examples use the selected settings.
@@ -120,7 +120,7 @@ flowchart TD
 
 Each test file groups related calculations. Table 1 gives the
 configurations and test numbers; the appendix section
-[What each test file does](#test_files) describes each file.
+[FAQ: What does each test file do?](#test_files) describes each file.
 
 **Table 1.** Configurations and test numbers of each test file.
 
@@ -212,7 +212,7 @@ A test run writes only into its own folder under `chains/`, which the
 repository does not track, so it never changes a file of the project.
 After the run, a user can apply its recommended settings to the project
 yamls, and a developer can publish its records into `tests/`; the
-appendix section [Cluster run details](#hpc_details) gives both
+appendix section [FAQ: What happens after a cluster run?](#hpc_details) gives both
 commands.
 
 A user can also run the checks on their own examples. The pytest option
@@ -268,7 +268,7 @@ commands that pytest does not collect; each section's running
 subsection gives them. The end-to-end script
 [run_end_to_end.sh](run_end_to_end.sh) runs both kinds in a fixed
 order; the appendix section
-[Running the tests on a cluster](#hpc_mpi_accuracy) submits it as one
+[FAQ: How do I run the tests on a cluster?](#hpc_mpi_accuracy) submits it as one
 SLURM job.
 
 The standalone commands in this guide use the same setup. Some checks
@@ -320,7 +320,7 @@ The check runs on six likelihoods: cosmic shear ($`\xi_\pm`$), 2×2pt
 ($`\gamma_t`$ and $`w(\theta)`$) and 3×2pt, each with NLA and with TATT
 intrinsic alignments. The configurations keep the frozen survey and
 intrinsic-alignment inputs. They use the MCMC settings of the baseline copies; the appendix section
-[CAMB settings of the checks](#camb_baseline) lists the CAMB ones.
+[FAQ: Which CAMB settings do the checks use?](#camb_baseline) lists the CAMB ones.
 The baseline copies state every option of the likelihood class.
 
 `integration_accuracy` sets the global integration level. Each
@@ -484,7 +484,7 @@ power spectrum once per node and shares it across all its source bins,
 while galaxy–galaxy lensing and clustering read it again inside each
 lens bin, so a galaxy node costs several times more than a shear node.
 The appendix section
-[Why galaxy nodes cost more than shear nodes](#node_cost) works this out
+[FAQ: Why do galaxy nodes cost more than shear nodes?](#node_cost) works this out
 with the Limber sums the code evaluates.
 
 The scan therefore sorts the candidates by G first and by S only when
@@ -820,11 +820,11 @@ settings of the next check.
    YAML, [tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml](../baseline_yamls/EXAMPLE_EVALUATE2.yaml).
    Only a
    reviewed developer commit changes it; applying a report after the
-   run (the section [Cluster run details](#hpc_details)) changes the
+   run (the section [FAQ: What happens after a cluster run?](#hpc_details)) changes the
    user's yamls. In this project, the native global and internal
    boosts are 1, and integration is level 0 with unit multipliers
    (Table 2); the appendix section
-   [CAMB settings of the checks](#camb_baseline) lists the CAMB
+   [FAQ: Which CAMB settings do the checks use?](#camb_baseline) lists the CAMB
    settings. A deliberate change of these settings also requires refreshing the
    affected fiducial snapshot (the appendix section
    [FAQ: How can maintainers refresh the snapshot?](#refreeze)).
@@ -1367,7 +1367,7 @@ focused points; the broad points are reported. The run also scores
 each engine at each cap against the same engine at cap 250.
 `bias_comparison.json` holds the maxima and the counts below 0.2 of
 every pair, and `bias_comparison_cap<cap>.png` draws Figure 6 for each
-cap. The stage's receipt ([Stored references and receipts](#reference_store))
+cap. The stage's receipt ([FAQ: What are the stored references and receipts?](#reference_store))
 records the caps, so a change of the MCMC cap makes the end-to-end run
 repeat the study.
 
@@ -1752,7 +1752,7 @@ The Fisher contours of Figures 7 and 8 marginalize the nuisance
 parameters.
 
 Both benchmarks use the MCMC settings of the examples (the appendix
-section [CAMB settings of the checks](#camb_baseline) lists the CAMB
+section [FAQ: Which CAMB settings do the checks use?](#camb_baseline) lists the CAMB
 ones), with the early-exit tolerances of each example.
 All 100 pairs of predictions at matched coordinates were finite and
 inside the support cuts.
@@ -2012,7 +2012,7 @@ stay at 1. The native multipole tables extend to 50,000 for cosmic
 shear and 65,000 for 3×2pt. CAMB requests a maximum transfer wavenumber of 10 Mpc⁻¹ in every row,
 and the likelihood requests `accuracyboost` × `kmax_boltzmann`
 (= 5 Mpc⁻¹; the appendix
-section [CAMB settings of the checks](#camb_baseline)).
+section [FAQ: Which CAMB settings do the checks use?](#camb_baseline)).
 The larger request wins, so the effective limits are 10, 10, 15 and
 20 Mpc⁻¹, in table order.
 [FoM driver](../check_fom_convergence.py) · the section
@@ -3204,7 +3204,7 @@ python projects/des_y3/tests/data_vector/test_matter_power.py --redraw-ee2 /tmp/
 
 # Appendix <a name="appendix"></a>
 
-## Running the tests on a cluster <a name="hpc_mpi_accuracy"></a>
+## :interrobang: FAQ: How do I run the tests on a cluster? <a name="hpc_mpi_accuracy"></a>
 
 From the main `Cocoa/` directory with Cocoa activated
 (`source start_cocoa.sh`), submit one job:
@@ -3232,9 +3232,9 @@ Results go to `projects/des_y3/chains/mpi_accuracy/<job id>/`, where
 `summary.txt` lists every step with status and time. Resume an
 interrupted run with `--resume`. The apply and publish commands,
 markers, project lock and redraw commands are in the appendix section
-[Cluster run details](#hpc_details).
+[FAQ: What happens after a cluster run?](#hpc_details).
 
-## Cluster run details <a name="hpc_details"></a>
+## :interrobang: FAQ: What happens after a cluster run? <a name="hpc_details"></a>
 
 This appendix collects the details of a cluster run: applying a report
 after the run, publishing its records, the files that track the run,
@@ -3326,7 +3326,7 @@ python projects/des_y3/tests/data_vector/test_accuracy.py diagnose --replot proj
 - The refreeze of the frozen snapshot (see the section
   [FAQ: How can maintainers refresh the snapshot?](#refreeze)).
 
-## Stored references and receipts <a name="reference_store"></a>
+## :interrobang: FAQ: What are the stored references and receipts? <a name="reference_store"></a>
 
 The accuracy scans compare each candidate setting with a much stricter
 reference calculation, and that reference takes most of their run time.
@@ -3382,7 +3382,7 @@ were computed from. The end-to-end run repeats such a step only when
 its receipt differs from the current state, or with
 `--recompute-references`.
 
-## What each test file does <a name="test_files"></a>
+## :interrobang: FAQ: What does each test file do? <a name="test_files"></a>
 
 **Table 26.** What each test file does.
 
@@ -3411,7 +3411,7 @@ its receipt differs from the current state, or with
 | [test_emul2.py](test_emul2.py) | Check that no EMUL2 yaml can call CAMB and that the hybrid-emulator point tables hold 25 broad and 25 focused points inside the emulator box; run the frozen and hybrid emulator comparisons. |
 | [test_fisher_noise.py](test_fisher_noise.py) | Check the shared Fisher-noise functions on a toy Fisher matrix. |
 
-## CAMB settings of the checks <a name="camb_baseline"></a>
+## :interrobang: FAQ: Which CAMB settings do the checks use? <a name="camb_baseline"></a>
 
 The MCMC settings are the CAMB settings of the baseline copies of the
 examples (`tests/baseline_yamls/EXAMPLE_EVALUATE1.yaml` for cosmic
@@ -3439,7 +3439,7 @@ sets the effective CAMB transfer cutoff.
 | `num_massive_neutrinos` | 1 |
 | `mnu` (eV) | 0.06 |
 
-## Why galaxy nodes cost more than shear nodes <a name="node_cost"></a>
+## :interrobang: FAQ: Why do galaxy nodes cost more than shear nodes? <a name="node_cost"></a>
 
 CosmoLike computes each angular power spectrum in the Limber
 approximation, as an integral over the scale factor $`a`$ that it
