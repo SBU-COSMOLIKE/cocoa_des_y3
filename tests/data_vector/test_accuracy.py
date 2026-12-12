@@ -48,10 +48,13 @@ into it. --recompute-references (with --select-focused-native or
 first row of one stored reference and compares it with the store
 (--dry-run: checks the stored files only, no model).
 
-Test the cost of a refinement separately with eight OpenMP threads and
-single-threaded BLAS, from the Cocoa directory:
+Test the cost of a refinement separately with the timing thread count
+(five OpenMP threads, or every core of a machine with fewer than five;
+shared_test_units.common.TIMING_OMP_THREADS) and single-threaded BLAS,
+from the Cocoa directory:
 
-    COCOA_TEST_OMP_THREADS=8 COCOA_NATIVE_COST_SEARCH=1 python -m pytest -s \\
+    OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 COCOA_NATIVE_COST_SEARCH=1 \\
+        python -m pytest -s \\
         projects/des_y3/tests/data_vector/test_accuracy.py -k native_cost_search
 
 The cost search uses 25 focused and 25 broad joint cosmology and nuisance
