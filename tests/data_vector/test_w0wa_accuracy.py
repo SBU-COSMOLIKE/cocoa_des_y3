@@ -125,7 +125,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-# Only this driver uses MPI (--mpi). Cobaya in the driver and in every worker
+# This driver uses MPI (--mpi). Cobaya in the driver and in every worker
 # process it starts must not initialize MPI again; the workers inherit this.
 os.environ['COBAYA_NOMPI'] = '1'
 
@@ -1044,23 +1044,27 @@ def evaluate(probe, setting, rows, target, warmup=None, threads=None):
         return {key: saved[key].copy() for key in saved.files}
 
 
-def evaluate_all(jobs, mpi_comm=None):
+def evaluate_all(jobs, mpi_comm=None, root_only=False):
     """Run evaluate() for every job, split over MPI ranks, and read all results.
 
     Arguments:
       jobs = keyword arguments of evaluate(), one dict per evaluation; each
              names its own output file.
       mpi_comm = MPI communicator, or None for serial execution.
+      root_only = only rank zero reads the files for a distributed row join.
 
     Rank r runs jobs r, r + size, r + 2 size, ... in order. After every rank
-    finishes, each rank reads every output file, so all ranks continue with
-    the same results. A rank whose job fails skips its remaining jobs; the
+    finishes, each rank reads the full outputs unless rank zero will
+    combine the row groups. A rank whose job fails skips its remaining jobs; the
     other ranks finish theirs, and the failure then stops every rank at the
     exchange of the error messages.
     """
+    import time
     import numpy as np
     rank = 0 if mpi_comm is None else mpi_comm.Get_rank()
     size = 1 if mpi_comm is None else mpi_comm.Get_size()
+    start = time.monotonic()
+    rows = 0
     error = None
     for index, job in enumerate(jobs):
         if rank != index % size:
@@ -1069,6 +1073,7 @@ def evaluate_all(jobs, mpi_comm=None):
             # ** passes the dict entries as keyword arguments:
             # evaluate(probe=..., setting=..., rows=..., target=..., ...)
             evaluate(**job)
+            rows += len(job['rows'])
         except Exception as failure:
             error = f'{job["target"].name}: {failure}'
             break
@@ -1079,12 +1084,43 @@ def evaluate_all(jobs, mpi_comm=None):
     errors = [message for message in errors if message is not None]
     if errors:
         raise RuntimeError('; '.join(errors))
+    if mpi_comm is not None:
+        timing = (rows, round(time.monotonic() - start, 2))
+        timings = mpi_comm.gather(timing, root=0)
+        if 0 == rank:
+            print(f'MPI work for {jobs[0]["target"].stem if jobs else "empty batch"} '
+                  f'(rows, seconds) by rank: {timings}', flush=True)
+    if root_only and 0 != rank:
+        return None
     results = []
     for job in jobs:
         with np.load(job['target'], allow_pickle=False) as saved:
             # one entry per array in the file, copied out before it closes
             results.append({key: saved[key].copy() for key in saved.files})
     return results
+
+
+def evaluate_all_rows(jobs, mpi_comm=None):
+    """Evaluate independent 25-row jobs with shared MPI row distribution.
+
+    When there are fewer jobs than ranks, the shared helper divides each
+    point bank among ranks and joins vectors and costs by original row index.
+    Preflight and retiming call evaluate_all directly because their worker
+    sequences and timing conditions must stay intact.
+
+    Arguments:
+      jobs = ordered evaluate() keyword dictionaries, one per setting.
+      mpi_comm = MPI communicator, or None for serial execution.
+
+    Returns:
+      evaluate() results in the same job and point-bank order.
+    """
+    from shared_test_units.row_evaluations import evaluate_row_jobs
+    return evaluate_row_jobs(
+        jobs=jobs,
+        mpi_comm=mpi_comm,
+        run_jobs=evaluate_all,
+    )
 
 
 def distances(candidate, reference):
@@ -1223,29 +1259,12 @@ def reference_result(reference, measured, anchor, store, root):
     return measured
 
 
-def runtime_preflight(probe, ladder, finer, points, output, mpi_comm=None):
-    """Check that every candidate gives bitwise reproducible predictions.
+def preflight_jobs(probe, ladder, finer, points, output):
+    """Build the two independent jobs for each setting of this probe.
 
-    Arguments:
-      probe = 'shear' or '3x2pt'.
-      ladder = (name, setting) pairs in the fixed order of the script.
-      finer = setting of the finer reference.
-      points = {'focused': rows, 'broad': rows} from bank().
-      output = folder for the preflight vectors.
-      mpi_comm = MPI communicator, or None for serial execution.
-
-    Returns:
-      {name: record} for every ladder candidate and the finer reference.
-
-    Two checks per setting, both bitwise:
-      1. Cache: one process at the run's thread count evaluates focused rows
-         0, 0, 1, 0. The repeat (0 after 0) and the revisit (0 after 1) must
-         equal the first evaluation.
-      2. Threads: a second process at another thread count (1, or 2 when
-         the run itself uses 1) evaluates focused row 0 only. A race
-         condition in the OpenMP code changes this vector.
+    Keep all four calls of the cache check together on the same worker.
+    The other job checks the first vector with a different thread count.
     """
-    import numpy as np
     output.mkdir(parents=True, exist_ok=True)
     first = points['focused'][0]
     sequence = [first, first, points['focused'][1], first]
@@ -1271,7 +1290,13 @@ def runtime_preflight(probe, ladder, finer, points, output, mpi_comm=None):
         else:
             jobs.append(thread_job)
             jobs.append(cache_job)
-    measured = evaluate_all(jobs, mpi_comm)
+    return jobs, other_threads
+
+
+def preflight_results(settings, jobs, measured, other_threads):
+    """Check the repeat, revisit and other-thread predictions for one probe."""
+    import numpy as np
+
     # file name -> result, so each check finds its job whatever the order
     results = {}
     for index in range(len(jobs)):
@@ -1301,6 +1326,42 @@ def runtime_preflight(probe, ladder, finer, points, output, mpi_comm=None):
                          'cross_thread_bitwise': True,
                          'other_threads': other_threads}
     return records
+
+
+def run_preflight(args, mpi_comm):
+    """Schedule both probes together without splitting a cache sequence.
+
+    Each probe keeps its own input bank, controls and receipt. Only rank
+    zero reads the output arrays, verifies them and writes the receipts.
+    """
+    probes = tuple(PROBES) if args.probe == 'both' else (args.probe,)
+    jobs = []
+    checks = []
+    for probe in probes:
+        info, like = configuration(probe)
+        ladder, finer = candidates(info, like, probe, args.lcdm_example)
+        verify_lcdm_start(probe, args.lcdm_example)
+        points = bank(probe, info)
+        source = provenance(probe, info, ladder, finer)
+        folder = args.work.resolve() / probe / 'preflight'
+        batch, threads = preflight_jobs(probe, ladder, finer, points, folder)
+        checks.append((probe, source, ladder + [('finer', finer)], batch, threads))
+        jobs.extend(batch)
+
+    measured = evaluate_all(jobs, mpi_comm, root_only=True)
+    if mpi_comm is not None and 0 != mpi_comm.Get_rank():
+        return
+    start = 0
+    for probe, source, settings, batch, threads in checks:
+        stop = start + len(batch)
+        runtime = preflight_results(settings, batch, measured[start:stop], threads)
+        start = stop
+        receipt = {'provenance': source, 'runtime': runtime}
+        path = args.output / probe / 'preflight' / 'runtime_preflight.json'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(receipt, indent=2) + '\n')
+        print(f'{probe}: cache and thread checks passed for {len(settings)} settings',
+              flush=True)
 
 
 def validate_production(probe, info, like, record, mcmc=None):
@@ -1642,7 +1703,7 @@ def postprocessing(probe, ladder, selected, points, broad_reference, broad_score
                 jobs.append({'probe': probe, 'setting': settings[later],
                              'rows': points['broad'],
                              'target': out / (later + '_broad.npz')})
-            measured = evaluate_all(jobs, mpi_comm)
+            measured = evaluate_all_rows(jobs, mpi_comm)
             for index in range(len(batch)):
                 broad_scores[batch[index]] = distances(measured[index], broad_reference)
                 broad_costs[batch[index]] = measured[index]['costs']
@@ -2101,7 +2162,7 @@ def cosmolike_post_scan(probe, like, scan, rows, store, work, mpi_comm=None, roo
     for index in range(len(names)):
         jobs.append({'probe': probe, 'setting': settings[index], 'rows': rows,
                      'target': work / names[index]})
-    measured = evaluate_all(jobs, mpi_comm)
+    measured = evaluate_all_rows(jobs, mpi_comm)
     # output file name -> result, so each reference finds its job
     results = {}
     for index in range(len(jobs)):
@@ -2847,7 +2908,8 @@ def main():
       fail their checks.
     """
     parser = argparse.ArgumentParser()
-    parser.add_argument('--probe', choices=tuple(PROBES), default='shear')
+    parser.add_argument('--probe', choices=(*PROBES, 'both'), default='shear',
+                        help='Use both only with --preflight to share the MPI allocation')
     modes = parser.add_mutually_exclusive_group(required=True)
     for option in ('dry-run', 'preflight', 'points', 'retime', 'run', 'plot',
                    'validate-production', 'apply-selection', 'replay',
@@ -2924,6 +2986,11 @@ def main():
             raise ValueError(f'Set {key}=1 before starting Python')
     if 1 > int(os.environ['OMP_NUM_THREADS']):
         raise ValueError('OMP_NUM_THREADS must be positive')
+    if args.probe == 'both' and (not args.preflight or args.lcdm_example is not None):
+        parser.error('--probe both needs --preflight and the separate baseline examples')
+    if args.preflight:
+        run_preflight(args, mpi_comm)
+        return
     if args.points:
         if args.fisher_input is None:
             parser.error('--points requires --fisher-input with a certified reference')
@@ -3033,17 +3100,6 @@ def main():
             (out / 'cosmolike_postprocessing.txt').write_text(text)
             print(text, flush=True)
         return
-    if args.preflight:
-        runtime = runtime_preflight(args.probe, ladder, finer, points,
-                                    args.work.resolve() / args.probe / 'preflight',
-                                    mpi_comm)
-        receipt = {'provenance': source, 'runtime': runtime}
-        if root:
-            path = args.output / args.probe / 'preflight' / 'runtime_preflight.json'
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(receipt, indent=2) + '\n')
-            print(json.dumps(receipt, indent=2))
-        return
     out = args.output.resolve() / args.probe
     # --retime writes this file under the same --output folder
     timing_path = out / 'timing.json'
@@ -3121,7 +3177,7 @@ def main():
     for name, setting in ladder[:-1]:
         jobs.append({'probe': args.probe, 'setting': setting, 'rows': points['focused'],
                      'target': work / (name + '.npz')})
-    measured = evaluate_all(jobs, mpi_comm)
+    measured = evaluate_all_rows(jobs, mpi_comm)
     # output file name -> result, so each reference finds its job
     focused_results = {}
     for index in range(len(jobs)):
@@ -3159,7 +3215,7 @@ def main():
     for name in broad_names:
         jobs.append({'probe': args.probe, 'setting': settings[name],
                      'rows': points['broad'], 'target': work / (name + '_broad.npz')})
-    measured = evaluate_all(jobs, mpi_comm)
+    measured = evaluate_all_rows(jobs, mpi_comm)
     broad_results = {}
     for index in range(len(jobs)):
         broad_results[jobs[index]['target'].name] = measured[index]

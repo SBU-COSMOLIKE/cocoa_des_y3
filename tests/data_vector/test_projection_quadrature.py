@@ -43,7 +43,7 @@ import os
 # OpenMP reads OMP_NUM_THREADS when the compiled libraries load, so
 # this must run before any cobaya/cosmolike import in the process.
 os.environ.setdefault(
-    "OMP_NUM_THREADS", os.environ.get("COCOA_TEST_OMP_THREADS", "4"))
+    "OMP_NUM_THREADS", "4")
 
 from pathlib import Path
 import subprocess

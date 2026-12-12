@@ -95,10 +95,7 @@ Modes (run from the activated Cocoa/ folder):
              --kind run --run RUN  (the developer's step, never run by a
              test run) copies the run's reference-store entries into the
              committed store and every new or changed file of RUN/tests/
-             into tests/, printing each file. It refuses the files of
-             RUN/tests/ while the run's baseline or benchmark yamls differ
-             from the committed ones (records at other settings); those
-             yamls change only by reviewed edits.
+             into tests/, printing each file. Review the changes with git diff.
              Text records only (.txt, .tsv, .yaml, .json), in the folder
              layout of the run; arrays (.npy, .npz) and figures stay in the
              run folder. The published folder is replaced as a whole, so
@@ -184,7 +181,13 @@ def run_existing(arguments, launcher):
         # its work across the ranks with --mpi
         command = [*shlex.split(launcher), sys.executable, "-m", "mpi4py",
                    script, *arguments, "--mpi"]
-    print("Running: " + " ".join(command), flush=True)
+    if os.environ.get("COCOA_TEST_RUN"):
+        # The driver logs this command before printing its short step title.
+        print("Running: " + shlex.join(command), flush=True)
+    else:
+        probe = arguments[arguments.index("--probe") + 1]
+        model = " with TATT" if "--tatt" in arguments else ""
+        print(f"Computing the {probe} Fisher forecast{model}", flush=True)
     status = subprocess.run(command, cwd=ROOT, check=False).returncode
     if 0 != status:
         raise SystemExit(status)
@@ -229,13 +232,21 @@ def summarize(fisher, probe, install):
     write_focused_contours(output, contours)
     if install:
         u.write_focused_pin(relative, digest)
-        print("Next: fisher_region.py draw --tables nmodels.", flush=True)
+        next_draw("nmodels")
 
 
 # The contour levels of the N-models figure and the number of points of
 # each closed contour (the first point repeats as the last).
 CONTOUR_LEVELS = (0.95, 0.68)
 CONTOUR_POINTS = 257
+
+
+def next_draw(tables):
+    """Show the next command only when the caller runs the steps by hand."""
+    if not os.environ.get("COCOA_TEST_RUN"):
+        from run_output import highlight
+
+        print(highlight(f"Next: fisher_region.py draw --tables {tables}"), flush=True)
 
 
 def write_focused_contours(summary_path, output):
@@ -288,7 +299,7 @@ def write_focused_contours(summary_path, output):
     print(f"Wrote {output}", flush=True)
 
 
-def draw(tables, output=None):
+def draw(tables, output=None, mpi_comm=None):
     """Redraw the selected focused tables from the committed summaries.
 
     Arguments:
@@ -326,7 +337,10 @@ def draw(tables, output=None):
                 sigma8_window=SIGMA8_WINDOW,
                 tatt_point=tatt_outside,
                 destination=destination,
+                mpi_comm=mpi_comm,
             )
+            if mpi_comm is not None and 0 != mpi_comm.Get_rank():
+                continue
             # the pin key is the committed path, relative to tests/
             # (fisher_reference/... whether folder is the committed one or
             # the run's copy)
@@ -334,6 +348,8 @@ def draw(tables, output=None):
                            / (folder / "focused_nuisance_25.npz").relative_to(REFERENCE))
             u.write_focused_pin(relative, digests["focused_nuisance_25.npz"],
                                 path=pins_file)
+    if mpi_comm is not None and 0 != mpi_comm.Get_rank():
+        return
     if "nmodels" in tables:
         from shared_test_units.suites import write_nmodels_focused_table
 
@@ -682,46 +698,19 @@ def publish(kind, probe, run, published=None):
 FOM_RECEIPT = "receipt.json"
 
 
-# The settings files a run may change in its copy (the selections write
-# them); publish --kind run compares them with tests/ and refuses the
-# run's records while one differs, and never copies them.
-RUN_SETTINGS_FILES = (
-    "fisher_reference/benchmark.yaml",
-    "fisher_reference/3x2pt/benchmark.yaml",
-)
-
-
 def publish_run(run):
     """Copy the published files of a finished test run into tests/ (developer step).
 
-    A run of run_end_to_end.sh writes only into its folder: RUN/tests/
-    holds its copies of the published files (the tests/ layout),
-    RUN/tests/data_vector/references/ its own reference store, and
-    RUN/yamls/ the working copies of the baseline yamls. This command,
-    never run by a test run:
-      1. compares the run's settings with the committed ones: every
-         working copy in RUN/yamls/ with tests/baseline_yamls/ and the
-         run's RUN_SETTINGS_FILES with tests/. When one differs, the
-         run's records (the frozen N-models vectors, the scores, the
-         receipts and figures) were computed at settings the tests do
-         not start from, so no file of RUN/tests/ is copied; the command
-         lists the differing yamls and stops. Edit the baseline and
-         benchmark yamls to the run's values first (a reviewed edit),
-         then publish;
-      2. copies the run store's entries into the committed store
-         (reference_store.publish_store), in both cases: an entry is
-         keyed by its full setting, so it is valid whatever the
-         baseline;
-      3. when the settings agree, copies every new or changed file below
-         RUN/tests/ (the store folder left out) into tests/, printing
-         one line per file.
-    Review the result with git diff before committing.
+    The run's reference-store entries go into the committed store, and the
+    new or changed files of RUN/tests/ into tests/. publish_run.sh also
+    copies the run's working yamls into tests/baseline_yamls/. Review the
+    result with git diff before committing.
 
     Arguments:
       run = the run folder (chains/mpi_accuracy/<run>).
 
     Returns:
-      0 when the records were published, 1 when they were refused.
+      0 when the records were published.
 
     Raises:
       ValueError when run has no tests/ folder.
@@ -736,23 +725,7 @@ def publish_run(run):
     if not source.is_dir():
         raise ValueError(f"{run} has no tests/ folder; it is not a run folder of "
                          "run_end_to_end.sh")
-    # Step 1: the run's settings against the committed ones
-    differing = []
-    yamls = run / "yamls"
-    baseline = TESTS / "baseline_yamls"
-    if yamls.is_dir():
-        for path in sorted(yamls.rglob("*.yaml")):
-            relative = path.relative_to(yamls)
-            target = baseline / relative
-            if not target.is_file() or not filecmp.cmp(path, target, shallow=False):
-                differing.append("baseline_yamls/" + str(relative))
-    for relative in RUN_SETTINGS_FILES:
-        path = source / relative
-        target = TESTS / relative
-        if path.is_file() and (not target.is_file()
-                               or not filecmp.cmp(path, target, shallow=False)):
-            differing.append(relative)
-    # Step 2: the reference store
+    # Step 1: the reference store
     store = Path(reference_store.STORE_SUBFOLDER)
     copied = 0
     written = reference_store.publish_store(
@@ -762,17 +735,7 @@ def publish_run(run):
     for name in written:
         print(f"published {Path(name).relative_to(ROOT)}", flush=True)
         copied += 1
-    if differing:
-        for relative in differing:
-            print(f"REFUSED: tests/{relative} differs from the run's copy in "
-                  f"{run.relative_to(ROOT)}", flush=True)
-        print("REFUSED: the run computed its records at settings that differ from "
-              "the baseline and benchmark yamls above, so none of RUN/tests/ is "
-              "published (the reference-store entries are keyed by their "
-              "settings and were published). Edit those yamls to the run's "
-              "values in a reviewed commit, then publish again.", flush=True)
-        return 1
-    # Step 3: the records
+    # Step 2: the records
     for path in sorted(source.rglob("*")):
         if not path.is_file():
             continue
@@ -791,7 +754,7 @@ def publish_run(run):
         print(f"published {target.relative_to(ROOT)}", flush=True)
         copied += 1
     print(f"{copied} file(s) published from {run.relative_to(ROOT)}; review with "
-          "git diff", flush=True)
+          f"git -C {PROJECT.relative_to(ROOT)} diff -- tests", flush=True)
     return 0
 
 
@@ -978,6 +941,8 @@ def main():
     parser.add_argument("mode", choices=("draw", "compute", "summarize", "dry-run",
                                          "publish", "check-receipt", "matched-benchmark",
                                          "joint-points"))
+    parser.add_argument("--mpi", action="store_true",
+                        help="draw: distribute CAMB sigma8 checks across MPI ranks")
     parser.add_argument("--tables", default="e5,nmodels",
                         help="draw: comma list of e5, nmodels, w0wa")
     parser.add_argument("--kind", choices=("e5", "nmodels", "w0wa", "fom", "run"))
@@ -1002,6 +967,8 @@ def main():
                         help="publish: destination folder instead of the "
                              "project's (dry runs)")
     args = parser.parse_args()
+    if args.mpi and "draw" != args.mode:
+        parser.error("--mpi belongs to draw; compute uses --launcher.")
 
     if "matched-benchmark" == args.mode:
         matched_benchmark(args.probe, output=args.output)
@@ -1022,7 +989,11 @@ def main():
             if "w0wa" in tables:
                 parser.error("--output holds e5 and nmodels tables only.")
             output = args.output.resolve()
-        draw(tables, output=output)
+        comm = None
+        if args.mpi:
+            from mpi4py import MPI
+            comm = MPI.COMM_WORLD
+        draw(tables, output=output, mpi_comm=comm)
         return
     if "dry-run" == args.mode:
         if args.output is None:

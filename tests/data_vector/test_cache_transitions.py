@@ -142,7 +142,7 @@ def _run_sequence(check):
     Arguments:
         check = the geometry, data, PCA or FAST-PT transition to run.
     """
-    threads = os.environ.get("COCOA_TEST_OMP_THREADS", "4")
+    threads = os.environ.get("OMP_NUM_THREADS", "4")
     # Cap OpenMP-linked BLAS during import. The survey uses its normal
     # OpenMP team once the library has finished loading.
     os.environ["OMP_NUM_THREADS"] = "1"

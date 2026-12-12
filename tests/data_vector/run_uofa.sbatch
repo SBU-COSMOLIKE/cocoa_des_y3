@@ -3,40 +3,57 @@
 #SBATCH --output=%x-%j.out
 #SBATCH --error=%x-%j.err
 #SBATCH --nodes=1
-#SBATCH --ntasks=12
-#SBATCH --ntasks-per-node=12
-#SBATCH --cpus-per-task=8
+#SBATCH --ntasks=18
+#SBATCH --ntasks-per-node=18
+#SBATCH --ntasks-per-socket=9
+#SBATCH --cpus-per-task=5
 #SBATCH --exclusive
 #SBATCH --time=48:00:00
 #SBATCH --export=ALL
 
 # The des_y3 end-to-end test run on one 96-core node of the University of
-# Arizona cluster: 12 MPI ranks x 8 OpenMP threads where a step scales.
+# Arizona cluster: 18 MPI ranks x 5 OpenMP threads where a step scales.
 # Submit from the activated Cocoa/ folder (source start_cocoa.sh first):
 #
 #   sbatch projects/des_y3/tests/data_vector/run_uofa.sbatch
-#   sbatch projects/des_y3/tests/data_vector/run_uofa.sbatch --dry-run
-#   sbatch projects/des_y3/tests/data_vector/run_uofa.sbatch --resume RUN_FOLDER
-#   RECOMPUTE_REFERENCES=1 sbatch projects/des_y3/tests/data_vector/run_uofa.sbatch
+#   sbatch projects/des_y3/tests/data_vector/run_uofa.sbatch --with-fisher
+#   sbatch projects/des_y3/tests/data_vector/run_uofa.sbatch \
+#     --resume RUN_FOLDER
 #
-# Environment (all optional; --export=ALL passes them to the job):
-#   RECOMPUTE_REFERENCES=1  compute every stored reference again and rerun
-#                   the stages behind a receipt (run_end_to_end.sh,
-#                   --recompute-references); needed after a change the
-#                   reference-store key cannot see, for example a rebuild
-#                   with another compiler
-#   RECOMPUTE_FISHER_SUMMARIES=1, LAST_STAGE, COCOA_NATIVE_RANKS: see
-#                   the header of run_end_to_end.sh
+# The options are those of run_end_to_end.sh. Before submitting, run the
+# cheap checks on the login node:
 #
-# The job writes only into its run folder
-# (projects/des_y3/chains/mpi_accuracy/<job id>/): the selected settings
-# go to recommended_settings.tsv, the records to tests/ of the run folder.
-# The steps, options and records are those of run_end_to_end.sh, which a
-# local run calls directly. Site lines (module loads, an account or a
-# partition) go here, never into run_end_to_end.sh.
-set -euo pipefail
-cd "${SLURM_SUBMIT_DIR:?Submit with sbatch from the Cocoa/ folder}"
-export COCOA_RANKS="${COCOA_RANKS:-${SLURM_NTASKS:?SLURM did not set the task count}}"
-export COCOA_THREADS="${COCOA_THREADS:-${SLURM_CPUS_PER_TASK:-8}}"
-export COCOA_RUN_NAME="${COCOA_RUN_NAME:-${SLURM_JOB_ID:?SLURM did not set the job ID}}"
-bash projects/des_y3/tests/data_vector/run_end_to_end.sh "$@"
+#   source projects/des_y3/tests/data_vector/check_end_to_end.sh
+#
+# The job writes only into its run folder,
+# projects/des_y3/chains/mpi_accuracy/<job id>/. Site lines (module
+# loads, an account or a partition) go here, never into run_end_to_end.sh.
+
+# parenthesis = run in a subshell: the cd and the exports stay inside it
+(
+  cd "${SLURM_SUBMIT_DIR:?}" || { echo "CD FOLDER FAILED" >&2; exit 1; }
+
+  # sbatch passes ROOTDIR but not the shell functions of start_cocoa.sh
+  # (ptop, pfail, ...) that the scripts use
+  source start_cocoa.sh || exit 1
+
+  # Step two of "Running the tests" in tests/data_vector/README.md (Linux):
+  # OpenMP settings and one thread per BLAS library. The steps that scale
+  # use COCOA_RANKS MPI ranks of OMP_NUM_THREADS threads each
+  export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-5}" \
+    COCOA_RANKS="${SLURM_NTASKS:?}" \
+    OMP_DYNAMIC=FALSE \
+    OMP_PROC_BIND=close \
+    OMP_PLACES=cores \
+    OPENBLAS_NUM_THREADS=1 \
+    OPENBLAS_DEFAULT_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1 \
+    VECLIB_MAXIMUM_THREADS=1 \
+    NUMEXPR_NUM_THREADS=1
+
+  # the run folder is named after the job ID, unless COCOA_RUN_NAME is set
+  export COCOA_RUN_NAME="${COCOA_RUN_NAME:-${SLURM_JOB_ID:?}}"
+
+  # "$@" passes the options given to sbatch
+  source projects/des_y3/tests/data_vector/run_end_to_end.sh "$@"
+)

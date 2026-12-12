@@ -51,8 +51,9 @@ import sys
 
 # OpenMP reads the thread count when the compiled library loads, so it is
 # set before numpy or the project's harness is imported; the test harness
-# names it COCOA_TEST_OMP_THREADS
-os.environ["OMP_NUM_THREADS"] = os.environ.get("COCOA_TEST_OMP_THREADS", "4")
+# names it OMP_NUM_THREADS
+os.environ["OMP_NUM_THREADS"] = os.environ.get("OMP_NUM_THREADS", "4")
+os.environ["COBAYA_NOMPI"] = "1"
 
 # The tests folder is not a package; put it on the import path so the
 # project's harness (tests/cocoa_test_utils.py) imports from any folder.
@@ -94,12 +95,13 @@ def file_digest(path):
     return sha256(Path(path).read_bytes()).hexdigest()
 
 
-def measure(output):
+def measure(output, comm=None):
     """Score the Limber choice at every point and write the records.
 
     Arguments:
       output = pathlib.Path of the JSON record; the NPZ goes next to it
                with the same name stem.
+      comm = optional MPI communicator for distributing the saved points.
 
     Returns:
       0 when the Limber choice passes at every focused point, 1 otherwise.
@@ -154,6 +156,8 @@ def measure(output):
     )
 
     ci = _interface(u)
+    rank = 0 if comm is None else comm.Get_rank()
+    size = 1 if comm is None else comm.Get_size()
     scores = []
     deltas = []
     with u.make_model(info) as model:
@@ -162,7 +166,7 @@ def measure(output):
         if not np.isfinite(precision).all():
             raise AssertionError("the masked inverse covariance is not finite")
         for group, points, flags in groups:
-            for index in range(len(points)):
+            for index in range(rank, len(points), size):
                 point = points[index]
                 row = index + 1
                 if set(point) != sampled:
@@ -208,6 +212,26 @@ def measure(output):
                 deltas.append(delta)
                 print(f"{group} {row}/{len(points)}: {distance:.7g}", flush=True)
 
+    if comm is not None:
+        parts = comm.gather((scores, deltas, sha256(precision.tobytes()).digest()), root=0)
+        if 0 != rank:
+            return 0
+        ordered = {}
+        for records, vectors, digest in parts:
+            if digest != parts[0][2]:
+                raise ValueError("Ranks used different masked precision matrices.")
+            for score, delta in zip(records, vectors, strict=True):
+                key = (score["group"], score["row"])
+                if key in ordered:
+                    raise ValueError(f"Duplicate Limber result for {key}.")
+                ordered[key] = (score, delta)
+        scores, deltas = [], []
+        for group, points, flags in groups:
+            for row in range(1, len(points) + 1):
+                score, delta = ordered[group, row]
+                scores.append(score)
+                deltas.append(delta)
+
     # one row per point, broad first; products[i] = C^-1 delta_i, the
     # vector that turns a later reference difference into a chi2
     deltas = np.asarray(deltas)
@@ -245,8 +269,8 @@ def measure(output):
         postprocessing = 1
 
     camb_args = info["theory"]["camb"]["extra_args"]
-    broad_table = Path(u.TESTS_DIR) / u.NMODELS_POINT_TABLES[EXAMPLE][0]
-    focused_table = Path(u.TESTS_DIR) / u.NMODELS_FOCUSED_POINT_TABLES[EXAMPLE][0]
+    broad_table = Path(u.test_input(u.NMODELS_POINT_TABLES[EXAMPLE][0]))
+    focused_table = Path(u.test_input(u.NMODELS_FOCUSED_POINT_TABLES[EXAMPLE][0]))
     record = {
         "survey": f"DES Y3 3x2pt {ia_label}",
         "IA_model": ia_model,
@@ -296,10 +320,15 @@ def main():
         required=True,
         help="JSON record path; the NPZ uses the same name stem",
     )
+    parser.add_argument("--mpi", action="store_true", help="Distribute the 75 points")
     args = parser.parse_args()
     if ".json" != args.output.suffix:
         parser.error(f"--output {args.output}: requires a .json path")
-    return measure(output=args.output)
+    comm = None
+    if args.mpi:
+        from mpi4py import MPI
+        comm = MPI.COMM_WORLD
+    return measure(output=args.output, comm=comm)
 
 
 if "__main__" == __name__:

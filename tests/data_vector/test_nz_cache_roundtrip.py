@@ -69,7 +69,7 @@ def test_histogram_reader_refinement(
     library.omp_set_num_threads.argtypes = [ctypes.c_int]
     library.omp_get_max_threads.restype = ctypes.c_int
     previous_threads = library.omp_get_max_threads()
-    parallel_threads = int(os.environ.get("COCOA_TEST_OMP_THREADS", "8"))
+    parallel_threads = int(os.environ.get("OMP_NUM_THREADS", "8"))
     z = np.arange(9, dtype=float) * .1 + .05
     if irregular:
         z = np.array([

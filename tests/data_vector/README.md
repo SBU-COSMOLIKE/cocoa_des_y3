@@ -233,18 +233,23 @@ environment activated.
 source start_cocoa.sh
 ```
 
-**Step :two:**: Set four OpenMP threads and one BLAS thread.
+**Step :two:**: Set the OpenMP threads, the MPI ranks and one BLAS
+thread. `OMP_NUM_THREADS` is the threads per rank. The race checks
+require at least two threads (four below). The steps that measure times need
+five OpenMP threads (or every core of a machine with fewer); their
+sections say so. `COCOA_RANKS` is the MPI ranks of the steps that scale
+(2 when unset); ranks × `OMP_NUM_THREADS` = cores used.
 
 - Linux
 
-      export OMP_NUM_THREADS=4 COCOA_TEST_OMP_THREADS=4 OMP_DYNAMIC=FALSE \
+      export OMP_NUM_THREADS=4 COCOA_RANKS=2 OMP_DYNAMIC=FALSE \
         OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
         NUMEXPR_NUM_THREADS=1
 
 - macOS (arm)
 
-      export OMP_NUM_THREADS=4 COCOA_TEST_OMP_THREADS=4 OMP_DYNAMIC=FALSE \
+      export OMP_NUM_THREADS=4 COCOA_RANKS=2 OMP_DYNAMIC=FALSE \
         OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
         NUMEXPR_NUM_THREADS=1
@@ -260,22 +265,36 @@ The pytest options do the following:
 - `-s`: show the diagnostics that a check prints;
 - `-v`: print the name and status of each test.
 
-Step :three: runs every pytest test of this folder, including the long
-accuracy checks: the native integration check, the N-random-models
-check and the EMUL2 against CAMB comparison. The ΛCDM vs w0wa scoring
+Step :three: runs the pytest tests of this folder, including the long
+accuracy checks: the N-random-models check and the EMUL2 against CAMB
+comparison. The broad native integration scan takes hours, so it runs
+only with `COCOA_TEST_NATIVE_SCAN=1` (Step four of the section
+[Running the native integration check](#native_integration_running)). The ΛCDM vs w0wa scoring
 runs, the non-Limber settings scan and the FoM checks are standalone
 commands that pytest does not collect; each section's running
 subsection gives them. The end-to-end script
 [run_end_to_end.sh](run_end_to_end.sh) runs both kinds in a fixed
-order; the appendix section
+order. Source it from `Cocoa/` after the exports of Step :two::
+
+```bash
+source projects/des_y3/tests/data_vector/run_end_to_end.sh
+```
+
+It makes the run folder, runs the first checks, then sources four part
+scripts that hold only their own steps:
+
+- [run_numerical_accuracy.sh](run_numerical_accuracy.sh): the numerical accuracy checks in ΛCDM and w0waCDM;
+- [run_frozen_regression.sh](run_frozen_regression.sh): the frozen-snapshot regression and the likelihood figures;
+- [run_hybrid_emulator.sh](run_hybrid_emulator.sh): the hybrid-emulator test;
+- [run_fom_convergence.sh](run_fom_convergence.sh): the FoM convergence screens (only with `--with-fisher`).
+
+[check_end_to_end.sh](check_end_to_end.sh) checks the scripts and saved inputs, and [publish_run.sh](publish_run.sh) copies the records of
+a finished run into `tests/`. For DES Y3, the galaxy–galaxy lensing check compares the Limber and
+non-Limber predictions at the 25 focused and 50 broad and held points.
+
+The appendix section
 [FAQ: How do I run the tests on a cluster?](#hpc_mpi_accuracy) submits it as one
 SLURM job.
-
-The standalone commands in this guide use the same setup. Some checks
-run in a child process. The parent test checks the exit status and the
-assertions. An error message printed by the C library does not by itself mean
-that a check failed: the parent's exit-status and assertion checks
-decide.
 
 # Numerical accuracy <a name="numerical_accuracy"></a>
 
@@ -539,13 +558,13 @@ OpenMP threads and one BLAS thread.
 
 - Linux
 
-      export OMP_NUM_THREADS=8 COCOA_TEST_OMP_THREADS=8 OMP_DYNAMIC=FALSE \
+      export OMP_NUM_THREADS=8 OMP_DYNAMIC=FALSE \
         OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
 - macOS (arm)
 
-      export OMP_NUM_THREADS=8 COCOA_TEST_OMP_THREADS=8 OMP_DYNAMIC=FALSE \
+      export OMP_NUM_THREADS=8 OMP_DYNAMIC=FALSE \
         OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 
@@ -1234,10 +1253,8 @@ macOS launcher; on Linux, use the `mpirun` options of that section.
         projects/des_y3/tests/data_vector/test_w0wa_accuracy.py \
         --probe 3x2pt --cosmolike-postprocessing --mpi
 
-In an end-to-end run, `--resume DIR --from-step w0wa_cosmolike_post_shear`
-(or `w0wa_cosmolike_post_3x2pt`) makes
-[run_end_to_end.sh](run_end_to_end.sh) run this scan again in the run
-folder `DIR`.
+To repeat either scan in an existing run, use the `progress.txt` and
+`--resume` instructions in [How the run works](#how-the-run-works).
 
 # The non-Limber checks <a name="nonlimber_checks"></a>
 
@@ -1625,7 +1642,7 @@ thread.
 <details><summary>Linux</summary>
 
 ```bash
-export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
+export OMP_NUM_THREADS=5 OMP_DYNAMIC=FALSE \
   OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
   OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 ```
@@ -1635,7 +1652,7 @@ export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
 <details><summary>macOS (arm)</summary>
 
 ```bash
-export OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 OMP_DYNAMIC=FALSE \
+export OMP_NUM_THREADS=5 OMP_DYNAMIC=FALSE \
   OMP_PROC_BIND=disabled OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
   OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 ```
@@ -3213,14 +3230,51 @@ From the main `Cocoa/` directory with Cocoa activated
 sbatch projects/des_y3/tests/data_vector/run_uofa.sbatch
 ```
 
-The job runs every stage of [run_end_to_end.sh](run_end_to_end.sh).
+The job runs the four [parts of the tests](#run_tests) in one folder.
+To recompute the Fisher references and the FoM screens, submit with
+`--with-fisher`.
+
+```bash
+sbatch projects/des_y3/tests/data_vector/run_uofa.sbatch --with-fisher
+```
+
+To check the scripts and saved inputs before submission, run
+
+```bash
+source projects/des_y3/tests/data_vector/check_end_to_end.sh
+```
+
 [run_uofa.sbatch](run_uofa.sbatch) is an example SLURM script for the
 University of Arizona (UofA) cluster. It runs every test on a single
 node; we have not adapted it to run on several nodes. Pass your account
 or partition as `sbatch` options if your cluster needs them.
 
-The run writes only into its run folder (the section
-[Overview of the tests](#the_tests)). It computes with working copies of the baseline yamls of the
+It asks for 18 MPI ranks × 5 OpenMP threads, 9 ranks per socket. A UofA
+node has 94 usable cores, 47 per socket, and each rank's threads must
+sit on one socket, so the ranks are split evenly between the sockets.
+The same layout on an interactive node:
+
+```bash
+salloc --nodes=1 --ntasks=18 --ntasks-per-node=18 --ntasks-per-socket=9 \
+  --cpus-per-task=5 --exclusive --time=24:00:00
+```
+
+```bash
+export COCOA_RANKS=18 OMP_NUM_THREADS=5
+```
+
+Keep the BLAS exports from [Step two](#run_tests). Start the run from
+`Cocoa/` with the 18 ranks and five threads set above.
+
+```bash
+source projects/des_y3/tests/data_vector/run_end_to_end.sh
+```
+
+The terminal shows each step and its result. The `STEP LOGS` line gives
+the directory containing `<step>.log`. The logs keep the launch commands,
+MPI bindings on Puma and detailed output.
+
+The run computes with working copies of the baseline yamls of the
 tests (`tests/baseline_yamls/`) in `yamls/` of the run folder. Each
 selection writes its choice into those copies, so later steps use it.
 The run writes its records, figures and new stored references into
@@ -3231,15 +3285,48 @@ differ from the baseline yamls.
 Results go to `projects/des_y3/chains/mpi_accuracy/<job id>/`, where
 `summary.txt` lists every step with status and time. Resume an
 interrupted run with `--resume`. The apply and publish commands,
-markers, project lock and redraw commands are in the appendix section
+`progress.txt` and redraw commands are in the appendix section
 [FAQ: What happens after a cluster run?](#hpc_details).
 
 ## :interrobang: FAQ: What happens after a cluster run? <a name="hpc_details"></a>
 
-This appendix collects the details of a cluster run: applying a report
-after the run, publishing its records, the files that track the run,
-redrawing its figures, and the computations the job leaves out. In every command, replace `JOB_ID`
-with the ID that `sbatch` prints.
+In every command, replace `JOB_ID` with the ID that `sbatch` prints.
+
+### Moving a run to a laptop
+
+The run folder holds every record and figure, so a laptop can read the
+results without the cluster. On the cluster, from the activated `Cocoa/`
+folder, pack the run folder and print its checksum:
+
+```bash
+tar -C projects/des_y3/chains/mpi_accuracy -czf des_y3_run_JOB_ID.tar.gz JOB_ID && sha256sum des_y3_run_JOB_ID.tar.gz
+```
+
+The run's copy of the reference store is needed only to resume the run.
+To leave it out of a smaller archive:
+
+```bash
+tar -C projects/des_y3/chains/mpi_accuracy --exclude='*/data_vector/references' -czf des_y3_run_JOB_ID.tar.gz JOB_ID
+```
+
+On the laptop, from the activated `Cocoa/` folder, copy the archive
+(`HOST` is the cluster login and `PATH_TO_COCOA` its `Cocoa/` folder),
+check that the checksum matches, and unpack it:
+
+```bash
+rsync -avP HOST:PATH_TO_COCOA/des_y3_run_JOB_ID.tar.gz .
+```
+
+```bash
+shasum -a 256 des_y3_run_JOB_ID.tar.gz
+```
+
+```bash
+mkdir -p projects/des_y3/chains/mpi_accuracy && tar -C projects/des_y3/chains/mpi_accuracy -xzf des_y3_run_JOB_ID.tar.gz
+```
+
+The run is then at `projects/des_y3/chains/mpi_accuracy/JOB_ID/`, where
+the commands below read it. Git does not track `chains/`.
 
 ### Applying a report after the run
 
@@ -3248,8 +3335,7 @@ settings the run selected. The command below writes them into the
 project's yamls: into an example yaml that states the setting, else
 into the likelihood yaml (`likelihood/*.yaml`) that holds its default,
 and into the w0wa MCMC examples. It never writes `tests/baseline_yamls/`.
-Run it only if you decide to adopt the selection; the run also prints
-it at its end.
+Run it only if you decide to adopt the selection.
 
 ```bash
 python projects/des_y3/tests/data_vector/apply_selected_settings.py --from-report projects/des_y3/chains/mpi_accuracy/JOB_ID/recommended_settings.tsv --change-log projects/des_y3/chains/mpi_accuracy/JOB_ID/yaml_changes.tsv
@@ -3268,40 +3354,51 @@ The published records under `tests/` change only when a developer
 publishes a run:
 
 ```bash
-python projects/des_y3/tests/fisher_region.py publish --kind run --run projects/des_y3/chains/mpi_accuracy/JOB_ID
+source projects/des_y3/tests/data_vector/publish_run.sh projects/des_y3/chains/mpi_accuracy/JOB_ID
 ```
 
-It copies the run's new reference-store entries. It copies the run's
-records only when the run's working copies equal `tests/baseline_yamls/`
-and its copies of the benchmark yamls
-(`tests/fisher_reference/benchmark.yaml` and
-`tests/fisher_reference/3x2pt/benchmark.yaml`) equal the committed ones;
-edit those yamls in a reviewed commit first. Until then,
-`test_w0wa_accuracy.py --validate-production` reports a mismatch for
-the w0wa examples.
+It copies the run's records, figures and new reference-store entries
+into `tests/`; copies the text records of the hybrid-emulator test
+(`e5_<probe>/` of the run folder) and of the FoM screens (`fom_<probe>/`)
+into their published folders; copies the run's working yamls into
+`tests/baseline_yamls/`; and lists the changed files. Review them with
+`git diff` before you commit.
 
-### Files that track the run
+### How the run works
 
-- Each completed step writes `markers/<step>` to the run folder, with
-  its exit status.
-- `cost_base/complete.rc` and `cost_refined/complete.rc` mark the two
-  stages of the cost diagnosis.
+- **Checks first**: [check_end_to_end.sh](check_end_to_end.sh) checks the scripts,
+  inputs and saved figures. It redraws the focused ΛCDM points in its
+  own folder. The postprocessing figure requires both stage 6 records.
+  Until both are available, the first run supplies the measurements.
+- **Resume** (`--resume RUN_FOLDER`): skips the steps that succeeded
+  (state 1 in `progress.txt`) and runs the others in order. To rerun a
+  finished step, set its 1 to 0 in `progress.txt` (or delete its lines)
+  and resume. A step that crashed leaves its output folder; delete
+  it before `--resume`.
+- **What stops the run**: a failing setup step or a failing writer of
+  the working copies. A failing test is recorded and the run goes on.
+- **Settings**: `COCOA_RANKS` and `OMP_NUM_THREADS` (ranks and threads
+  per rank of the steps that scale; Step two of Running the tests),
+  `COCOA_RUN_NAME`, `LAST_STAGE`; the header of
+  [run_end_to_end.sh](run_end_to_end.sh) lists them and its options.
+- **Run folder**: `logs/<step>.log`; `progress.txt` (lines `<step> 1`
+  or `<step> 0`, like the cache of `setup_cocoa.sh`; the last line of a
+  step is its state); `summary.txt` (the git commits of each
+  invocation, then one line per step); `yamls/` (the working copies)
+  with `working_changes.tsv`; `recommended_settings.tsv`;
+  `baseline_report.tsv`; `tests/` (the run's copy of the published
+  records).
+- **Working copies**: the scripts read the yamls from `COCOA_TEST_YAMLS`
+  and the published records from `COCOA_TEST_RUN` (the run folder), so
+  the run writes no file of the repository; check with `git status`
+  after the run.
+- Do not start two runs of the same project at the same time.
 - The SLURM log file name contains the job ID.
-
-Only one run of a project can go at a time. The job takes the lock
-folder `projects/des_y3/chains/.uofa_project_test.lock`, created with an
-atomic `mkdir`; its `owner.txt` names the host, process and run. Pytest
-can write to the project's files, so do not run it by hand while the
-job runs.
 
 ### Redrawing the figures after the run
 
-The native scan writes its figure into the run folder, and the step
-`native_install` copies its records into `tests/data_vector/figures/`
-of the run folder, where the refinement reads
-`figures/native_integration_selection.txt`.
-The step `cost_plot` draws the refined cost figure inside stage 5 of
-[run_end_to_end.sh](run_end_to_end.sh), the accuracy checks.
+The run draws both figures into its run folder; the commands below
+redraw them from there.
 
 **Step :one:**: Redraw the native integration figure.
 
@@ -3319,10 +3416,12 @@ python projects/des_y3/tests/data_vector/test_accuracy.py diagnose --replot proj
 
 - The bounded Fisher contour calibrations that define the
   Fisher-focused region of the hybrid-emulator test, unless
-  `RECOMPUTE_FISHER_SUMMARIES=1` runs `tests/fisher_region.py compute`
+  `--with-fisher` runs `tests/fisher_region.py compute`
   before the focused draws (see the section
   [Regenerating the saved reference](#fisher_reference_regeneration)).
-- The bias study's Fisher-building, radial and window stages; stage 7 starts from the published points.
+- The Fisher matrix of the quadratic-bias study, unless `--with-fisher`
+  is given; without it the run draws the study's
+  points from the published Fisher matrix.
 - The refreeze of the frozen snapshot (see the section
   [FAQ: How can maintainers refresh the snapshot?](#refreeze)).
 

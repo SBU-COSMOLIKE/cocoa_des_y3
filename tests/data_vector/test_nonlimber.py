@@ -1,12 +1,15 @@
 """Non-Limber clustering and galaxy–galaxy lensing predictions, tolerances and scale cuts."""
 
 import os
+import sys
+
+if "--bias-study" in sys.argv[1:] and "--mpi" in sys.argv[1:]:
+    os.environ["COBAYA_NOMPI"] = "1"
 
 # OpenMP reads OMP_NUM_THREADS when the compiled libraries load, so
 # this must run before any cobaya/cosmolike import in the process.
-os.environ["OMP_NUM_THREADS"] = os.environ.get("COCOA_TEST_OMP_THREADS", "4")
+os.environ["OMP_NUM_THREADS"] = os.environ.get("OMP_NUM_THREADS", "4")
 
-import sys
 import unittest
 
 # The tests folder is not a package; put it on the import path so the

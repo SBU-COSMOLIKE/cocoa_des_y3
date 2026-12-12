@@ -53,7 +53,7 @@ Test the cost of a refinement separately with the timing thread count
 shared_test_units.common.TIMING_OMP_THREADS) and single-threaded BLAS,
 from the Cocoa directory:
 
-    OMP_NUM_THREADS=5 COCOA_TEST_OMP_THREADS=5 COCOA_NATIVE_COST_SEARCH=1 \\
+    OMP_NUM_THREADS=5 COCOA_NATIVE_COST_SEARCH=1 \\
         python -m pytest -s \\
         projects/des_y3/tests/data_vector/test_accuracy.py -k native_cost_search
 
@@ -84,7 +84,7 @@ import sys
 if "--native-mpi" in sys.argv:
     os.environ["COBAYA_NOMPI"] = "1"
     os.environ["COCOA_NATIVE_MPI"] = "1"
-if sys.argv[1:2] == ["diagnose"]:
+if sys.argv[1:2] in (["diagnose"], ["--select-focused-native"]):
     os.environ["COBAYA_NOMPI"] = "1"
 if "__main__" == __name__:
     launched_ranks = 1
@@ -92,13 +92,16 @@ if "__main__" == __name__:
         launched_ranks = max(launched_ranks, int(os.environ.get(key, "1")))
     if 1 < launched_ranks:
         native_mpi = sys.argv[1:2] == ["--native-mpi"]
-        diagnostic_mpi = sys.argv[1:2] == ["diagnose"] and "--mpi" in sys.argv
-        if not native_mpi and not diagnostic_mpi:
-            raise SystemExit("MPI launch requires --native-mpi or diagnose --mpi.")
+        parallel = sys.argv[1:2] in (["diagnose"], ["--select-focused-native"])
+        if not native_mpi and not (parallel and "--mpi" in sys.argv):
+            raise SystemExit(
+                "MPI launch requires --native-mpi, diagnose --mpi or "
+                "--select-focused-native --mpi."
+            )
 
 # OpenMP reads OMP_NUM_THREADS when the compiled libraries load, so
 # this must run before any cobaya/cosmolike import in the process.
-os.environ["OMP_NUM_THREADS"] = os.environ.get("COCOA_TEST_OMP_THREADS", "4")
+os.environ["OMP_NUM_THREADS"] = os.environ.get("OMP_NUM_THREADS", "4")
 
 import unittest
 
@@ -720,6 +723,7 @@ def select_focused_native(
     probe,  # "shear" or "3x2pt"
     output,  # new folder receiving the records
     recompute_references=False,  # True computes the stored references again
+    mpi_comm=None,  # distribute the rows of every trial over these ranks
 ):
     """Select the MCMC native setting of one probe on its 25 focused points.
 
@@ -744,7 +748,19 @@ def select_focused_native(
     for ia in ("nla", "tatt"):
         family = f"{probe}_{ia}"
         families[family] = NATIVE_FAMILIES[family]
-    directory, table_hash = _native_reference(families[f"{probe}_nla"]["example"])
+    directory, table_hash, store = None, None, None
+    root = mpi_comm is None or 0 == mpi_comm.Get_rank()
+    error = None
+    if root:
+        try:
+            directory, table_hash = _native_reference(families[f"{probe}_nla"]["example"])
+            store = _open_reference_store(recompute=recompute_references)
+        except Exception as caught:
+            error = str(caught)
+    if mpi_comm is not None:
+        error = mpi_comm.bcast(error, root=0)
+    if error is not None:
+        raise RuntimeError(error)
     setting = projection_suites.select_focused_native_setting(
         u=u,
         label=probe,
@@ -755,9 +771,11 @@ def select_focused_native(
         reference_setting=projection_suites.NATIVE_EXTENDED_REFERENCE,
         finer_setting=projection_suites.NATIVE_EXTENDED_FINER,
         output=output,
-        store=_open_reference_store(recompute=recompute_references),
+        store=store,
+        mpi_comm=mpi_comm,
     )
-    print(f"{probe}: selected MCMC native setting {setting}", flush=True)
+    if root:
+        print(f"{probe}: selected MCMC native setting {setting}", flush=True)
     return 0
 
 
@@ -1001,13 +1019,20 @@ if "__main__" == __name__:
                         "focused points (first passing candidate in node-count "
                         "order).")
         parser.add_argument("--select-focused-native", action="store_true", required=True)
+        parser.add_argument("--mpi", action="store_true",
+                            help="split the focused points across MPI ranks")
         parser.add_argument("--probe", choices=tuple(FOCUSED_NATIVE_DEFAULTS), required=True)
         parser.add_argument("--output", required=True, metavar="FRESH_DIRECTORY")
         parser.add_argument("--recompute-references", action="store_true",
                             help="compute the level-7 references again and rewrite "
                                  "their reference-store entries")
         args = parser.parse_args()
+        comm = None
+        if args.mpi:
+            from mpi4py import MPI
+            comm = MPI.COMM_WORLD
         raise SystemExit(select_focused_native(
+            mpi_comm=comm,
             probe=args.probe,
             output=args.output,
             recompute_references=args.recompute_references,

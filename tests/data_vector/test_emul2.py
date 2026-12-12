@@ -69,7 +69,7 @@ import os
 # this must run before any cobaya/cosmolike import in the process.
 # E5 may use one thread; the race methods still check their required count.
 os.environ.setdefault(
-    "OMP_NUM_THREADS", os.environ.get("COCOA_TEST_OMP_THREADS", "4"))
+    "OMP_NUM_THREADS", "4")
 
 import sys
 import unittest
