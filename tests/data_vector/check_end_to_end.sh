@@ -260,15 +260,25 @@ check "${PYTHON:?}" "${DATA_VECTOR_DIR:?}/test_nonlimber.py" \
 LONG_CLASSES="not TestNativeIntegrationAccuracy"
 LONG_CLASSES="${LONG_CLASSES} and not focused_native_accuracy"
 LONG_CLASSES="${LONG_CLASSES} and not nmodels and not e5"
+LONG_CLASSES="${LONG_CLASSES} and not TestCfastptVsFastptSweep"
 
 check "${PYTHON:?}" -m pytest \
   --collect-only \
+  --mpi-classes \
   -q \
   "${DATA_VECTOR_DIR:?}" \
   -k "${LONG_CLASSES:?}"
 
 check "${PYTHON:?}" -m pytest \
   --collect-only \
+  --mpi-fastpt \
+  -q \
+  "${DATA_VECTOR_DIR:?}/test_matter_power.py::TestCfastptVsFastptSweep" \
+  --install-records
+
+check "${PYTHON:?}" -m pytest \
+  --collect-only \
+  --mpi-fastpt \
   -q \
   "${DATA_VECTOR_DIR:?}/test_matter_power.py::TestCfastptVsFastptSweep" \
   --high=1 \

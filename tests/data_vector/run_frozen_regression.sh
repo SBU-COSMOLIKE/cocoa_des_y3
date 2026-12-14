@@ -37,6 +37,7 @@ POWER="${DATA_VECTOR_DIR:?}/test_matter_power.py"
 LONG_CLASSES="not TestNativeIntegrationAccuracy"
 LONG_CLASSES="${LONG_CLASSES} and not focused_native_accuracy"
 LONG_CLASSES="${LONG_CLASSES} and not nmodels and not e5"
+LONG_CLASSES="${LONG_CLASSES} and not TestCfastptVsFastptSweep"
 
 if begin_stage 3 "fiducial checks"; then
 
@@ -50,6 +51,20 @@ if begin_stage 3 "fiducial checks"; then
     "${DATA_VECTOR_DIR:?}" \
     -k "${LONG_CLASSES:?}" \
     --install-records || warning "TEST FAILED: fiducial_pytest"
+
+  # Either sweep updates the record behind the same figure on resume.
+  if step_done plot_fastpt && { ! step_done fastpt_default || ! step_done fastpt_high; }; then
+    echo "plot_fastpt 0" >> "${PROGRESS:?}" || { error "WRITE ${PROGRESS}"; return 1; }
+  fi
+
+  # the default-settings FAST-PT sweep shares its point comparisons across ranks
+  run_step fastpt_default "${RANKS:?}" -m pytest \
+    --mpi-fastpt \
+    -o addopts= \
+    -p no:cacheprovider \
+    -q \
+    "${DATA_VECTOR_DIR:?}/test_matter_power.py::TestCfastptVsFastptSweep" \
+    --install-records || warning "TEST FAILED: fastpt_default"
 
   # the FAST-PT comparison again at raised CAMB and CosmoLike settings
   run_step fastpt_high "${RANKS:?}" -m pytest \
