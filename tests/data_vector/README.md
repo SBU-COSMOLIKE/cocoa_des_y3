@@ -234,8 +234,9 @@ source start_cocoa.sh
 thread. `OMP_NUM_THREADS` is the threads per rank. The race checks
 require at least two threads (four below). The steps that measure times need
 five OpenMP threads (or every core of a machine with fewer); their
-sections say so. `COCOA_RANKS` is the MPI ranks of the steps that scale
-(2 when unset); ranks × `OMP_NUM_THREADS` = cores used.
+sections say so. The interactive driver uses `COCOA_RANKS` when set.
+Otherwise it uses `SLURM_NTASKS` in a Slurm allocation or two ranks
+outside Slurm. Ranks × `OMP_NUM_THREADS` = cores used.
 
 - Linux
 
