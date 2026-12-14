@@ -3118,25 +3118,8 @@ shear prediction.
 [C++ implementation](https://github.com/vivianmiranda/EuclidEmulator2/blob/77084311ef6ce94b44f731281b157be75260c8ad/src/emulator.cxx) ·
 [Python interface](https://github.com/vivianmiranda/EuclidEmulator2/blob/77084311ef6ce94b44f731281b157be75260c8ad/src/euclidemu2.pyx)
 
-The timing covers only the boost that the likelihood receives, on the
-same grid of 111 redshifts by 1,500 wavenumbers. CAMB and the survey
-projection are outside the timer. Each implementation runs one warm-up
-evaluation and then ten different cosmologies, with one BLAS thread.
-Table 24 gives the change in mean boost time relative to the serial
-unmodified code; negative values mean faster execution.
-
-**Table 24.** Change in mean EE2 boost time relative to the serial
-unmodified code.
-
-| EE2 implementation | OpenMP threads | Change in mean boost time |
-| --- | ---: | ---: |
-| Unmodified | Serial | 0% |
-| Cocoa | 1 | −86% |
-| Cocoa | 4 | −93% |
-| Cocoa | 8 | −94% |
-
-Cocoa returned identical boost arrays at all these thread counts. On
-this grid, the largest difference from the unmodified boost was 0.64%.
+Cocoa returned identical boost arrays at 1, 4 and 8 OpenMP threads.
+On the likelihood's grid of 111 redshifts by 1,500 wavenumbers, the largest difference from the unmodified boost was 0.64%.
 In Figure 15, the color gives the shear prediction distance Δχ²,
 computed after the projection with the survey covariance.
 
@@ -3174,8 +3157,7 @@ second check evaluates the fiducial on its own and again after nine
 other evaluations. The two fit χ² values agree to eight printed
 decimals.
 
-**Step :two:**: Repeat the matched comparison and timing in a new
-directory.
+**Step :two:**: Repeat the matched comparison in a new directory.
 
 ```bash
 python projects/des_y3/tests/data_vector/test_matter_power.py \
@@ -3183,13 +3165,12 @@ python projects/des_y3/tests/data_vector/test_matter_power.py \
 ```
 
 **Step :three:**: Redraw without evaluating cosmologies, from the saved
-vectors and timing record of Step :two:.
+vectors and record of Step :two:.
 
 ```bash
 python projects/des_y3/tests/data_vector/test_matter_power.py --redraw-ee2 /tmp/des_ee2
 ```
 
-[Matched timing table](figures/ee2_modifications/ee2_speed.tsv) ·
 [Measured grids and revisions](figures/ee2_modifications/ee2_timing.json) ·
 [Shear vectors and precision](figures/ee2_modifications/ee2_predictions.npz)
 
@@ -3442,9 +3423,9 @@ of the run folder), and `publish --kind run` copies them into the
 committed store.
 
 **Any change the key cannot see is the user's responsibility.**
-Table 25 sorts the usual changes.
+Table 24 sorts the usual changes.
 
-**Table 25.** What a change does to the stored references.
+**Table 24.** What a change does to the stored references.
 
 | Rechecked or recomputed automatically | Needs `--recompute-references` | No recompute needed |
 | --- | --- | --- |
@@ -3473,7 +3454,7 @@ its receipt differs from the current state, or with
 
 ## :interrobang: FAQ: What does each test file do? <a name="test_files"></a>
 
-**Table 26.** What each test file does.
+**Table 25.** What each test file does.
 
 | File | What it does |
 | --- | --- |
@@ -3505,7 +3486,7 @@ its receipt differs from the current state, or with
 The MCMC settings are the CAMB settings of the baseline copies of the
 examples (`tests/baseline_yamls/EXAMPLE_EVALUATE1.yaml` for cosmic
 shear, `tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml` for 3×2pt), equal
-to the examples' pinned set and listed in Table 27.
+to the examples' pinned set and listed in Table 26.
 
 The refined side of the accuracy and N-random-models checks raises
 them to the CAMB values of Table 5 (the section
@@ -3514,7 +3495,7 @@ The refined likelihood requests matter power up to
 `accuracyboost × kmax_boltzmann` = 3 × 40 = 120 Mpc⁻¹. This product
 sets the effective CAMB transfer cutoff.
 
-**Table 27.** CAMB settings of the baseline copies of the examples (the MCMC settings).
+**Table 26.** CAMB settings of the baseline copies of the examples (the MCMC settings).
 
 | Setting | MCMC setting |
 | --- | ---: |
@@ -3616,9 +3597,9 @@ counts galaxy nodes first.
 describe how the snapshot is protected. Each `frozen_config_*.py`
 stores a complete resolved Cobaya configuration and its evaluation
 point. The YAML copies let users compare the snapshot with the live
-examples. Table 28 lists the saved files.
+examples. Table 27 lists the saved files.
 
-**Table 28.** Saved files of the snapshot.
+**Table 27.** Saved files of the snapshot.
 
 | Saved files under `frozen/` | Purpose |
 | --- | --- |
