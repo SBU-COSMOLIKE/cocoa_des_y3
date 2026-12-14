@@ -906,6 +906,9 @@ def computation_identity(record):
             'finer': record['finer']}
 
 
+_reported_places = set()
+
+
 def _check_worker_places(ci):
     """Check the OpenMP team's places, since its main thread can be pinned to one CPU."""
     if not sys.platform.startswith('linux'):
@@ -918,8 +921,11 @@ def _check_worker_places(ci):
         return
     places = runtime.omp_get_num_places()
     bound = runtime.omp_get_proc_bind()
-    print(f'MPI work for {Path(sys.argv[0]).name}: OpenMP threads {expected}, '
-          f'places {places}, binding {bound}', flush=True)
+    # Every worker validates its own team. Report the normal count once.
+    if not _reported_places and os.getenv('OMPI_COMM_WORLD_RANK', '0') == '0':
+        print(f'MPI work for {Path(sys.argv[0]).name}: OpenMP threads {expected}, '
+              f'places {places}, binding {bound}', flush=True)
+        _reported_places.add((expected, places, bound))
     if bound and 0 < places < expected and 'cores' == os.getenv('OMP_PLACES'):
         raise RuntimeError(
             f'OpenMP has {places} places for {expected} threads. '
@@ -968,6 +974,14 @@ def worker(
     read = _masked_vector_fn(u, ci)
     allocated_threads = int(os.environ['OMP_NUM_THREADS'])
     preflight_threads = request.get('threads')
+    trials = request.get('trials', [])
+    extra = {}
+    if trials:
+        from shared_test_units.w0wa_jobs import integration_sweep
+        if preflight_threads is not None:
+            raise ValueError('Thread checks require independent predictions.')
+        for target, rule in trials:
+            extra[target] = ([], [])
     if preflight_threads is not None:
         rows = request['rows']
         if 2 > allocated_threads or len(rows) not in (1, 4):
@@ -1108,6 +1122,22 @@ def worker(
             np.testing.assert_array_equal(mask, np.asarray(ci.get_mask()))
             vectors.append(vector.copy())
             costs.append(pair)
+            if trials:
+                integration_sweep(
+                    ci=ci,
+                    like=like,
+                    read=read,
+                    baseline=vectors[-1],
+                    trials=trials,
+                    extra=extra,
+                    precision=precision,
+                )
+        if trials:
+            for component in camb_parts:
+                if component.timer.n != len(request['rows']) + 1:
+                    raise ValueError('Unexpected CAMB call count in integration scan.')
+            np.testing.assert_array_equal(mask, ci.get_mask())
+            np.testing.assert_array_equal(precision, ci.get_inv_cov_masked())
         if preflight_threads is not None:
             native_count = like.timer.n
             for name, component in model.theory.items():
@@ -1145,14 +1175,28 @@ def worker(
         )
     np.savez_compressed(output, vectors=vectors, precision=precision, costs=costs,
                         mask=mask, readback=json.dumps(readback))
+    for target, rule in trials:
+        other = deepcopy(readback)
+        other['native'].update(rule)
+        other['shared_camb'] = True
+        predictions, times = extra[target]
+        np.savez_compressed(
+            target,
+            vectors=predictions,
+            precision=precision,
+            costs=times,
+            mask=mask,
+            readback=json.dumps(other),
+        )
 
 
 def evaluate(probe, setting, rows, target, warmup=None, threads=None,
-             read_result=True, run_model=worker):
+             read_result=True, run_model=worker, trials=None):
     """Build one model, run the ordered rows and optionally read the saved arrays.
 
     The last row warms up the model unless warmup is given. MPI batches
-    read completed records once after the workers finish.
+    read completed records once after the workers finish. Optional trials
+    are the other quadrature rules sharing this point's CAMB prediction.
     """
     if warmup is None:
         warmup = rows[-1]
@@ -1161,6 +1205,8 @@ def evaluate(probe, setting, rows, target, warmup=None, threads=None,
     if threads is not None:
         request['threads'] = threads
     target = target.resolve()
+    if trials:
+        request['trials'] = trials
     payload = json.dumps(request)
     target.with_suffix('.json').write_text(payload)
     from contextlib import chdir
@@ -1209,8 +1255,9 @@ def evaluate_all(jobs, mpi_comm=None, root_only=False, owners=None):
       root_only = return the results only on the rank that reads the files.
       owners = rank of each job, or None for round-robin assignment.
 
-    Rank zero reads the completed files in request order. A failed job or
-    read stops the batch on all ranks before the results are distributed.
+    Rank zero reads completed files in request order. A speculative broad
+    failure is raised only when the setting is needed. A failed required
+    evaluation or read stops the batch on all ranks.
     """
     import time
     import numpy as np
@@ -1223,32 +1270,43 @@ def evaluate_all(jobs, mpi_comm=None, root_only=False, owners=None):
     start = time.monotonic()
     rows = 0
     problem = None
-    for job, owner in zip(jobs, owners, strict=True):
-        if owner != rank:
-            continue
+    from shared_test_units.w0wa_jobs import worker_jobs
+    deferred = {}
+    for job in worker_jobs(jobs=jobs, owners=owners, rank=rank):
+        speculative = job.pop('speculative', False)
         try:
             began = time.monotonic()
             cpu_start = time.process_time()
             evaluate(**job, read_result=False)
-            rows += len(job['rows'])
+            trial_count = 1 + len(job.get('trials', []))
+            rows += trial_count * len(job['rows'])
             elapsed = time.monotonic() - began
             usage = ''
             if elapsed > 0:
                 usage = f", CPU/wall {(time.process_time() - cpu_start) / elapsed:.2f}"
+            if trial_count > 1:
+                usage += f", {trial_count} rules per CAMB prediction"
             print(f"MPI work for {job['probe']}/{job['target'].stem} on rank {rank}: "
                   f"{len(job['rows'])} rows in {elapsed:.2f} s{usage}", flush=True)
         except Exception as failure:
-            problem = f'{job["target"].name}: {failure}'
+            message = f'{job["target"].name}: {failure}'
+            if speculative:
+                deferred[job['target']] = message
+                print(f'Deferred broad evaluation error: {message}', flush=True)
+                continue
+            problem = message
             break
     # Stop the clock before the first collective, not after the slowest rank.
     timing = (rows, round(time.monotonic() - start, 2))
     if mpi_comm is not None:
-        reports = mpi_comm.allgather((problem, timing))
+        reports = mpi_comm.allgather((problem, timing, deferred))
         if 0 == rank:
             timings = [item[1] for item in reports]
             print(f'MPI work for {jobs[0]["target"].stem if jobs else "empty batch"} '
                   f'(rows, seconds) by rank: {timings}', flush=True)
-        errors = [message for message, _ in reports if message is not None]
+        for _, _, failures in reports:
+            deferred.update(failures)
+        errors = [item[0] for item in reports if item[0] is not None]
         if errors:
             raise RuntimeError('; '.join(errors))
     elif problem is not None:
@@ -1259,6 +1317,9 @@ def evaluate_all(jobs, mpi_comm=None, root_only=False, owners=None):
         precisions = {}
         try:
             for job in jobs:
+                if job['target'] in deferred:
+                    results.append({'deferred_error': deferred[job['target']]})
+                    continue
                 with np.load(job['target'], allow_pickle=False) as saved:
                     result = {key: saved[key] for key in saved.files}
                 # Retain one copy of a common precision without hiding a mismatch.
@@ -1296,18 +1357,14 @@ def _row_cost(job):
     suites = native_helpers()
     setting = tuple(controls[key] for key in suites.NATIVE_KEYS)
     boost = controls['accuracyboost']
-    # The two joint reference grids are built only on a storage miss.
-    if '3x2pt' == job['probe'] and 3 <= boost:
-        if setting == NATIVE_REFERENCE:
-            return 8.
-        if setting == NATIVE_FINER:
-            return 14.
+    # Count panels as well as per-panel nodes. The longer non-Limber
+    # sum magnifies the cost of the most accurate galaxy quadratures.
     galaxy, shear = suites._native_node_counts(setting=setting)
-    work = 1. + 0.05 * boost * shear / suites.NATIVE_SHEAR_NODES[-1]
+    work = 1. + 0.14 * boost * shear / suites.NATIVE_SHEAR_NODES[-1]
     if '3x2pt' == job['probe']:
         nodes = suites.NATIVE_GGL_NODES[-1] + suites.NATIVE_CLUSTERING_NODES[-1]
-        work += 0.65 * boost * galaxy / nodes
-        work += 0.1 * boost * controls['lmax_nonlimber'] / 400
+        radial = 0.6 + 0.8 * controls['lmax_nonlimber'] / 800
+        work += radial * boost * galaxy / nodes
     return work
 
 
@@ -1531,12 +1588,22 @@ def reference_result(reference, measured, anchor, store, root):
     from shared_test_units import reference_store
     entry = reference['entry']
     if entry is not None:
-        reference_store.check_entry(
-            entry=entry,
-            precision=anchor['precision'],
-            mask=anchor['mask'],
-            count=len(anchor['vectors']),
-        )
+        if reference.get('previous') and root:
+            reference_store.save_previous_entry(
+                context=store,
+                key=reference['key'],
+                entry=entry,
+                precision=anchor['precision'],
+                mask=anchor['mask'],
+                count=len(anchor['vectors']),
+            )
+        else:
+            reference_store.check_entry(
+                entry=entry,
+                precision=anchor['precision'],
+                mask=anchor['mask'],
+                count=len(anchor['vectors']),
+            )
         return {'vectors': entry['vectors'], 'precision': anchor['precision'],
                 'mask': anchor['mask']}
     if root:
@@ -2353,10 +2420,11 @@ def select(scores, broad_scores, base, cheap):
 
 
 def postprocessing(probe, ladder, selected, points, broad_reference, broad_scores,
-                   broad_costs, out, mpi_comm=None):
+                   broad_costs, out, mpi_comm=None, prepared=None):
     """Choose the postprocessing setting: the first in ladder order below LIMIT.
 
-    All ranks evaluate the broad points for one missing setting at a time.
+    Under MPI, prepared maps filenames to broad results computed ahead
+    of the walk. Only a requested setting can affect the verdict.
     Stop at the first setting that passes all broad points. Only distances
     determine the choice.
 
@@ -2388,7 +2456,11 @@ def postprocessing(probe, ladder, selected, points, broad_reference, broad_score
                 'rows': points['broad'],
                 'target': out / (name + '_broad.npz'),
             }
-            result = evaluate_all_rows(jobs=[job], mpi_comm=mpi_comm)[0]
+            if prepared is None:
+                result = evaluate_all_rows(jobs=[job], mpi_comm=mpi_comm)[0]
+            else:
+                from shared_test_units.w0wa_jobs import prediction
+                result = prediction(prepared[job['target'].name])
             broad_scores[name] = distances(result, broad_reference)
             broad_costs[name] = result['costs']
         if np.all(broad_scores[name] < LIMIT):
@@ -3128,6 +3200,7 @@ def cosmolike_post_scan(probe, like, scan, rows, store, work, mpi_comm=None, roo
     physics = provenance_support(probe)
     keys = scan['keys']
     references = {}
+    from shared_test_units import w0wa_jobs
     jobs = []
     for label, setting in [('post_reference', scan['reference']),
                            ('post_finer', scan['finer_reference'])]:
@@ -3139,7 +3212,18 @@ def cosmolike_post_scan(probe, like, scan, rows, store, work, mpi_comm=None, roo
             physics_sha256=physics,
         )
         entry = reference_store.lookup(context=store, key=key)
-        references[label] = {'key': key, 'entry': entry, 'measured': None}
+        references[label] = {'key': key, 'entry': entry, 'measured': None,
+                             'setting': setting}
+    references = w0wa_jobs.previous_references(
+        references=references,
+        store=store,
+        step=f'w0wa_cosmolike_post_{probe}',
+        comm=mpi_comm,
+    )
+    for label, current in references.items():
+        setting = current['setting']
+        key = current['key']
+        entry = current['entry']
         if root:
             print(f'reference {label} (broad rows): {key["reason"]}', flush=True)
         if entry is None and old_rows is not None:
@@ -3160,7 +3244,30 @@ def cosmolike_post_scan(probe, like, scan, rows, store, work, mpi_comm=None, roo
     for index in range(len(names)):
         jobs.append({'probe': probe, 'setting': settings[index], 'rows': rows,
                      'target': work / names[index]})
-    measured = evaluate_all_rows(jobs, mpi_comm, root_only=True)
+    measured = w0wa_jobs.evaluate_pool(
+        jobs=jobs,
+        comm=mpi_comm,
+        cost=_row_cost,
+        evaluate=evaluate_all,
+        root_only=True,
+        post=True,
+    )
+    # Compare the saved mask and precision with the live likelihood.
+    # All ranks participate in a replacement if the earlier data differ.
+    retry = []
+    if root:
+        first = measured[len(jobs) - len(names)]
+        for label, current in references.items():
+            if not w0wa_jobs.previous_matches(reference=current, anchor=first):
+                retry.append({'probe': probe, 'setting': current['setting'],
+                              'rows': rows, 'target': work / (label + '.npz')})
+    if mpi_comm is not None:
+        retry = mpi_comm.bcast(retry, root=0)
+    if retry:
+        more = evaluate_all_rows(retry, mpi_comm, root_only=True)
+        if root:
+            jobs.extend(retry)
+            measured.extend(more)
     if not root:
         return None
     # output file name -> result, so each reference finds its job
@@ -4309,7 +4416,14 @@ def main():
     from shared_test_units import reference_store
     store = reference_store.open_store(tests_dir=TESTS, producer=SCRIPT,
                                        recompute=args.recompute_references)
+    from shared_test_units import w0wa_jobs
     references = stored_references(args.probe, like, ladder, finer, points, store)
+    references = w0wa_jobs.previous_references(
+        references=references,
+        store=store,
+        step=f'w0wa_run_{args.probe}',
+        comm=mpi_comm,
+    )
     if root:
         for label, rows in REFERENCE_JOBS:
             print(f'reference {label} ({rows} rows): {references[label]["key"]["reason"]}',
@@ -4324,14 +4438,43 @@ def main():
     for name, setting in ladder[:-1]:
         jobs.append({'probe': args.probe, 'setting': setting, 'rows': points['focused'],
                      'target': work / (name + '.npz')})
-    measured = evaluate_all_rows(jobs, mpi_comm)
-    # output file name -> result, so each reference finds its job
+    # A broad comparison can start while the focused candidates run.
+    # On one rank keep the early stop. A partial row replacement also
+    # keeps its own ordered check of the old and new rows.
+    pooled = (mpi_comm is not None and mpi_comm.Get_size() > 1
+              and args.reuse_rows_from is None)
+    if pooled:
+        if references['broad_finer']['entry'] is None:
+            jobs.append({'probe': args.probe, 'setting': finer,
+                         'rows': points['broad'], 'target': work / 'broad_finer.npz'})
+        for name, setting in ladder:
+            jobs.append({'probe': args.probe, 'setting': setting,
+                         'rows': points['broad'], 'target': work / (name + '_broad.npz'),
+                         'speculative': True})
+        measured = w0wa_jobs.evaluate_pool(
+            jobs=jobs,
+            comm=mpi_comm,
+            cost=_row_cost,
+            evaluate=evaluate_all,
+        )
+    else:
+        measured = evaluate_all_rows(jobs, mpi_comm)
+
+    # Output file name -> result, so each reference finds its job.
     focused_results = {}
     for index in range(len(jobs)):
         focused_results[jobs[index]['target'].name] = measured[index]
     # the base candidate is always measured: it lends a stored reference
     # its precision and mask after the stored digests are checked
     anchor = focused_results[ladder[0][0] + '.npz']
+    for label in ('high', 'finer', 'broad_finer'):
+        current = references[label]
+        if not w0wa_jobs.previous_matches(reference=current, anchor=anchor):
+            job = {'probe': args.probe, 'setting': current['setting'],
+                   'rows': points[current['rows']], 'target': work / (label + '.npz')}
+            if pooled or label != 'broad_finer':
+                retry = evaluate_all_rows(jobs=[job], mpi_comm=mpi_comm)
+                focused_results[job['target'].name] = retry[0]
     reference = reference_result(references['high'], focused_results.get('high.npz'),
                                  anchor, store, root)
     refined = reference_result(references['finer'], focused_results.get('finer.npz'),
@@ -4361,17 +4504,22 @@ def main():
             args.probe, like, 'broad_finer', finer, points['broad'],
             reference_store.read_point_table(args.reuse_rows_from), store, work,
             mpi_comm, root)
-    jobs = []
-    if references['broad_finer']['entry'] is None and broad_measured is None:
-        jobs.append({'probe': args.probe, 'setting': finer, 'rows': points['broad'],
-                     'target': work / 'broad_finer.npz'})
-    for name in broad_names:
-        jobs.append({'probe': args.probe, 'setting': settings[name],
-                     'rows': points['broad'], 'target': work / (name + '_broad.npz')})
-    measured = evaluate_all_rows(jobs, mpi_comm)
-    broad_results = {}
-    for index in range(len(jobs)):
-        broad_results[jobs[index]['target'].name] = measured[index]
+    if pooled:
+        broad_results = focused_results
+        for name in broad_names:
+            w0wa_jobs.prediction(broad_results[name + '_broad.npz'])
+    else:
+        jobs = []
+        if references['broad_finer']['entry'] is None and broad_measured is None:
+            jobs.append({'probe': args.probe, 'setting': finer, 'rows': points['broad'],
+                         'target': work / 'broad_finer.npz'})
+        for name in broad_names:
+            jobs.append({'probe': args.probe, 'setting': settings[name],
+                         'rows': points['broad'], 'target': work / (name + '_broad.npz')})
+        measured = evaluate_all_rows(jobs, mpi_comm)
+        broad_results = {}
+        for index in range(len(jobs)):
+            broad_results[jobs[index]['target'].name] = measured[index]
     if broad_measured is None:
         broad_measured = broad_results.get('broad_finer.npz')
     broad_reference = reference_result(
@@ -4385,7 +4533,7 @@ def main():
     selected = select(scores, broad_scores, base, cheap)
     post, post_warning = postprocessing(
         args.probe, ladder, selected, points, broad_reference, broad_scores,
-        broad_costs, work, mpi_comm)
+        broad_costs, work, mpi_comm, prepared=broad_results if pooled else None)
     if root and post_warning:
         print(post_warning)
     gains = {}

@@ -3275,7 +3275,7 @@ folder, pack the run folder and print its checksum:
 tar -C projects/des_y3/chains/data_vector_tests -czf des_y3_run_JOB_ID.tar.gz JOB_ID && sha256sum des_y3_run_JOB_ID.tar.gz
 ```
 
-The run's copy of the reference store is needed only to resume the run.
+Keep the reference store for publication, resuming or reuse by a later run.
 To leave it out of a smaller archive:
 
 ```bash
@@ -3407,18 +3407,34 @@ with a plain-text `manifest.json` that lists each entry's setting,
 points and checksums. A stored entry whose file is only a Git LFS
 pointer is computed again.
 
-A scan reuses a stored entry only when four parts of its key match: the
-likelihood and step, the full numerical setting of the reference, the
-parameter points, and the computation identity (the CosmoLike, Cobaya,
-CAMB, likelihood and data source files, and the model physics).
-Otherwise it computes and writes the entry. Each scan's record lists
-the entries it used and whether it reused them.
+A reference key includes the likelihood and step, the resolved numerical
+settings, the ordered parameter points and the model physics. A change
+to any of these requires a new prediction.
 
-To recompute the stored references, set `RECOMPUTE_REFERENCES=1` (for
-`run_end_to_end.sh` and `run_uofa.sbatch`) or pass
-`--recompute-references` to a scan or to `run_end_to_end.sh`. The
-recompute is all or nothing: every stored reference, and every stage
-behind a receipt, runs again. With `--resume` it acts only on the steps
+**Reusing w0wa predictions between runs.** The selection uses two
+focused references and one broad reference per probe. The CosmoLike
+postprocessing scan uses two more broad references. The tests look in
+the current run and the published store first. For a missing reference,
+they also search earlier runs under this project's
+`chains/data_vector_tests/`. The earlier step must have finished
+successfully. Its computation sources, key, stored numbers and checksums
+must match. The new run checks the mask, precision matrix and number of
+rows against a fresh prediction before saving a copy. Keep the earlier
+run folder intact until this copy or publication is complete.
+`--recompute-references` bypasses reuse.
+
+**MPI and CAMB.** The comparison schedules focused and broad predictions
+together, starting expensive groups first. Selection still reads the
+settings in the order defined by the test. A broad setting computed
+ahead of time affects the result only if the selection reaches it. In
+the postprocessing scan, trials at the same point and integration level
+0 or 1 can reuse CAMB when only the shear, galaxy–shear or clustering
+integration multipliers differ. The test restores the original rule and
+compares its predicted vector. The one-model cache sequence and the paired
+timing measurements run separately.
+
+To recompute the stored references, pass `--recompute-references` to
+a scan, to `run_end_to_end.sh` or to `run_uofa.sbatch`. With `--resume` it acts only on the steps
 that still run, so a full recompute needs a new run folder. A run
 writes new entries into its own store (`tests/data_vector/references/`
 of the run folder), and `publish --kind run` copies them into the
@@ -3429,7 +3445,7 @@ Table 25 sorts the usual changes.
 
 **Table 25.** What a change does to the stored references.
 
-| Recomputed automatically (the key changes) | Needs `RECOMPUTE_REFERENCES=1` (the key cannot see it) | No recompute needed |
+| Rechecked or recomputed automatically | Needs `--recompute-references` | No recompute needed |
 | --- | --- | --- |
 | An edit of the CosmoLike C code or the project interface | A rebuild with another compiler or other library versions | An edit of a test or plot script |
 | An update of CAMB or Cobaya | Any other change outside the key that can move the numbers | An edit of a README, comment or notebook |
