@@ -363,7 +363,7 @@ def test_yaml(
 
     The baseline copy tests/baseline_yamls/<relative>, or, when the
     environment variable COCOA_TEST_YAMLS names the working copies of a
-    test run (chains/mpi_accuracy/<run>/yamls/), the working copy there
+    test run (chains/data_vector_tests/<run>/yamls/), the working copy there
     (shared_test_units.baseline_yamls.yaml_path). The path is relative to
     the project, so a record that prints it holds no machine folder.
 
@@ -490,6 +490,7 @@ BASELINE_DIR = os.path.join(TESTS_DIR, "baseline_yamls")
 # ---- accuracy knobs ---------------------------------------------------------
 
 # CAMB accuracy held fixed in the two scans of native integration settings.
+PAIRED_COST_DIAGNOSTIC = True
 NATIVE_SCAN_CAMB = {"AccuracyBoost": 1.05, "k_per_logint": 10, "kmax": 10.0}
 
 # High-accuracy settings for the accuracy advisory checks

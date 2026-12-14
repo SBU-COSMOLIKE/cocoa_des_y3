@@ -86,6 +86,47 @@ if "--native-mpi" in sys.argv:
     os.environ["COCOA_NATIVE_MPI"] = "1"
 if sys.argv[1:2] in (["diagnose"], ["--select-focused-native"]):
     os.environ["COBAYA_NOMPI"] = "1"
+# The rules of diagnose --cost-point. "largest": the broad N-models point
+# with the largest delta chi2 of the MCMC settings against the pushed
+# settings, in the score record the diagnosis itself reads.
+COST_POINT_RULES = ("largest",)
+
+
+def cost_point_seed(
+    rule,  # a name of COST_POINT_RULES
+):
+    """Return the seed of the cost-diagnostic point that a rule selects.
+
+    The record is the broad score record of the N-random-models check; its
+    row i belongs to the broad point of seed seeds[i], and its third column
+    is the delta chi2 of the MCMC settings.
+
+    Arguments:
+      rule = "largest": the row with the largest delta chi2 (first on a tie).
+
+    Returns:
+      (seed, row, delta chi2, record path relative to tests/).
+
+    Raises:
+      ValueError for an unknown rule, or when the record and the point
+      table have different row counts.
+    """
+    from shared_test_units.baseline_yamls import tests_path
+
+    if rule not in COST_POINT_RULES:
+        raise ValueError(f"unknown --cost-point rule {rule!r}; use one of {COST_POINT_RULES}")
+    relative = u.EXAMPLES["example2"]["nmodels_broad_scores"]
+    scores = np.loadtxt(tests_path(u, relative), ndmin=2)
+    table = tests_path(u, u.NMODELS_POINT_TABLES["example2"][0])
+    with np.load(table, allow_pickle=False) as saved:
+        seeds = saved["seeds"].tolist()
+    if len(seeds) != len(scores):
+        raise ValueError(f"{relative} has {len(scores)} rows, the point table "
+                         f"{len(seeds)}")
+    row = int(np.argmax(scores[:, 2]))
+    return int(seeds[row]), row, float(scores[row, 2]), relative
+
+
 if "__main__" == __name__:
     launched_ranks = 1
     for key in ("OMPI_COMM_WORLD_SIZE", "PMI_SIZE", "PMIX_SIZE", "MV2_COMM_WORLD_SIZE"):
@@ -337,41 +378,40 @@ NATIVE_FAMILIES = {
 
 
 def _native_points():
-    """Return the ten N-random-models points of the native check.
+    """Return the 25 broad points of the native check.
 
-    The named AX99 input fixes the 50 cosmologies and their actual seeds.
-    Rank each group by its physical stress variable. Equal scores retain
-    the order of the named input table.
+    The points are the rows of fisher_reference/3x2pt/prior_25_joint.txt,
+    the broad table of the hybrid-emulator check and Figure 1 of the
+    README, checked against the SHA-256 that joint_points.json records.
+    Their ids are 1000 + the row number (1001 to 1025). Each likelihood
+    keeps only the parameters it samples (projection_suites._family_point):
+    the native models are LCDM, so the rows' w and w0pwa are not used.
 
     Returns:
-      Ten (seed, point) pairs, drawn first and held second.
+      25 (id, point) pairs in table order.
     """
-    points, held = nmodels_draw(u=u, example="example2")
-    table, _ = u.NMODELS_POINT_TABLES["example2"]
-    with np.load(os.path.join(u.TESTS_DIR, table), allow_pickle=False) as data:
-        seeds = data["seeds"].copy()
-    fiducial = u.load_frozen_point("example2")
+    import json
+
+    folder = os.path.join(u.test_input("fisher_reference"), "3x2pt")
+    table = os.path.join(folder, "prior_25_joint.txt")
+    with open(os.path.join(folder, "joint_points.json")) as stream:
+        expected = json.load(stream)["sha256"]["prior_25_joint.txt"]
+    if expected != u.sha256_of(table):
+        raise ValueError(f"{table} differs from the digest of joint_points.json.")
+    with open(table) as stream:
+        names = stream.readline().removeprefix("#").split()
+    rows = np.loadtxt(table, ndmin=2)
+    if rows.shape != (25, len(names)):
+        raise ValueError(f"{table} must hold 25 rows of {len(names)} columns.")
     selected = []
-    print("\n  Native integration points from the AX99 input table:", flush=True)
-    for group in (False, True):
-        scores = []
-        for index, point in enumerate(points):
-            if held[index] == group:
-                if group:
-                    score = point["DES_A1_2"]
-                else:
-                    score = cct.largest_amplitude_ratio(point=point, fiducial=fiducial)
-                scores.append((score, index))
-        assert len(scores) == 25
-        for score, index in sorted(scores, key=lambda row: -row[0])[:5]:
-            seed = int(seeds[index])
-            point = points[index]
-            print(
-                f"    seed {seed}: held {group}, Omega_m {point['omegam']:.4f}, "
-                f"n_s {point['ns']:.4f}, stress score {score:.3f}",
-                flush=True,
-            )
-            selected.append((seed, point))
+    print("\n  Native integration points: the 25 broad points", flush=True)
+    for row, values in enumerate(rows, start=1):
+        point = {}
+        for name, value in zip(names, values, strict=True):
+            point[name] = float(value)
+        print(f"    broad row {row} (id {1000 + row}): Omega_m "
+              f"{point['omegam']:.4f}, n_s {point['ns']:.4f}", flush=True)
+        selected.append((1000 + row, point))
     return selected
 
 
@@ -418,6 +458,7 @@ TestNativeIntegrationAccuracy = projection_suites.native_integration_suite(
     finer_setting=projection_suites.NATIVE_EXTENDED_FINER,
     # the finer reference of each family comes from the reference store
     reference_producer=os.path.abspath(__file__),
+    reuse_camb=True,
 )
 
 
@@ -963,6 +1004,47 @@ def test_native_cost_ranking():
 # __name__ is "__main__" only when this file runs directly as a
 # script; pytest imports the module instead, so this block stays
 # idle under pytest
+# The rules of diagnose --cost-point. "largest": the broad N-models point
+# with the largest delta chi2 of the MCMC settings against the pushed
+# settings, in the score record the diagnosis itself reads.
+COST_POINT_RULES = ("largest",)
+
+
+def cost_point_seed(
+    rule,  # a name of COST_POINT_RULES
+):
+    """Return the seed of the cost-diagnostic point that a rule selects.
+
+    The record is the broad score record of the N-random-models check; its
+    row i belongs to the broad point of seed seeds[i], and its third column
+    is the delta chi2 of the MCMC settings.
+
+    Arguments:
+      rule = "largest": the row with the largest delta chi2 (first on a tie).
+
+    Returns:
+      (seed, row, delta chi2, record path relative to tests/).
+
+    Raises:
+      ValueError for an unknown rule, or when the record and the point
+      table have different row counts.
+    """
+    from shared_test_units.baseline_yamls import tests_path
+
+    if rule not in COST_POINT_RULES:
+        raise ValueError(f"unknown --cost-point rule {rule!r}; use one of {COST_POINT_RULES}")
+    relative = u.EXAMPLES["example2"]["nmodels_broad_scores"]
+    scores = np.loadtxt(tests_path(u, relative), ndmin=2)
+    table = tests_path(u, u.NMODELS_POINT_TABLES["example2"][0])
+    with np.load(table, allow_pickle=False) as saved:
+        seeds = saved["seeds"].tolist()
+    if len(seeds) != len(scores):
+        raise ValueError(f"{relative} has {len(scores)} rows, the point table "
+                         f"{len(seeds)}")
+    row = int(np.argmax(scores[:, 2]))
+    return int(seeds[row]), row, float(scores[row, 2]), relative
+
+
 if "__main__" == __name__:
     if sys.argv[1:2] == ["--native-mpi"]:
         import argparse
@@ -984,7 +1066,21 @@ if "__main__" == __name__:
     elif sys.argv[1:2] == ["diagnose"]:
         from shared_test_units.accuracy_diagnostic import main
 
-        main(u=u, argv=sys.argv[2:])
+        # --cost-point RULE: the point chosen by a rule (cost_point_seed),
+        # passed on to the diagnosis as --seed
+        argv = sys.argv[2:]
+        if "--cost-point" in argv:
+            if "--seed" in argv:
+                raise SystemExit("Use --cost-point or --seed, not both.")
+            position = argv.index("--cost-point")
+            if position + 1 == len(argv):
+                raise SystemExit(f"--cost-point needs a rule: {COST_POINT_RULES}")
+            rule = argv[position + 1]
+            seed, row, value, record = cost_point_seed(rule=rule)
+            print(f"cost-diagnostic point: --cost-point {rule} is seed {seed} (broad "
+                  f"row {row}, MCMC delta chi2 {value:.3g} in {record})", flush=True)
+            argv[position:position + 2] = ["--seed", str(seed)]
+        main(u=u, argv=argv)
     elif sys.argv[1:2] == ["--redraw-native"]:
         import argparse
         from shared_test_units.figures import plot_native_integration

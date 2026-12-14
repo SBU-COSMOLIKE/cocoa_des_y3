@@ -707,7 +707,7 @@ def publish_run(run):
     result with git diff before committing.
 
     Arguments:
-      run = the run folder (chains/mpi_accuracy/<run>).
+      run = the run folder (chains/data_vector_tests/<run>).
 
     Returns:
       0 when the records were published.
@@ -740,6 +740,8 @@ def publish_run(run):
         if not path.is_file():
             continue
         relative = path.relative_to(source)
+        if relative.match("data_vector/w0wa_accuracy/*/timing.json"):
+            continue
         if store in relative.parents:
             continue
         # caches and file-manager metadata are never published

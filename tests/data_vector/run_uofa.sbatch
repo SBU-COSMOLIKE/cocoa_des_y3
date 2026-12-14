@@ -26,7 +26,7 @@
 #   source projects/des_y3/tests/data_vector/check_end_to_end.sh
 #
 # The job writes only into its run folder,
-# projects/des_y3/chains/mpi_accuracy/<job id>/. Site lines (module
+# projects/des_y3/chains/data_vector_tests/<job id>/. Site lines (module
 # loads, an account or a partition) go here, never into run_end_to_end.sh.
 
 # parenthesis = run in a subshell: the cd and the exports stay inside it

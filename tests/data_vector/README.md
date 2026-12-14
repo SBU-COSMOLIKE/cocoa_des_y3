@@ -194,13 +194,10 @@ that would write a yaml or a record from the failed result. A few
 checks, the accuracy and emulator comparisons, are advisory: they
 report their distances and never fail.
 
-Run times in this guide are measured after one warm-up evaluation,
-which fills the caches, so they leave out one-time setup. They come
-from one machine and only indicate the cost; no check selects a
-setting by a time measured during its run, and only the
-affordable-upgrade rule of the w0wa scan reads the committed timing
-records (the section
-[Accuracy requirement: ΛCDM vs w0wa](#lcdm_w0wa_accuracy)).
+The w₀wₐ comparison measures paired CosmoLike and CAMB times in this run.
+After one warm-up evaluation, each MPI rank keeps a point with its timing
+partners across the candidate settings. The other tests report times for
+diagnosis. See [the accuracy comparison](#lcdm_w0wa_accuracy).
 
 Many checks are shared: the same test code runs in several CosmoLike
 projects, and only the project's examples, data and settings change. The
@@ -280,7 +277,13 @@ order. Source it from `Cocoa/` after the exports of Step :two::
 source projects/des_y3/tests/data_vector/run_end_to_end.sh
 ```
 
-It makes the run folder, runs the first checks, then sources four part
+With `--with-fisher`, [the additional summaries](run_fisher_summaries.sh)
+cover shear with both alignment models and 3×2pt with NLA. The N-models
+summary already covers 3×2pt with TATT. The 2×2pt accuracy check uses its
+own mask and the 3×2pt settings. [The grid checks](accuracy_grid_scan.py)
+vary the redshift, wavenumber, lensing efficiency and FAST-PT grids.
+
+The runner makes the run folder, runs the first checks, then sources four part
 scripts that hold only their own steps:
 
 - [run_numerical_accuracy.sh](run_numerical_accuracy.sh): the numerical accuracy checks in ΛCDM and w0waCDM;
@@ -432,8 +435,15 @@ keeps its index in the Fisher sample.
 
 ### Broad-prior stress points <a name="native_integration_selection"></a>
 
-The ten stress points are the most extreme of the 50 broad and held
-points of the [N-random-models check](#nmodels_check):
+The [native scan](test_accuracy.py) reads the 25 joint broad-prior
+points of the [3×2pt table](../fisher_reference/3x2pt/prior_25_joint.txt).
+It retains the original row order and only the parameters sampled by
+each likelihood. The first ten changing evaluations measure time after
+warm-up. The remaining evaluations reuse the CAMB prediction when the
+cosmology stays fixed and the integration rule changes.
+
+The stress-point records below describe a separate set of ten extreme
+points from the 50 broad and held points of the [N-random-models check](#nmodels_check).
 
 - five points maximize $`(A_s/A_s^{\rm fid})(b_i/b_i^{\rm fid})^2`$ over
   the five lens bins. Galaxy clustering scales with $`A_s b_i^2`$, so
@@ -1098,20 +1108,16 @@ in the linked records.
 
 The postprocessing setting, `high` of Table 6, reduces the largest
 broad $`\Delta\chi^2`$ to 0.0024 in shear and
-$`3.3\times10^{-4}`$ in 3×2pt. The [shear scores](w0wa_accuracy/shear/results.json),
-[shear ΛCDM-setting broad scores](w0wa_accuracy/shear/base_broad_results.json)
-and [paired times](w0wa_accuracy/shear/timing.json), with the
-[3×2pt scores](w0wa_accuracy/3x2pt/results.json),
-[3×2pt ΛCDM-setting broad scores](w0wa_accuracy/3x2pt/base_broad_results.json)
-and [paired times](w0wa_accuracy/3x2pt/timing.json), retain the
-per-point values and numerical controls.
+$`3.3\times10^{-4}`$ in 3×2pt. The per-point records for a new run are under
+`tests/data_vector/w0wa_accuracy/<probe>/` in the run folder. The matching
+timings stay in `w0wa_timings/<probe>/timing.json` outside the published records.
 
 **Figure 5.** Distances of the ΛCDM and w0wa MCMC predictions from the
 `finer` reference at the broad and focused points of each model, in
 the $`\Omega_m`$–$`10^9A_s`$ and $`A_1^1`$–$`A_1^2`$ planes. Squares
 show the w0wa broad points at the postprocessing setting.
 
-![DES Y3 ΛCDM and w0wa 3×2pt accuracy](w0wa_accuracy/3x2pt/lcdm_w0wa_accuracy.png)
+The run writes Figure 5 to `tests/data_vector/w0wa_accuracy/3x2pt/lcdm_w0wa_accuracy.png` inside its output folder.
 
 The planes and the $`\Delta\chi^2`$ color scale follow Figure 3 (the
 section [The N-random-models figure](#nmodels_figure)).
@@ -1157,8 +1163,7 @@ above 0.2 in parentheses, and the stability of the reference.
 | Cosmic shear | 26.90 (8) | level 0, local (8, 1, 1) | 6.00 (2) | $`1.4\times10^{-5}`$ |
 | 3×2pt | 1.02 (10) | level 0, local (8, 1, 1) | 0.26 (2) | $`1.3\times10^{-7}`$ |
 
-The [shear record](w0wa_accuracy/shear/cosmolike_postprocessing.txt)
-and the [3×2pt record](w0wa_accuracy/3x2pt/cosmolike_postprocessing.txt)
+The run's shear and 3×2pt records, each named `cosmolike_postprocessing.txt`,
 keep every candidate's scores, times and controls, each with a JSON
 copy next to it.
 
@@ -1176,60 +1181,28 @@ directory, run:
 python projects/des_y3/tests/data_vector/plot_lcdm_w0wa_space.py
 ```
 
-The saved Fisher banks and paired timings are committed inputs. Use
-the environment from [Running the tests](#run_tests), then reproduce the
-numerical comparisons in this order. Each score command checks the
-determinism record for its own probe before evaluating the 25 focused
-and 25 broad points.
+The [numerical runner](run_numerical_accuracy.sh) starts with the saved
+Fisher points. It repeats the predictions with one and multiple CosmoLike
+threads, measures paired costs for both probes, and checks the full
+settings at 25 focused and 25 broad points per probe. The [Table 1
+calculation](score_w0wa_table1_post.py) uses the same broad points to
+time the MCMC and postprocessing settings. The independent finer
+reference must cover the selected non-Limber range.
 
-**Step 1: check shear settings and deterministic repeated evaluations.**
-
-```bash
-python projects/des_y3/tests/data_vector/test_w0wa_accuracy.py --probe shear --preflight
-```
-
-**Step 2: score the shear candidate settings and broad prior.**
+For a standalone check, run the following commands in order with the
+same OpenMP thread count. Replace `PROBE` with `shear` or `3x2pt`.
 
 ```bash
-python projects/des_y3/tests/data_vector/test_w0wa_accuracy.py --probe shear --run
+python projects/des_y3/tests/data_vector/test_w0wa_accuracy.py --probe PROBE --preflight
 ```
-
-**Step 3: score the ΛCDM shear setting on the same 25 broad w0wa points.**
 
 ```bash
-python projects/des_y3/tests/data_vector/score_w0wa_broad_baseline.py --probe shear
+python projects/des_y3/tests/data_vector/test_w0wa_accuracy.py --probe PROBE --retime
 ```
-
-**Step 4: check 3×2pt settings and deterministic repeated evaluations.**
 
 ```bash
-python projects/des_y3/tests/data_vector/test_w0wa_accuracy.py --probe 3x2pt --preflight
+python projects/des_y3/tests/data_vector/test_w0wa_accuracy.py --probe PROBE --run
 ```
-
-**Step 5: score the 3×2pt candidate settings and broad prior.**
-
-```bash
-python projects/des_y3/tests/data_vector/test_w0wa_accuracy.py --probe 3x2pt --run
-```
-
-**Step 6: score the ΛCDM 3×2pt setting on the same 25 broad w0wa points.**
-
-```bash
-python projects/des_y3/tests/data_vector/score_w0wa_broad_baseline.py --probe 3x2pt
-```
-
-**Step 7: draw the ΛCDM and w0wa scores from the saved records.**
-
-```bash
-python projects/des_y3/tests/data_vector/plot_lcdm_w0wa_accuracy.py
-```
-
-To plot a run in another output directory, pass its `results.json` to
-`--w0wa-record` and give `--output` for Figure 5. The baseline broad
-scorer accepts the same `--output` directory. The separate `--retime`
-mode refreshes the paired costs; it is not part of the
-reproduction order because the scoring run requires the committed
-timing record.
 
 **Score the native integration grid at the 25 broad points**
 (the section
@@ -3282,7 +3255,7 @@ The run writes its records, figures and new stored references into
 `recommended_settings.tsv`, the settings in which the working copies
 differ from the baseline yamls.
 
-Results go to `projects/des_y3/chains/mpi_accuracy/<job id>/`, where
+Results go to `projects/des_y3/chains/data_vector_tests/<job id>/`, where
 `summary.txt` lists every step with status and time. Resume an
 interrupted run with `--resume`. The apply and publish commands,
 `progress.txt` and redraw commands are in the appendix section
@@ -3299,14 +3272,14 @@ results without the cluster. On the cluster, from the activated `Cocoa/`
 folder, pack the run folder and print its checksum:
 
 ```bash
-tar -C projects/des_y3/chains/mpi_accuracy -czf des_y3_run_JOB_ID.tar.gz JOB_ID && sha256sum des_y3_run_JOB_ID.tar.gz
+tar -C projects/des_y3/chains/data_vector_tests -czf des_y3_run_JOB_ID.tar.gz JOB_ID && sha256sum des_y3_run_JOB_ID.tar.gz
 ```
 
 The run's copy of the reference store is needed only to resume the run.
 To leave it out of a smaller archive:
 
 ```bash
-tar -C projects/des_y3/chains/mpi_accuracy --exclude='*/data_vector/references' -czf des_y3_run_JOB_ID.tar.gz JOB_ID
+tar -C projects/des_y3/chains/data_vector_tests --exclude='*/data_vector/references' -czf des_y3_run_JOB_ID.tar.gz JOB_ID
 ```
 
 On the laptop, from the activated `Cocoa/` folder, copy the archive
@@ -3322,10 +3295,10 @@ shasum -a 256 des_y3_run_JOB_ID.tar.gz
 ```
 
 ```bash
-mkdir -p projects/des_y3/chains/mpi_accuracy && tar -C projects/des_y3/chains/mpi_accuracy -xzf des_y3_run_JOB_ID.tar.gz
+mkdir -p projects/des_y3/chains/data_vector_tests && tar -C projects/des_y3/chains/data_vector_tests -xzf des_y3_run_JOB_ID.tar.gz
 ```
 
-The run is then at `projects/des_y3/chains/mpi_accuracy/JOB_ID/`, where
+The run is then at `projects/des_y3/chains/data_vector_tests/JOB_ID/`, where
 the commands below read it. Git does not track `chains/`.
 
 ### Applying a report after the run
@@ -3338,7 +3311,7 @@ and into the w0wa MCMC examples. It never writes `tests/baseline_yamls/`.
 Run it only if you decide to adopt the selection.
 
 ```bash
-python projects/des_y3/tests/data_vector/apply_selected_settings.py --from-report projects/des_y3/chains/mpi_accuracy/JOB_ID/recommended_settings.tsv --change-log projects/des_y3/chains/mpi_accuracy/JOB_ID/yaml_changes.tsv
+python projects/des_y3/tests/data_vector/apply_selected_settings.py --from-report projects/des_y3/chains/data_vector_tests/JOB_ID/recommended_settings.tsv --change-log projects/des_y3/chains/data_vector_tests/JOB_ID/yaml_changes.tsv
 ```
 
 **Review the yaml changes before you commit.**
@@ -3354,7 +3327,7 @@ The published records under `tests/` change only when a developer
 publishes a run:
 
 ```bash
-source projects/des_y3/tests/data_vector/publish_run.sh projects/des_y3/chains/mpi_accuracy/JOB_ID
+source projects/des_y3/tests/data_vector/publish_run.sh projects/des_y3/chains/data_vector_tests/JOB_ID
 ```
 
 It copies the run's records, figures and new reference-store entries
@@ -3403,13 +3376,13 @@ redraw them from there.
 **Step :one:**: Redraw the native integration figure.
 
 ```bash
-python projects/des_y3/tests/data_vector/test_accuracy.py --redraw-native projects/des_y3/chains/mpi_accuracy/JOB_ID/native
+python projects/des_y3/tests/data_vector/test_accuracy.py --redraw-native projects/des_y3/chains/data_vector_tests/JOB_ID/native
 ```
 
 **Step :two:**: Redraw the refined cost figure.
 
 ```bash
-python projects/des_y3/tests/data_vector/test_accuracy.py diagnose --replot projects/des_y3/chains/mpi_accuracy/JOB_ID/cost_refined
+python projects/des_y3/tests/data_vector/test_accuracy.py diagnose --replot projects/des_y3/chains/data_vector_tests/JOB_ID/cost_refined
 ```
 
 ### What the job does not compute

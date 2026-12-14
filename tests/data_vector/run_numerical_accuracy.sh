@@ -3,15 +3,16 @@
 # run_numerical_accuracy.sh: the numerical accuracy part of the des_y3
 # end-to-end test run (README sections "Numerical accuracy in LCDM" and
 # "Numerical accuracy in w0waCDM"). It asks whether the numerical
-# settings of the yamls (integration and non-Limber) are
+# settings of the yamls (integration, non-Limber and grid settings) are
 # accurate enough, and writes the chosen settings into the working
 # copies. Its stages:
-#   1  samples: optional Fisher summaries and focused test points
-#   2  selections: native integration, non-Limber, the DES Y3
-#      galaxy-galaxy lensing Limber check and the quadratic-bias study
+#   1  samples: the Fisher summaries (with --with-fisher, or when one is
+#      missing) and the test points drawn from them
+#   2  selections: native integration, non-Limber, Limber, radial, bias
+#      study and grid checks
 #   4  the N-random-models check
-#   5  the complete-model cost search
-#   6  LCDM against w0wa per probe and CosmoLike postprocessing
+#   5  the complete-model cost search and its table
+#   6  LCDM against w0wa per probe, CosmoLike postprocessing, Table 1
 #   9  the figures of these checks
 #
 # Sourced by run_end_to_end.sh, which first sets up everything the steps
@@ -34,6 +35,9 @@ REGION="${TESTS_DIR:?}/fisher_region.py"
 ACCURACY="${DATA_VECTOR_DIR:?}/test_accuracy.py"
 NONLIMBER="${DATA_VECTOR_DIR:?}/test_nonlimber.py"
 SCAN="${DATA_VECTOR_DIR:?}/nonlimber_settings_scan.py"
+LIMBER="${DATA_VECTOR_DIR:?}/nonlimber_limber_scan.py"
+BOOST="${DATA_VECTOR_DIR:?}/nonlimber_boost_scan.py"
+GRID="${DATA_VECTOR_DIR:?}/accuracy_grid_scan.py"
 W0WA_SCRIPT="${DATA_VECTOR_DIR:?}/test_w0wa_accuracy.py"
 
 # Timing threads: the steps that measure run times use a fixed number of
@@ -48,8 +52,8 @@ if [ "${CORES}" -lt 5 ]; then
   TIMING_THREADS="${CORES}"
 fi
 
-# the refined cost search measures run times on at most 2 ranks: more
-# ranks would compete for the CPUs while it measures
+# The refinement has two independent grids. A third grid is needed
+# only if the first pair disagrees.
 COST_RANKS="${RANKS}"
 
 if [ "${RANKS}" -gt 2 ]; then
@@ -75,6 +79,7 @@ if begin_stage 1 "samples"; then
   # the N-models and hybrid-emulator-test summaries; --install replaces
   # the summaries in the run's copy and writes their pins
   if [ "${WITH_FISHER}" = 1 ]; then
+    source "${DATA_VECTOR_DIR:?}/run_fisher_summaries.sh" || return 1
 
     # BIND_NONE=1: this step starts its own mpirun (--launcher); its
     # ranks must not be squeezed onto the cores of this one-rank launch
@@ -141,8 +146,8 @@ fi
 # ------------------------------------------------------------------------------
 # The accuracy settings. The MCMC defaults come first (non-Limber, then
 # native per probe); each choice goes into the working copies before the
-# next selection runs. Then the postprocessing scans, the DES Y3
-# Limber check and the quadratic-bias study.
+# next selection runs. Then the postprocessing scans, the Limber,
+# radial-grid and bias studies and the grid checks.
 
 if begin_stage 2 "selections"; then
 
@@ -186,15 +191,6 @@ if begin_stage 2 "selections"; then
 
   # The working copies now hold the MCMC non-Limber and native settings.
 
-  # DES Y3 tests adopt_limber_gs=1 against the exact projection at all
-  # 25 focused and 50 broad N-models points. The JSON and NPZ records
-  # go into the run's published-figure copy.
-  run_step galaxy_shear_limber "${RANKS:?}" \
-    "${DATA_VECTOR_DIR:?}/galaxy_shear_limber_scan.py" \
-    --mpi \
-    --output "${RUN_FIGURES_DIR:?}/galaxy_shear_limber_scan.json" \
-    || warning "TEST FAILED: galaxy_shear_limber"
-
   # the native scan: the postprocessing setting at the broad points (timed)
   STEP_THREADS="${TIMING_THREADS:?}"
 
@@ -218,11 +214,62 @@ if begin_stage 2 "selections"; then
 
   run_step nonlimber_install 1 "${SCAN:?}" \
     --install-record "${RUN_DIR:?}/nonlimber_settings_scan.txt" \
-    --record "${RUN_DATA_VECTOR_DIR:?}/nonlimber_settings_scan.txt" \
+    --record "${RUN_FIGURES_DIR:?}/nonlimber_settings_scan.txt" \
     || { error "STEP FAILED: nonlimber_install"; return 1; }
 
-  # The DES Y3 quadratic-bias engine study: FKEM against SVD at cap
-  # 225, the MCMC cap, 600 and 800, installed into the run's figures/.
+  # Limber at every multipole, per observable, on the focused then the
+  # broad points; --install copies both records into the run's figures/
+  STEP_THREADS="${THREADS:?}"
+
+  LIMBER_OUT="${RUN_DIR:?}/nonlimber_limber_scan"
+
+  run_step nonlimber_limber_focused "${RANKS:?}" "${LIMBER:?}" \
+    --mpi \
+    --bank focused \
+    --output-dir "${LIMBER_OUT:?}" \
+    || warning "TEST FAILED: nonlimber_limber_focused"
+
+  run_step nonlimber_limber_broad "${RANKS:?}" "${LIMBER:?}" \
+    --mpi \
+    --bank broad \
+    --output-dir "${LIMBER_OUT:?}" \
+    || warning "TEST FAILED: nonlimber_limber_broad"
+
+  run_step nonlimber_limber_install 1 "${LIMBER:?}" \
+    --install \
+    --output-dir "${LIMBER_OUT:?}" \
+    || { error "STEP FAILED: nonlimber_limber_install"; return 1; }
+
+  # the joint refinement of the cap and the integration level (Tables 6
+  # and 7): records only, written into the run's figures/
+  run_step galaxy_shear_limber "${RANKS:?}" \
+    "${DATA_VECTOR_DIR:?}/galaxy_shear_limber_scan.py" \
+    --mpi \
+    --output "${RUN_FIGURES_DIR:?}/galaxy_shear_limber_scan.json" \
+    || warning "TEST FAILED: galaxy_shear_limber"
+
+  STEP_THREADS="${TIMING_THREADS:?}"
+
+  run_step nonlimber_boost_focused "${RANKS:?}" "${BOOST:?}" \
+    --mpi \
+    --bank focused \
+    --output-dir "${RUN_FIGURES_DIR:?}" \
+    ${RECOMPUTE_OPTION} || warning "TEST FAILED: nonlimber_boost_focused"
+
+  run_step nonlimber_boost_default 1 "${BOOST:?}" \
+    --apply-selection "${RUN_FIGURES_DIR:?}/nonlimber_boost_scan_focused.txt" \
+    --yamls "${YAMLS:?}" \
+    --change-log "${WORKING_LOG:?}" \
+    || { error "STEP FAILED: nonlimber_boost_default"; return 1; }
+
+  run_step nonlimber_boost_broad "${RANKS:?}" "${BOOST:?}" \
+    --mpi \
+    --bank broad \
+    --output-dir "${RUN_FIGURES_DIR:?}" \
+    ${RECOMPUTE_OPTION} || warning "TEST FAILED: nonlimber_boost_broad"
+
+  # The quadratic-bias engine study: FKEM against SVD at the study cap,
+  # the MCMC cap, 600 and 800, installed into the run's figures/.
   STEP_THREADS="${THREADS:?}"
 
   BIAS="${RUN_DIR:?}/nonlimber_bias225"
@@ -236,8 +283,9 @@ if begin_stage 2 "selections"; then
       --bias-study preflight \
       --output "${BIAS:?}" || warning "TEST FAILED: bias_preflight"
 
-    run_step bias_steps 1 "${NONLIMBER:?}" \
+    run_step bias_steps "${RANKS:?}" "${NONLIMBER:?}" \
       --bias-study steps \
+      --mpi \
       --output "${BIAS:?}" || warning "TEST FAILED: bias_steps"
 
     run_step bias_fisher "${RANKS:?}" "${NONLIMBER:?}" \
@@ -267,7 +315,7 @@ if begin_stage 2 "selections"; then
 
   fi
 
-  # the DES Y3 clustering windows at the study fiducial
+  # the clustering windows of the study (Figure 17), at its fiducial
   run_step bias_windows "${RANKS:?}" "${NONLIMBER:?}" \
     --bias-study windows \
     --mpi \
@@ -280,8 +328,9 @@ if begin_stage 2 "selections"; then
     --mpi || warning "TEST FAILED: bias_compare"
 
   # the radial grid doubled at two points; records stay in the run folder
-  run_step bias_radial 1 "${NONLIMBER:?}" \
+  run_step bias_radial "${RANKS:?}" "${NONLIMBER:?}" \
     --bias-study radial \
+    --mpi \
     --output "${BIAS:?}" || warning "TEST FAILED: bias_radial"
 
   run_step bias_install 1 "${NONLIMBER:?}" \
@@ -289,7 +338,64 @@ if begin_stage 2 "selections"; then
     --output "${BIAS:?}" \
     --install || { error "STEP FAILED: bias_install"; return 1; }
 
-  # The working copies now hold both selected MCMC defaults.
+  # The grid checks (timed): per grid and probe the MCMC setting on the
+  # focused points, into the working copies; then the broad points.
+  STEP_THREADS="${TIMING_THREADS:?}"
+
+  GRID_OUT="${RUN_DIR:?}/accuracy_grid_scan"
+
+  for EFFECT in pk_z pk_k lensing_efficiency fastpt; do
+
+    for PROBE in shear 3x2pt; do
+
+      run_step "grid_focused_${EFFECT:?}_${PROBE:?}" \
+        "${RANKS:?}" "${GRID:?}" \
+        --mpi \
+        --effect "${EFFECT:?}" \
+        --likelihood "${PROBE:?}" \
+        --bank focused \
+        --output-dir "${GRID_OUT:?}" \
+        || { error "STEP FAILED: grid_focused_${EFFECT}_${PROBE}"; return 1; }
+
+      run_step "grid_default_${EFFECT:?}_${PROBE:?}" \
+        1 "${GRID:?}" \
+        --apply-selection "${GRID_OUT:?}/${EFFECT:?}_${PROBE:?}_focused.txt" \
+        --yamls "${YAMLS:?}" \
+        --change-log "${WORKING_LOG:?}" \
+        || { error "STEP FAILED: grid_default_${EFFECT}_${PROBE}"; return 1; }
+
+    done
+
+  done
+
+  for EFFECT in pk_z pk_k lensing_efficiency fastpt; do
+
+    for PROBE in shear 3x2pt; do
+
+      run_step "grid_broad_${EFFECT:?}_${PROBE:?}" \
+        "${RANKS:?}" "${GRID:?}" \
+        --mpi \
+        --effect "${EFFECT:?}" \
+        --likelihood "${PROBE:?}" \
+        --bank broad \
+        --output-dir "${GRID_OUT:?}" \
+        || warning "TEST FAILED: grid_broad_${EFFECT}_${PROBE}"
+
+    done
+
+  done
+
+  # the records and their figure go to the run's figures/
+  run_step grid_install 1 "${GRID:?}" \
+    --install "${GRID_OUT:?}" \
+    || { error "STEP FAILED: grid_install"; return 1; }
+
+  run_step grid_plot 1 "${DATA_VECTOR_DIR:?}/plot_accuracy_grid_scans.py" \
+    --input "${RUN_FIGURES_DIR:?}" \
+    --prefix accuracy_grid_ \
+    --output "${RUN_FIGURES_DIR:?}" || warning "TEST FAILED: grid_plot"
+
+  # The working copies now hold every MCMC default this stage selects.
 
 fi
 
@@ -328,36 +434,33 @@ fi
 # STAGE 5: ACCURACY CHECKS -----------------------------------------------------
 # ------------------------------------------------------------------------------
 # The complete-model cost diagnostic: a base search on every rank, a
-# refined search from it, its figure and the install (timed).
+# refined search from it, its figure, the install and Table 17 (timed).
 
 if begin_stage 5 "accuracy checks"; then
 
   STEP_THREADS="${TIMING_THREADS:?}"
 
+  COST_POINT=largest
+
   SELECTION="${RUN_FIGURES_DIR:?}/native_integration_selection.txt"
 
-  # The DES Y3 cost point is the largest level-0 3x2pt NLA native error
-  # in the newly installed integration record (ties use the lowest seed).
-  COST_POINT="$("${PYTHON:?}" "${ACCURACY:?}" --cost-seed \
-    "${RUN_FIGURES_DIR:?}/native_integration_3x2pt_nla.txt")" \
-    || { error "COST SEED"; return 1; }
 
   run_step cost_dry_run 1 "${ACCURACY:?}" diagnose \
-    --seed "${COST_POINT:?}" \
+    --cost-point "${COST_POINT:?}" \
     --native-selection "${SELECTION:?}" \
     --dry-run || warning "TEST FAILED: cost_dry_run"
 
   run_step cost_base \
     "${RANKS:?}" "${ACCURACY:?}" diagnose \
     --mpi \
-    --seed "${COST_POINT:?}" \
+    --cost-point "${COST_POINT:?}" \
     --native-selection "${SELECTION:?}" \
     --output "${RUN_DIR:?}/cost_base" || warning "TEST FAILED: cost_base"
 
   run_step cost_refined \
     "${COST_RANKS:?}" "${ACCURACY:?}" diagnose \
     --mpi \
-    --seed "${COST_POINT:?}" \
+    --cost-point "${COST_POINT:?}" \
     --refine-from "${RUN_DIR:?}/cost_base" \
     --native-selection "${SELECTION:?}" \
     --output "${RUN_DIR:?}/cost_refined" \
@@ -368,9 +471,14 @@ if begin_stage 5 "accuracy checks"; then
 
   run_step cost_install 1 "${ACCURACY:?}" diagnose \
     --install "${RUN_DIR:?}/cost_refined" \
-    --seed "${COST_POINT:?}" \
+    --cost-point "${COST_POINT:?}" \
     --native-selection "${SELECTION:?}" \
     || { error "STEP FAILED: cost_install"; return 1; }
+
+  # the table of the search (Table 17), from the installed record
+  run_step cost_table 1 "${DATA_VECTOR_DIR:?}/cost_diagnostic_table.py" \
+    --record "${RUN_FIGURES_DIR:?}/accuracy_diagnostic/diagnostic.json" \
+    || warning "TEST FAILED: cost_table"
 
 fi
 
@@ -379,20 +487,29 @@ fi
 # ------------------------------------------------------------------------------
 # Per probe: the w0wa check (preflight, timing, run), its setting written
 # into the working copy of the w0wa example, the CosmoLike postprocessing
-# scan and the LCDM baseline.
+# scan, the LCDM baseline and the Table 1 column.
 
 if begin_stage 6 "LCDM vs w0wa"; then
 
   # --retime requires the timing thread count
   STEP_THREADS="${TIMING_THREADS:?}"
 
-  # Both probes share the ranks. Each cache check stays in one process.
+  # Each step below reads the previous step's results. Stop on a missing
+  # prerequisite so a failed check cannot leave an older selection in use.
   run_step w0wa_preflight "${RANKS:?}" "${W0WA_SCRIPT:?}" \
     --probe both \
     --preflight \
     --mpi \
     --output "${RUN_W0WA_DIR:?}" \
-    || warning "TEST FAILED: w0wa_preflight"
+    || { error "STEP FAILED: w0wa_preflight"; return 1; }
+
+  # Pair baseline and candidate times by point on the same MPI rank.
+  run_step w0wa_retime_both "${RANKS:?}" "${W0WA_SCRIPT:?}" \
+    --probe both \
+    --retime \
+    --mpi \
+    --output "${RUN_W0WA_DIR:?}" \
+    || { error "STEP FAILED: w0wa_retime_both"; return 1; }
 
   for PROBE in shear 3x2pt; do
 
@@ -403,19 +520,14 @@ if begin_stage 6 "LCDM vs w0wa"; then
       EXAMPLE="${YAMLS:?}/mcmc/EXAMPLE_MCMC4.yaml"
     fi
 
-    run_step "w0wa_retime_${PROBE:?}" 1 "${W0WA_SCRIPT:?}" \
-      --probe "${PROBE:?}" \
-      --retime \
-      --output "${RUN_W0WA_DIR:?}" \
-      || warning "TEST FAILED: w0wa_retime_${PROBE}"
-
     run_step "w0wa_run_${PROBE:?}" \
       "${RANKS:?}" "${W0WA_SCRIPT:?}" \
       --probe "${PROBE:?}" \
       --run \
       --mpi \
       --output "${RUN_W0WA_DIR:?}" \
-      ${RECOMPUTE_OPTION} || warning "TEST FAILED: w0wa_run_${PROBE}"
+      ${RECOMPUTE_OPTION} \
+      || { error "STEP FAILED: w0wa_run_${PROBE}"; return 1; }
 
     run_step "w0wa_apply_${PROBE:?}" 1 "${W0WA_SCRIPT:?}" \
       --probe "${PROBE:?}" \
@@ -443,6 +555,14 @@ if begin_stage 6 "LCDM vs w0wa"; then
       --probe "${PROBE:?}" \
       --output "${RUN_W0WA_DIR:?}" \
       --install || warning "TEST FAILED: w0wa_lcdm_baseline_${PROBE}"
+
+    # the w0waCDM postprocessing column of Table 1 (timed)
+    run_step "w0wa_table1_${PROBE:?}" "${RANKS:?}" \
+      "${DATA_VECTOR_DIR:?}/score_w0wa_table1_post.py" \
+      --mpi \
+      --probe "${PROBE:?}" \
+      --output "${RUN_W0WA_DIR:?}" \
+      || warning "TEST FAILED: w0wa_table1_${PROBE}"
 
   done
 
@@ -491,8 +611,8 @@ fi
 # ------------------------------------------------------------------------------
 # Forget the variables of this part; the shared ones belong to
 # run_end_to_end.sh, which forgets them at its end.
-unset -v GENERATE REGION ACCURACY NONLIMBER SCAN
+unset -v GENERATE REGION ACCURACY NONLIMBER SCAN LIMBER BOOST GRID
 unset -v W0WA_SCRIPT
 unset -v TIMING_THREADS CORES COST_RANKS LAUNCHER_TEXT JOINT_MISSING
-unset -v BIAS COST_POINT SELECTION EXAMPLE
+unset -v LIMBER_OUT BIAS GRID_OUT COST_POINT SELECTION EXAMPLE
 unset -v PROBE EFFECT

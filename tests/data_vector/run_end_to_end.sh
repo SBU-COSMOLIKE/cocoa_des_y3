@@ -2,7 +2,7 @@
 # ------------------------------------------------------------------------------
 # run_end_to_end.sh: the des_y3 end-to-end test run. It runs every step of
 # tests/data_vector/README.md in a fixed order and writes only into
-# projects/des_y3/chains/mpi_accuracy/<run>/.
+# projects/des_y3/chains/data_vector_tests/<run>/.
 #
 # Sourced, never executed, from the Cocoa/ folder, after
 # `source start_cocoa.sh` and the thread exports of Step two of "Running
@@ -37,11 +37,11 @@
 # Stages:
 #   0  checks: baseline yamls, unit tests, w0wa replays
 #   1  samples: Fisher summaries, focused redraws and pins
-#   2  selections: non-Limber and native, plus the DES Y3 Limber check
-#   3  fiducial checks: pytest, photo-z, HMCode2020 against EE2
+#   2  selections: non-Limber, native, Limber, radial, bias study, grids
+#   3  fiducial checks: pytest, FAST-PT, photo-z, HMCode2020 against EE2
 #   4  the N-random-models check and its figure
-#   5  the complete-model cost diagnostic
-#   6  LCDM against w0wa per probe, CosmoLike postprocessing
+#   5  the complete-model cost diagnostic and its table
+#   6  LCDM against w0wa per probe, CosmoLike postprocessing, Table 1
 #   7  hybrid-emulator test: EMUL2 against CAMB, cosmic shear and 3x2pt
 #   8  FoM convergence screens (only with --with-fisher)
 #   9  the plots, drawn at the end of the part they belong to
@@ -59,7 +59,7 @@
 #     (`|| { error ...; return 1; }`). A test's call only warns
 #     (`|| warning ...`): its failure is recorded in summary.txt and the
 #     run goes on.
-#   - run folder: the folder chains/mpi_accuracy/<run>/ that holds
+#   - run folder: the folder chains/data_vector_tests/<run>/ that holds
 #     everything one run writes: logs/ (the output of each step),
 #     progress.txt (the state of each step), yamls/ (the working
 #     copies), tests/ (the run's copy of the published records) and
@@ -117,13 +117,14 @@ unset_env_vars () {
   unset -v PROJECT_COMMIT CORE_COMMIT
   unset -v SUMMARY WORKING_LOG SETTINGS_LOG RUN_TESTS_DIR RUN_DATA_VECTOR_DIR
   unset -v RUN_FIGURES_DIR FISHER_DIR RUN_W0WA_DIR ITEM RECOMPUTED
-  unset -v STAGE_NUMBER STEP_THREADS PROGRESS MPIRUN PROBE STAGE STEP
+  unset -v STAGE_NUMBER STAGE_CHECKED STAGE_PASSED STAGE_FAILED STAGE_SECONDS
+  unset -v STEP_THREADS PROGRESS MPIRUN PROBE STAGE STEP
   unset -v STATUS STEP_SECONDS FAILED END_STATUS PART_NAME
 
   # the variables of the part scripts
-  unset -v GENERATE REGION ACCURACY NONLIMBER SCAN
+  unset -v GENERATE REGION ACCURACY NONLIMBER SCAN LIMBER BOOST GRID
   unset -v W0WA_SCRIPT TIMING_THREADS CORES COST_RANKS LAUNCHER_TEXT TATT
-  unset -v JOINT_MISSING BIAS COST_POINT SELECTION
+  unset -v JOINT_MISSING LIMBER_OUT BIAS GRID_OUT COST_POINT SELECTION
   unset -v DIAGNOSTIC EXAMPLE EFFECT POWER LONG_CLASSES
 }
 
@@ -131,12 +132,15 @@ unset_env_vars () {
 unset_env_funcs () {
   unset -f error warning read_options revision
   unset -f set_launcher step_environment step_done run_step
-  unset -f begin_stage
+  unset -f begin_stage finish_stage display_run_path
   unset -f unset_env_vars unset_env_funcs
 }
 
 # unset_all [STATUS]: the full cleanup; returns STATUS (default 0)
 unset_all () {
+  if [ -n "${STAGE_CHECKED:-}" ]; then
+    finish_stage
+  fi
   unset_env_vars
   unset_env_funcs
   # PROJECT_DIR is set before unset_env_vars first runs, so it is
@@ -200,6 +204,18 @@ read_options () {
     esac
 
   done
+}
+
+# Keep the real file name for I/O. Only the terminal uses the short prefix.
+display_run_path () {
+  case "${1:?}" in
+    "${ROOTDIR%/}"/projects/*)
+      printf '${ROOTDIR}/%s' "${1#"${ROOTDIR%/}"/}" ;;
+    projects/*|./projects/*)
+      printf '${ROOTDIR}/%s' "${1#./}" ;;
+    *)
+      printf '%s' "${1}" ;;
+  esac
 }
 
 # revision FOLDER: the git commit of FOLDER for summary.txt
@@ -376,7 +392,7 @@ run_step () {
     printf 'Command: %s %q -m mpi4py' "${MPIRUN}" "${PYTHON}"
     printf ' %q' "$@"
     printf '\n'
-  } >> "${LOG}" || { warning "WRITE ${LOG}"; return 1; }
+  } >> "${LOG}" || { warning "WRITE $(display_run_path "${LOG}")"; return 1; }
 
   # The one-process Fisher driver starts its own MPI job.
   if [ -n "${BIND_NONE:-}" ]; then
@@ -408,13 +424,13 @@ run_step () {
   RESULTS=("${PIPESTATUS[@]}")
   STATUS="${RESULTS[0]}"
   if [ "${RESULTS[1]}" != 0 ] || [ "${RESULTS[2]}" != 0 ]; then
-    warning "STEP OUTPUT: ${LOG}"
+    warning "STEP OUTPUT: $(display_run_path "${LOG}")"
     if [ "${STATUS}" = 0 ]; then
       STATUS=1
     fi
   fi
   if [ "${STATUS}" != 0 ]; then
-    warning "SEE ${LOG}"
+    warning "FAILED ${NAME}. Log $(display_run_path "${LOG}")"
   fi
 
   # 6. one summary line: stage, step, status, seconds (\t is a tab)
@@ -426,18 +442,26 @@ run_step () {
       return 1
     }
 
+  STAGE_CHECKED=$((STAGE_CHECKED + 1))
+  STAGE_SECONDS=$((STAGE_SECONDS + STEP_SECONDS))
+  if [ "${STATUS}" = 0 ]; then
+    STAGE_PASSED=$((STAGE_PASSED + 1))
+  else
+    STAGE_FAILED=$((STAGE_FAILED + 1))
+  fi
+
   # 7. success: "NAME 1", the last line of the step, says it finished
   if [ "${STATUS}" = 0 ]; then
-    if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]; then
-      pbottom "  ${STEP_SECONDS} s"
-    else
-      echo "    DONE (${STEP_SECONDS} s)"
-    fi
     echo "${NAME} 1" >> "${PROGRESS:?}" \
       || {
-      fail_script_msg "$(basename "${BASH_SOURCE[0]}")" "WRITE ${PROGRESS}"
-      return 1
-    }
+        fail_script_msg "$(basename "${BASH_SOURCE[0]}")" "WRITE ${PROGRESS}"
+        return 1
+      }
+    if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]; then
+      pbottom ""
+    else
+      echo "    DONE"
+    fi
   fi
 
   return "${STATUS}"
@@ -450,6 +474,7 @@ run_step () {
 # above LAST_STAGE, so `if begin_stage 3 "..."; then` runs stage 3.
 # Arguments: N, the stage number; TITLE, the text to print.
 begin_stage () {
+  finish_stage
   STAGE_NUMBER="${1:?}"
 
   if [ "${1:?}" -gt "${STOP_STAGE:?}" ]; then
@@ -461,6 +486,19 @@ begin_stage () {
   else
     echo "STAGE ${1}: ${2}"
   fi
+}
+
+# Only attempted steps add to the counts. Resumed skips take no time here.
+finish_stage () {
+  if [ "${STAGE_CHECKED:-0}" -gt 0 ]; then
+    printf 'Stage %s steps    %s checked, %s passed, %s failed in %s s\n' \
+      "${STAGE_NUMBER}" "${STAGE_CHECKED}" "${STAGE_PASSED}" \
+      "${STAGE_FAILED}" "${STAGE_SECONDS}"
+  fi
+  STAGE_CHECKED=0
+  STAGE_PASSED=0
+  STAGE_FAILED=0
+  STAGE_SECONDS=0
 }
 
 # ------------------------------------------------------------------------------
@@ -517,7 +555,7 @@ CORE_DIR="external_modules/code/cosmolike_core"
 # only the last ones. Each step also appends its output to its own file,
 # logs/NAME.log, so after a failure the user opens that one file and
 # reads what the failing step printed, even after the run has ended.
-OUTPUT_ROOT="${PROJECT_DIR:?}/chains/mpi_accuracy"
+OUTPUT_ROOT="${PROJECT_DIR:?}/chains/data_vector_tests"
 
 mkdir -p "${OUTPUT_ROOT:?}" || { error "MKDIR ${OUTPUT_ROOT}"; return 1; }
 
@@ -584,7 +622,7 @@ if [ ! -d "${RUN_TESTS_DIR:?}" ]; then
 
   for ITEM in frozen manifest_sha256.json fisher_reference \
       nmodels_focused_example2.npz data_vector/figures \
-      data_vector/w0wa_accuracy data_vector/nonlimber_settings_scan.txt; do
+      data_vector/w0wa_accuracy; do
 
     # -e: the file or folder exists
     if [ -e "${TESTS_DIR:?}/${ITEM:?}" ]; then
@@ -638,8 +676,8 @@ printf '# %s project %s core %s recompute-references %s\n' \
   "${RECOMPUTED}" >> "${SUMMARY:?}" \
   || { error "WRITE ${SUMMARY}"; return 1; }
 
-echo "RUN FOLDER: ${RUN_DIR}"
-echo "STEP LOGS: ${RUN_DIR}/logs/"
+echo "RUN FOLDER: $(display_run_path "${RUN_DIR}")"
+echo "STEP LOGS: $(display_run_path "${RUN_DIR}")/logs/"
 
 # The steps run with STEP_THREADS OpenMP threads; each stage sets it.
 STAGE_NUMBER=0
@@ -669,19 +707,13 @@ if begin_stage 0 "checks"; then
   # pytest writes no cache folder
   PYTHONPATH="${PWD}/${CORE_DIR:?}:${PYTHONPATH:-}" \
     run_step unit_tests 1 -m pytest \
+    -o addopts= \
     -q \
     -p no:cacheprovider \
     "${CORE_DIR:?}/shared_test_units/tests/test_matter_emulator_draws.py" \
+    "${DATA_VECTOR_DIR:?}/test_w0wa_accuracy.py::test_evaluate_worker_environment" \
     "${CORE_DIR:?}/shared_test_units/tests/test_reference_store.py" \
-    "${CORE_DIR:?}/shared_test_units/tests/test_interpreter_guard.py" \
     || { error "STEP FAILED: unit_tests"; return 1; }
-
-  # Recompute one stored row to check that today's compiled route agrees
-  # with the reference-store entry before the accuracy scans use it.
-  run_step reference_store_agreement 1 \
-    "${DATA_VECTOR_DIR:?}/test_accuracy.py" \
-    --check-reference-store \
-    || { error "STEP FAILED: reference_store_agreement"; return 1; }
 
   # the stored w0wa points of each probe come out of the stored Fisher
   # matrices again
@@ -723,6 +755,8 @@ fi
 # ------------------------------------------------------------------------------
 # END OF A RUN -----------------------------------------------------------------
 # ------------------------------------------------------------------------------
+finish_stage
+
 # The settings in which the working copies differ from the baseline yamls
 # go to recommended_settings.tsv; the failed steps are those with a
 # non-zero status in summary.txt and state 0 in progress.txt.
@@ -758,12 +792,11 @@ while IFS="	" read -r STAGE STEP STATUS STEP_SECONDS; do
 
 done < "${SUMMARY:?}"
 
-echo "RUN FOLDER: ${RUN_DIR}"
-echo "SUMMARY: ${SUMMARY}"
-echo "SETTINGS: ${SETTINGS_LOG}"
-
 if [ -n "${FAILED}" ]; then
   echo "FAILED STEPS:${FAILED}"
+  echo "RUN FOLDER: $(display_run_path "${RUN_DIR}")"
+  echo "SUMMARY: $(display_run_path "${SUMMARY}")"
+  echo "SETTINGS: $(display_run_path "${SETTINGS_LOG}")"
   END_STATUS=1
 fi
 

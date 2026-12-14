@@ -332,6 +332,7 @@ def mcmc_support_hash(probe, mcmc=None):
                  'integration_accuracy_ss', 'integration_accuracy_gs', 'integration_accuracy_gg',
                  'nonlimber_accuracyboost', 'nonlimber_tolerance_gg', 'nonlimber_tolerance_gs',
                  'lmax_nonlimber', 'lmax', 'kmax_boltzmann', 'pk_z_refinement',
+                 'pk_k_refinement', 'fastpt_refinement', 'lensing_efficiency_refinement',
                  'nonlimber_zmax', 'speed', 'debug', 'print_datavector', 'print_datavector_file')
     for name in numerical:
         options.pop(name, None)

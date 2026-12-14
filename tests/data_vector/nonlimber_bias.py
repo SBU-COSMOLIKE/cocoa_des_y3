@@ -69,7 +69,19 @@ def compare_caps():
 # coordinates of the Lambda-CDM example (dimension 33). The example runs
 # TATT intrinsic alignments (IA_model 1), and the study checks that the
 # example still does.
-study = BiasStudy(
+class DESBiasStudy(BiasStudy):
+    def configuration(self, u, mode, gs_cap=None):
+        # The published Fisher definition predates these unit refinements.
+        # A non-unit value must still invalidate the saved calculation.
+        info, center, cuts = super().configuration(u=u, mode=mode, gs_cap=gs_cap)
+        like = info["likelihood"][self.likelihood]
+        for key in ("pk_k_refinement", "fastpt_refinement", "lensing_efficiency_refinement"):
+            if like.get(key) == 1:
+                del like[key]
+        return info, center, cuts
+
+
+study = DESBiasStudy(
     likelihood="des_y3.combo_3x2pt",
     survey_name="DES Y3",
     linear_names=tuple(f"DES_B1_{i}" for i in range(1, 6)),

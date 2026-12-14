@@ -12,6 +12,9 @@ likelihood:
     nonlimber_accuracyboost: 1.0
     nonlimber_zmax: 4.0
     pk_z_refinement: 1
+    pk_k_refinement: 1
+    fastpt_refinement: 1
+    lensing_efficiency_refinement: 1
     nonlimber_tolerance_gg: 0.002
     nonlimber_tolerance_gs: 0.01
     lmax_nonlimber: 225

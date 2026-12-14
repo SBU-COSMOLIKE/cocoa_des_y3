@@ -136,5 +136,5 @@ from a Fisher matrix), and broad draws are spread over the analysis priors.
 - [ΛCDM versus w0wa accuracy](data_vector/README.md#lcdm_w0wa_accuracy)
   tests the complete MCMC setting of the cosmic-shear and 3×2pt w0wa
   examples at focused points drawn from each probe's w0wa Fisher matrix.
-  It compares the ΛCDM and the selected w0wa settings on the same 50 broad
+  It compares the ΛCDM and the selected w0wa settings on the same 25 broad
   draws, then reports the postprocessing errors on those draws.

@@ -1,8 +1,25 @@
-"""Score the Lambda-CDM MCMC controls at the saved broad w0wa draws."""
+"""Score the Lambda-CDM MCMC controls at the saved broad w0wa draws.
+
+The script reads the w0wa record <output>/<probe>/results.json (default
+--output: w0wa_accuracy beside this script) and writes
+base_broad_results.json into the work folder <work>/<probe>/ (default
+chains/w0wa_accuracy in the project, which git does not track). With
+--install it writes the record beside results.json instead, which is the
+published place when --output is the committed w0wa_accuracy folder:
+
+    python projects/des_y3/tests/data_vector/score_w0wa_broad_baseline.py \\
+        --probe shear --install
+
+Before any evaluation it checks the determinism record of the probe, the
+preflight receipt <output>/<probe>/preflight/runtime_preflight.json
+(test_w0wa_accuracy.py --preflight), as the scoring run (--run) does.
+--dry-run runs the checks and looks up the reference; it evaluates
+nothing and writes nothing.
+"""
 
 import argparse
-import os
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -57,16 +74,20 @@ def score(
     accuracy.validate_production(probe, info, like, selected)
     if selected["points"]["broad"] != points["broad"]:
         raise ValueError("The committed broad rows differ from the current bank")
-    # The thread counts are left out: a data vector does not depend on
-    # them (the preflight checks this bitwise), so a resume with other
-    # threads may score the same record. Only the timings depend on them.
+    # The thread counts are left out of the identity: a data vector does
+    # not depend on them (the preflight checks this bitwise), so a resume
+    # with other threads may score the same record. Only the timings
+    # depend on them.
+    source = accuracy.provenance(probe, info, ladder, finer)
     recorded = accuracy.computation_identity(selected["provenance"])
-    current = accuracy.computation_identity(accuracy.provenance(probe, info, ladder, finer))
-    for key in ("omp_threads", "blas_threads"):
-        recorded.pop(key)
-        current.pop(key)
+    current = accuracy.computation_identity(source)
     if recorded != current:
         raise ValueError("The scored model or candidate settings changed")
+    # the determinism record of the probe, as the scoring run (--run) checks it
+    problem = accuracy.receipt_problem(
+        folder / "preflight" / "runtime_preflight.json", source, ladder, finer)
+    if problem is not None:
+        raise ValueError(problem)
 
     # The broad reference (the finer setting at the broad rows) comes from
     # the project's reference store, where test_w0wa_accuracy.py --run put
@@ -82,8 +103,8 @@ def score(
             f"computation ({stored['key']['reason']}); run "
             "test_w0wa_accuracy.py --run first"
         )
-
-    print(f"{probe}: results.json and broad reference "
+    if root:
+        print(f"{probe}: results.json, preflight receipt and broad reference "
               f"({stored['entry']['file']}) match the current computation", flush=True)
     if dry_run:
         return
@@ -124,6 +145,8 @@ def score(
         "largest_delta_chi2_increase": float(np.max(selected_distance - distance)),
         "delta_chi2": distance.tolist(),
     }
+    # the record goes beside the evaluation file, in the work folder
+    # (chains/, outside git); install writes it beside results.json
     output = work / "base_broad_results.json"
     if install:
         output = folder / "base_broad_results.json"
@@ -140,8 +163,7 @@ if __name__ == "__main__":
                         help="Folder of <probe>/results.json (default w0wa_accuracy "
                              "beside this script)")
     parser.add_argument("--work", type=Path, default=accuracy.WORK,
-                        help="Folder of the evaluation file and of the record "
-                             "(default chains/w0wa_accuracy)")
+                        help="Evaluation files under the run or chains/w0wa_accuracy")
     parser.add_argument("--install", action="store_true",
                         help="Write base_broad_results.json beside results.json "
                              "in --output instead of the work folder")
