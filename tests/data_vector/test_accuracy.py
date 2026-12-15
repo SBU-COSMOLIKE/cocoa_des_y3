@@ -151,6 +151,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 import cocoa_test_utils as u
+from shared_test_units.worker_process import run_worker
 # cocoa_test_utils put the core folder on the import path, so the
 # shared package (largest_amplitude_ratio) resolves here
 from shared_test_units import reference_store
@@ -287,12 +288,15 @@ class TestAccuracyBoundaries(unittest.TestCase):
     def test_integration_levels(self):
         """Accept every level in [-126, 126]; refuse +-127 with the message."""
         from pathlib import Path
-        import subprocess
 
         interface = Path(__file__).resolve().parents[2] / "interface"
         code = (
             "import sys\n"
             "sys.path.insert(0, sys.argv[1])\n"
+            "from pathlib import Path\n"
+            "sys.path.insert(0, str(Path(sys.argv[1]).resolve().parents[2] "
+            "/ 'external_modules/code/cosmolike_core'))\n"
+            "from shared_test_units.worker_process import RANK_CPUS\n"
             "import cosmolike_des_y3_interface as ci\n"
             "ci.initial_setup()\n"
             "ci.init_accuracy_boost(accuracy_boost=1.0, "
@@ -309,7 +313,7 @@ class TestAccuracyBoundaries(unittest.TestCase):
             -127,
         ):
             with self.subTest(level=level):
-                result = subprocess.run(
+                result = run_worker(
                     args=[
                         sys.executable,
                         "-c",

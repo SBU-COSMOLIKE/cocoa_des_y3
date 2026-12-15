@@ -136,7 +136,6 @@ os.environ["COBAYA_NOMPI"] = "1"
 import argparse
 import shlex
 import shutil
-import subprocess
 from pathlib import Path
 
 TESTS = Path(__file__).resolve().parent
@@ -151,6 +150,7 @@ SIGMA8_WINDOW = (0.6, 1.0)
 
 sys.path.insert(0, str(TESTS))
 import cocoa_test_utils as u  # noqa: E402  (puts cosmolike_core on the path)
+from shared_test_units.worker_process import run_worker
 
 # The saved Fisher references: in a run of run_end_to_end.sh its copy in
 # RUN/tests/ (u.test_output), which the draws and publish write; else the
@@ -188,7 +188,7 @@ def run_existing(arguments, launcher):
         probe = arguments[arguments.index("--probe") + 1]
         model = " with TATT" if "--tatt" in arguments else ""
         print(f"Computing the {probe} Fisher forecast{model}", flush=True)
-    status = subprocess.run(command, cwd=ROOT, check=False).returncode
+    status = run_worker(command, cwd=ROOT, check=False).returncode
     if 0 != status:
         raise SystemExit(status)
 

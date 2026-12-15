@@ -46,8 +46,13 @@ os.environ.setdefault(
     "OMP_NUM_THREADS", "4")
 
 from pathlib import Path
-import subprocess
 import sys
+
+sys.path.insert(
+    0,
+    str(Path(__file__).resolve().parents[4] / "external_modules/code/cosmolike_core"),
+)
+from shared_test_units.worker_process import run_worker
 
 import numpy as np
 import pytest
@@ -404,6 +409,10 @@ def test_invalid_probe_quadrature_factor(
     code = (
         "import sys\n"
         "sys.path.insert(0, sys.argv[1])\n"
+        "from pathlib import Path\n"
+        "sys.path.insert(0, str(Path(sys.argv[1]).resolve().parents[2] "
+        "/ 'external_modules/code/cosmolike_core'))\n"
+        "from shared_test_units.worker_process import RANK_CPUS\n"
         "import cosmolike_des_y3_interface as ci\n"
         "ci.initial_setup()\n"
         "ci.init_accuracy_boost(**{sys.argv[2]: float(sys.argv[3])})\n"
@@ -411,7 +420,7 @@ def test_invalid_probe_quadrature_factor(
     # dict(os.environ, KEY=...) is a copy of the environment with one
     # entry replaced; the child needs no threads
     environment = dict(os.environ, OMP_NUM_THREADS="1")
-    result = subprocess.run(
+    result = run_worker(
         [
             sys.executable,
             "-c",

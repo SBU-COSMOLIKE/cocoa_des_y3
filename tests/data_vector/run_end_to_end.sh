@@ -379,7 +379,7 @@ run_step () {
   local STATUS
 
   # 1. leave the step out when it finished in an earlier attempt
-  if step_done "${NAME}"; then
+  if [ "${NAME}" != worker_preflight ] && step_done "${NAME}"; then
     STAGE_REUSED=$((STAGE_REUSED + 1))
     return 0
   fi
@@ -388,6 +388,9 @@ run_step () {
   # script (or -m pytest) and its options
   set_launcher "${2:?}"
   shift 2
+
+  # Capture the rank's CPUs before a script or pytest plug-in loads OpenMP.
+  set -- "${CORE_DIR:?}/shared_test_units/rank_entry.py" "$@"
 
   # 2. %q quotes each argument, including a nested MPI launcher.
   {
@@ -708,6 +711,12 @@ if begin_stage 0 "checks"; then
 
   STEP_THREADS="${THREADS:?}"
 
+  # A resumed job may have a new allocation. Check it on every start.
+  run_step worker_preflight "${RANKS:?}" \
+    "${CORE_DIR:?}/shared_test_units/worker_preflight.py" "${PROJECT_DIR:?}" \
+    --ranks "${RANKS:?}" --threads "${STEP_THREADS:?}" --directory "${RUN_DIR:?}" \
+    || { error "STEP FAILED: worker_preflight"; return 1; }
+
   # a missing yaml or pinned key stops the run; differences from the
   # user's examples are only reported
   run_step baseline_yamls 1 "${TESTS_DIR:?}/generate_frozen_reference.py" \
@@ -725,6 +734,7 @@ if begin_stage 0 "checks"; then
     -o addopts= \
     -q \
     -p no:cacheprovider \
+    "${CORE_DIR:?}/shared_test_units/tests/test_worker_launches.py" \
     "${CORE_DIR:?}/shared_test_units/tests/test_matter_emulator_draws.py" \
     "${DATA_VECTOR_DIR:?}/test_w0wa_accuracy.py::test_evaluate_worker_environment" \
     "${CORE_DIR:?}/shared_test_units/tests/test_previous_run.py" \

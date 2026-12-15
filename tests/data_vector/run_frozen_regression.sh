@@ -91,7 +91,7 @@ if begin_stage 3 "fiducial checks"; then
     --redraw "${RUN_FIGURES_DIR:?}" || warning "TEST FAILED: nonlinear_figure"
 
   # the EE2 modification benchmark against the unmodified EE2 code (boost
-  # timing at 1, 4 and 8 threads), installed into figures/
+  # timing up to eight threads within this rank's CPU allocation)
   run_step ee2_benchmark \
     1 "${POWER:?}" \
     --ee2-benchmark "${RUN_DIR:?}/ee2_modifications" \
