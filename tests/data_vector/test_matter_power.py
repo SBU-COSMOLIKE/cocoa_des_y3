@@ -80,7 +80,7 @@ TestBaryonDrift = u.baryon_drift_suite(u)
 
 
 def test_emul2_applies_external_baryon_suppression():
-    """Check the DES Y3 shear sampler with known nonlinear power ratios.
+    """Check the DES Y3 shear likelihood with known nonlinear power ratios.
 
     The test provider supplies unity or a ratio that varies across the
     requested grid. At fixed cosmology the factor at a chosen node must

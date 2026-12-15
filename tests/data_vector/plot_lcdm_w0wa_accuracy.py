@@ -10,7 +10,7 @@ contours of a plane the records do not store (only the first plane is
 stored) are computed here from the committed Fisher summaries
 (fisher_contours).
 
-    python projects/des_y3/tests/data_vector/plot_lcdm_w0wa_accuracy.py \
+    python projects/des_y3/tests/data_vector/plot_lcdm_w0wa_accuracy.py \\
       [--pairs omegam:As_1e9] [--w0wa-record PATH] [--output PATH]
 """
 

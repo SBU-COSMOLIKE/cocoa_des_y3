@@ -167,7 +167,7 @@ def _fkem_limber_terms(
     ]
     pair.restype = None
     # Three multipoles below the lmax_nonlimber cap of the likelihood
-    # (200 in this project), so the FKEM split is active at each of them.
+    # (225 in this project), so the FKEM split is active at each of them.
     ell = np.array([
         28.,
         55.,

@@ -176,10 +176,10 @@ Run from the Cocoa/ folder, with the cocoa environment active and
 start_cocoa.sh sourced, either in one process or with the points split over
 MPI processes:
 
-    python projects/<project>/tests/data_vector/nonlimber_settings_scan.py \\
+    python projects/des_y3/tests/data_vector/nonlimber_settings_scan.py \\
         --bank focused
     OMP_NUM_THREADS=5 mpirun -n 2 --bind-to none python -m mpi4py \\
-        projects/<project>/tests/data_vector/nonlimber_settings_scan.py \\
+        projects/des_y3/tests/data_vector/nonlimber_settings_scan.py \\
         --mpi --bank broad
 """
 
@@ -530,7 +530,7 @@ def project_relative(path):
       path = an absolute path inside the project.
 
     Returns:
-      the path relative to projects/<project>/.
+      the path relative to projects/des_y3/.
     """
     project_dir = os.path.dirname(TESTS_DIR)
     return os.path.relpath(path, project_dir)

@@ -4,7 +4,7 @@ One panel per parameter plane. --pairs names the planes, "x1:y1,x2:y2"
 (shared_test_units.figures.resolve_pairs; default omegam:As_1e9,w:wa);
 a name is a column of the w0wa Fisher or the alias wa = w0pwa - w.
 
-    python projects/des_y3/tests/data_vector/plot_lcdm_w0wa_space.py \
+    python projects/des_y3/tests/data_vector/plot_lcdm_w0wa_space.py \\
       [--pairs omegam:As_1e9,w:wa] [--fisher FOLDER] [--output PATH]
 """
 
@@ -208,6 +208,7 @@ def _prior_polygon(plane, params):
 
 
 def _focused_points(folder, names):
+    """Return the 25 focused rows of the w0wa bank, in the given name order."""
     path = folder / "focused_25_joint.txt"
     header = path.read_text().splitlines()[0].lstrip("# ").split()
     values = np.loadtxt(path, ndmin=2)

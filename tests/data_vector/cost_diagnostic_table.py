@@ -8,7 +8,7 @@ typed by hand.
 
 To run (from the Cocoa/ folder, cocoa environment active):
 
-    python projects/PROJECT/tests/data_vector/cost_diagnostic_table.py
+    python projects/des_y3/tests/data_vector/cost_diagnostic_table.py
 
 --record names another diagnostic.json, for example a run folder's copy.
 """

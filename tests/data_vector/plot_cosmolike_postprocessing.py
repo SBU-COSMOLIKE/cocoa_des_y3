@@ -19,7 +19,7 @@ setting (open pentagons); each block of rows after the first follows a
 thin divider and is named once above it. The light gray band marks the
 row the scan selected.
 
-    python projects/des_y3/tests/data_vector/plot_cosmolike_postprocessing.py \
+    python projects/des_y3/tests/data_vector/plot_cosmolike_postprocessing.py \\
       [--records FOLDER] [--output FOLDER]
 
 --records is the folder that holds <probe>/cosmolike_postprocessing.json

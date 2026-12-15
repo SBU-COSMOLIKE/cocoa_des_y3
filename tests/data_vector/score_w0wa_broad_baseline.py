@@ -63,6 +63,14 @@ def score(
     dry_run=False,  # True stops after the checks and the reference lookup
     mpi_comm=None,  # MPI communicator, or None for one process
 ):
+    """Score the LCDM MCMC setting at the saved broad w0wa rows of one probe.
+
+    Reads <output_root>/<probe>/results.json, checks its preflight and
+    determinism records, evaluates the LCDM setting at the same broad rows
+    and writes base_broad_results.json (into <work_root>/<probe>/, or
+    beside results.json with install=True). dry_run=True stops after the
+    checks and the reference lookup and writes nothing.
+    """
     root = mpi_comm is None or 0 == mpi_comm.Get_rank()
     info, like = accuracy.configuration(probe)
     ladder, finer = accuracy.candidates(info, like, probe)
