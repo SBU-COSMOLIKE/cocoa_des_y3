@@ -737,6 +737,7 @@ if begin_stage 0 "checks"; then
     "${CORE_DIR:?}/shared_test_units/tests/test_worker_launches.py" \
     "${CORE_DIR:?}/shared_test_units/tests/test_matter_emulator_draws.py" \
     "${DATA_VECTOR_DIR:?}/test_fisher_inputs.py" \
+    "${DATA_VECTOR_DIR:?}/test_grid_refinements.py::test_boost_still_raises_every_grid" \
     "${DATA_VECTOR_DIR:?}/test_w0wa_accuracy.py::test_evaluate_worker_environment" \
     "${CORE_DIR:?}/shared_test_units/tests/test_previous_run.py" \
     "${CORE_DIR:?}/shared_test_units/tests/test_w0wa_jobs.py" \
