@@ -280,6 +280,32 @@ def fisher_settings(
     return settings
 
 
+def write_lcdm_input(
+    settings,  # private copy returned by fisher_settings
+    destination,  # temporary YAML for this Fisher calibration
+):
+    """Fix both dark-energy coordinates in the Fisher input and write it.
+
+    Arguments:
+      settings    = survey input with its individual amplitude cuts.
+      destination = path of the temporary YAML.
+    Side effects:
+      Update the sampled point and parameter definitions in this copy only.
+    """
+    from cobaya.yaml import yaml_dump
+
+    params = settings["params"]
+    override = settings["sampler"]["evaluate"]["override"]
+    for name in ("w", "w0pwa"):
+        override.pop(name, None)
+    # w0pwa stays a fixed, dropped parameter: the EMUL2 support cut
+    # emulator_w0pwa_cap of the matched example reads its value
+    params["w0pwa"] = {"value": -1.0, "drop": True}
+    params["w"] = {"value": -1.0, "latex": params["w"].get("latex", "w_0")}
+    params["wa"] = {"value": 0.0, "latex": params["wa"].get("latex", "w_a")}
+    destination.write_text(yaml_dump(settings))
+
+
 def main(
     *,
     fisher=False,  # True runs the CAMB Fisher convergence check
@@ -612,20 +638,10 @@ def main(
         # copy of the configuration; its folder is removed when the
         # process ends.
         from tempfile import TemporaryDirectory
-        from cobaya.yaml import yaml_dump
 
-        params = settings["params"]
-        override = settings["sampler"]["evaluate"]["override"]
-        for name in ("w", "w0pwa"):
-            override.pop(name, None)
-        # w0pwa stays a fixed, dropped parameter: the EMUL2 support cut
-        # emulator_w0pwa_cap of the matched example reads its value
-        params["w0pwa"] = {"value": -1.0, "drop": True}
-        params["w"] = {"value": -1.0, "latex": params["w"].get("latex", "w_0")}
-        params["wa"] = {"value": 0.0, "latex": params["wa"].get("latex", "w_a")}
         scratch = TemporaryDirectory(prefix=f"{project.name}_lcdm_")
         lcdm_configuration = Path(scratch.name) / Path(args.configuration).name
-        lcdm_configuration.write_text(yaml_dump(settings))
+        write_lcdm_input(settings=settings, destination=lcdm_configuration)
         args.configuration = str(lcdm_configuration)
     os.chdir(root)
     # A forecast starts at the ordinary benchmark and raises global controls

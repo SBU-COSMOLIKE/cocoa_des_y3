@@ -1,13 +1,20 @@
 """Check the prior in the fixed-dark-energy Fisher examples."""
 
+import json
 from pathlib import Path
 
+import numpy as np
 import pytest
 
+from cobaya.input import update_info
 from cobaya.tools import get_external_function
 from cobaya.yaml import yaml_dump, yaml_load, yaml_load_file
 
-from compare_emulator_camb import fisher_settings
+from compare_emulator_camb import fisher_settings, write_lcdm_input
+from shared_test_units.emulator import (
+    _matter_emulator_configuration,
+    draw_matter_emulator_focused_points,
+)
 from shared_test_units.fisher import declared_amplitude_bias_cuts
 
 
@@ -54,6 +61,48 @@ def test_lcdm_shear_priors():
         original = yaml_load_file(str(filename))
         assert settings["prior"] == original["prior"]
         assert not declared_amplitude_bias_cuts(settings["prior"])
+
+
+def test_lcdm_focused_draw_inherits_lens_parameters(tmp_path):
+    """Exercise the last draw using the same LCDM copy as the 3x2pt NLA job.
+
+    A narrow synthetic proposal keeps this check independent of the cost
+    of computing a full Fisher matrix. The likelihood supplies the lens
+    priors omitted from the top-level Evaluate example.
+    """
+    filename = PROJECT / "EXAMPLE_EVALUATE6.yaml"
+    settings = fisher_settings(filename=filename, lcdm=True)
+    source = tmp_path / filename.name
+    write_lcdm_input(settings=settings, destination=source)
+    info, center, _, _, _ = _matter_emulator_configuration(source=source)
+    assert "w" not in center and "w0pwa" not in center
+    assert "DES_B1_1" not in info["params"]
+    names = list(center)
+    summary = {
+        "names": names,
+        "center": [center[name] for name in names],
+        "lower": np.full(len(names), -np.inf),
+        "upper": np.full(len(names), np.inf),
+        "covariance": np.eye(len(names)) * 1.e-9,
+    }
+    raw = draw_matter_emulator_focused_points(
+        summary=summary,
+        destination=tmp_path / "inherited",
+        base_point=center,
+        prior_info=info,
+    )
+    expanded = update_info(info)
+    assert 5 == len(declared_amplitude_bias_cuts(expanded["prior"]))
+    reference = draw_matter_emulator_focused_points(
+        summary=summary,
+        destination=tmp_path / "explicit",
+        base_point=center,
+        prior_info=expanded,
+    )
+    assert raw.read_bytes() == reference.read_bytes()
+    assert np.loadtxt(raw).shape == (25, len(names))
+    selection = json.loads((raw.parent / "focused_selection.json").read_text())
+    assert 13 == sum(selection["inner"])
 
 
 def test_custom_lcdm_single_cut(tmp_path):
