@@ -3256,8 +3256,9 @@ python projects/des_y3/tests/data_vector/test_matter_power.py --redraw-ee2 /tmp/
 University of Arizona (UofA) cluster: one node, 18 MPI ranks × 5 OpenMP
 threads, 9 ranks per socket, because each rank's threads must sit on
 one socket of a 94-usable-core node (47 per socket). It is not adapted
-to run on several nodes; pass the account or partition as `sbatch`
-options if the cluster needs them.
+to run on several nodes. The script requests
+the `high_priority` partition, `user_qos_timeifler` QoS and `timeifler`
+account. You can override these defaults with `sbatch` options.
 
 **With a batch job:**
 
