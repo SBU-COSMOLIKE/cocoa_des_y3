@@ -24,7 +24,6 @@ points.
 """
 
 import argparse
-from copy import deepcopy
 import json
 import os
 from pathlib import Path
@@ -33,21 +32,12 @@ import numpy as np
 
 import test_w0wa_accuracy as accuracy
 
-# The keys taken from the selected row of the CosmoLike postprocessing
-# scan: the four integration keys, the non-Limber cap and both early exits
-# (the 3x2pt row may keep the MCMC cap and exits, or raise the cap).
-ROW_KEYS = ("integration_accuracy", "integration_accuracy_ss",
-            "integration_accuracy_gs", "integration_accuracy_gg",
-            "lmax_nonlimber", "nonlimber_tolerance_gg",
-            "nonlimber_tolerance_gs")
-
 
 def table1_setting(probe, ladder, output_root):
     """Return the Table 1 postprocessing setting of one probe.
 
-    The "high" candidate with the ROW_KEYS of the selected row of the
-    CosmoLike postprocessing scan; every other CosmoLike key of that row must
-    already equal the one of "high".
+    Use the selected native controls with the CAMB settings and transfer
+    range of "high". The chosen native boost determines kmax_boltzmann.
 
     Arguments:
       probe       = 'shear' or '3x2pt'.
@@ -59,29 +49,27 @@ def table1_setting(probe, ladder, output_root):
       row_label = the label of the selected row in the scan record.
 
     Raises:
-      ValueError when another key of the selected row differs from "high".
+      ValueError if the selection is incomplete, changes a physical
+      setting or cannot preserve the CAMB transfer range.
     """
     path = output_root / probe / "cosmolike_postprocessing.json"
     record = json.loads(path.read_text())
     row = record["post_controls"]["likelihood"]
-    setting = deepcopy(dict(ladder)["high"])
-    for key in ("pk_z_refinement", "pk_k_refinement", "fastpt_refinement",
-                "lensing_efficiency_refinement"):
-        if key not in row:
-            raise ValueError(f"{path}: selected row lacks {key}; rerun the "
-                             "CosmoLike postprocessing scan")
-    for key in ROW_KEYS:
-        # the shear row's non-Limber keys equal those of high (shear does
-        # not read them)
-        if key in row:
-            setting["likelihood"][key] = row[key]
-    differ = []
+    high = dict(ladder)["high"]
+    native = high["likelihood"]
+    if set(row) != set(native):
+        keys = sorted(set(row) ^ set(native))
+        raise ValueError(f"{path}: incompatible likelihood keys {keys}. "
+                         "Rerun the CosmoLike postprocessing scan.")
+    changes = {}
     for key, value in row.items():
-        if "kmax_boltzmann" != key and setting["likelihood"].get(key) != value:
-            differ.append(f"{key}: high {setting['likelihood'].get(key)}, row {value}")
-    if differ:
-        raise ValueError("The selected row and high differ beyond the integration "
-                         "and non-Limber keys and kmax_boltzmann: " + "; ".join(differ))
+        if key not in accuracy.NATIVE_NUMERICAL:
+            if native[key] != value:
+                raise ValueError(f"{path}: {key} differs from the high model. "
+                                 "Rerun the CosmoLike postprocessing scan.")
+        elif key != "kmax_boltzmann":
+            changes[key] = value
+    setting = accuracy.post_rung(mcmc=high, changes=changes)
     return setting, record["post_label"]
 
 
@@ -395,7 +383,9 @@ def score(
         f"setting against the finer reference of the w0wa scan",
         f"# producer: {script}",
         f"# CosmoLike keys: the selected row of cosmolike_postprocessing.json "
-        f"({row_label}); kmax_boltzmann and CAMB: the high candidate of the w0wa scan",
+        f"({row_label})",
+        "# CAMB settings and transfer range from high, with kmax_boltzmann "
+        "adjusted to the selected native boost",
         f"# setting, likelihood keys that differ from the MCMC setting: "
         f"{json.dumps(changed, sort_keys=True)}",
         f"# setting, CAMB: AccuracyBoost {setting['camb']['AccuracyBoost']}, "

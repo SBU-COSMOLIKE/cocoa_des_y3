@@ -86,46 +86,6 @@ if "--native-mpi" in sys.argv:
     os.environ["COCOA_NATIVE_MPI"] = "1"
 if sys.argv[1:2] in (["diagnose"], ["--select-focused-native"]):
     os.environ["COBAYA_NOMPI"] = "1"
-# The rules of diagnose --cost-point. "largest": the broad N-models point
-# with the largest delta chi2 of the MCMC settings against the pushed
-# settings, in the score record the diagnosis itself reads.
-COST_POINT_RULES = ("largest",)
-
-
-def cost_point_seed(
-    rule,  # a name of COST_POINT_RULES
-):
-    """Return the seed of the cost-diagnostic point that a rule selects.
-
-    The record is the broad score record of the N-random-models check; its
-    row i belongs to the broad point of seed seeds[i], and its third column
-    is the delta chi2 of the MCMC settings.
-
-    Arguments:
-      rule = "largest": the row with the largest delta chi2 (first on a tie).
-
-    Returns:
-      (seed, row, delta chi2, record path relative to tests/).
-
-    Raises:
-      ValueError for an unknown rule, or when the record and the point
-      table have different row counts.
-    """
-    from shared_test_units.baseline_yamls import tests_path
-
-    if rule not in COST_POINT_RULES:
-        raise ValueError(f"unknown --cost-point rule {rule!r}; use one of {COST_POINT_RULES}")
-    relative = u.EXAMPLES["example2"]["nmodels_broad_scores"]
-    scores = np.loadtxt(tests_path(u, relative), ndmin=2)
-    table = tests_path(u, u.NMODELS_POINT_TABLES["example2"][0])
-    with np.load(table, allow_pickle=False) as saved:
-        seeds = saved["seeds"].tolist()
-    if len(seeds) != len(scores):
-        raise ValueError(f"{relative} has {len(scores)} rows, the point table "
-                         f"{len(seeds)}")
-    row = int(np.argmax(scores[:, 2]))
-    return int(seeds[row]), row, float(scores[row, 2]), relative
-
 
 if "__main__" == __name__:
     launched_ranks = 1
@@ -1005,13 +965,24 @@ def test_native_cost_ranking():
             )
 
 
-# __name__ is "__main__" only when this file runs directly as a
-# script; pytest imports the module instead, so this block stays
-# idle under pytest
 # The rules of diagnose --cost-point. "largest": the broad N-models point
 # with the largest delta chi2 of the MCMC settings against the pushed
 # settings, in the score record the diagnosis itself reads.
 COST_POINT_RULES = ("largest",)
+
+
+def validate_cost_scores(scores, points, center):
+    """Require finite distances for the same ordered model rows as the point bank."""
+    if scores.shape != (len(points), 3):
+        raise ValueError(f"Expected {len(points)} broad rows and 3 columns, "
+                         f"got {scores.shape}. Rerun Stage 4.")
+    if not np.isfinite(scores).all() or np.any(scores[:, 2] < 0):
+        raise ValueError("Invalid broad model scores. Rerun Stage 4.")
+    for index, point in enumerate(points):
+        ratio = cct.largest_amplitude_ratio(point=point, fiducial=center)
+        if scores[index, 0] != point["omegam"] or scores[index, 1] != ratio:
+            raise ValueError(f"Broad score row {index} differs from its model "
+                             "coordinates. Rerun Stage 4.")
 
 
 def cost_point_seed(
@@ -1030,21 +1001,27 @@ def cost_point_seed(
       (seed, row, delta chi2, record path relative to tests/).
 
     Raises:
-      ValueError for an unknown rule, or when the record and the point
-      table have different row counts.
+      ValueError for an unknown rule or inconsistent scores and points.
+      FileNotFoundError if this run has no broad score record.
     """
     from shared_test_units.baseline_yamls import tests_path
+    from shared_test_units.suites import nmodels_current_info
 
     if rule not in COST_POINT_RULES:
         raise ValueError(f"unknown --cost-point rule {rule!r}; use one of {COST_POINT_RULES}")
+
     relative = u.EXAMPLES["example2"]["nmodels_broad_scores"]
-    scores = np.loadtxt(tests_path(u, relative), ndmin=2)
+    # The cost search must read this run's measured scores, even on resume.
+    path = u.test_output(relative)
+    if not os.path.isfile(path):
+        raise FileNotFoundError(f"Missing {path}. Run the Stage 4 N-models check first.")
+    scores = np.loadtxt(path, ndmin=2)
     table = tests_path(u, u.NMODELS_POINT_TABLES["example2"][0])
     with np.load(table, allow_pickle=False) as saved:
         seeds = saved["seeds"].tolist()
-    if len(seeds) != len(scores):
-        raise ValueError(f"{relative} has {len(scores)} rows, the point table "
-                         f"{len(seeds)}")
+    points, _ = nmodels_draw(u=u, example="example2")
+    _, center = nmodels_current_info(u=u, example="example2")
+    validate_cost_scores(scores=scores, points=points, center=center)
     row = int(np.argmax(scores[:, 2]))
     return int(seeds[row]), row, float(scores[row, 2]), relative
 

@@ -3753,7 +3753,7 @@ def lcdm_record():
     """Build a plot record of the saved LCDM 3x2pt accuracy scores.
 
     The LCDM scores are read from the saved N-models score table
-    (figures/accuracy_nmodels75_example2_seed137.txt, or the run's copy):
+    (data_vector/accuracy_nmodels75_example2_seed137.txt, or the run's copy):
     75 rows, first the 50 broad/held points, then the 25 focused points;
     column 0 is Omega_m (checked against the point files) and column 2 the
     delta chi2.
@@ -3772,7 +3772,12 @@ def lcdm_record():
     import numpy as np
     # the run's copies in a run of run_end_to_end.sh (stage 4 writes the
     # scores there), else the committed files
-    source = test_input('data_vector/accuracy_nmodels75_example2_seed137.txt')
+    relative = 'data_vector/accuracy_nmodels75_example2_seed137.txt'
+    run = os.environ.get('COCOA_TEST_RUN')
+    if run:
+        source = Path(run).resolve() / 'tests' / relative
+    else:
+        source = TESTS / relative
     broad_path = test_input('nmodels_points_example2.npz')
     focused_path = test_input('nmodels_focused_example2.npz')
     contour_path = test_input('fisher_reference/3x2pt/lcdm_accuracy_contours.json')

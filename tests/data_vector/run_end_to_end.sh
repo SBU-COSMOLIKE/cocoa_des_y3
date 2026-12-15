@@ -379,7 +379,8 @@ run_step () {
   local STATUS
 
   # 1. leave the step out when it finished in an earlier attempt
-  if [ "${NAME}" != worker_preflight ] && step_done "${NAME}"; then
+  if [ "${NAME}" != worker_preflight ] && step_done "${NAME}" &&
+     { [ "${NAME}" != cost_dry_run ] || step_done cost_base; }; then
     STAGE_REUSED=$((STAGE_REUSED + 1))
     return 0
   fi
@@ -737,6 +738,7 @@ if begin_stage 0 "checks"; then
     "${CORE_DIR:?}/shared_test_units/tests/test_worker_launches.py" \
     "${CORE_DIR:?}/shared_test_units/tests/test_matter_emulator_draws.py" \
     "${DATA_VECTOR_DIR:?}/test_fisher_inputs.py" \
+    "${DATA_VECTOR_DIR:?}/test_run_records.py" \
     "${DATA_VECTOR_DIR:?}/test_grid_refinements.py::test_boost_still_raises_every_grid" \
     "${DATA_VECTOR_DIR:?}/test_w0wa_accuracy.py::test_evaluate_worker_environment" \
     "${CORE_DIR:?}/shared_test_units/tests/test_previous_run.py" \

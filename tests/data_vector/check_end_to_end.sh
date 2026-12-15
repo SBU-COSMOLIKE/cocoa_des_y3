@@ -294,10 +294,14 @@ check "${PYTHON:?}" -m pytest \
   "${DATA_VECTOR_DIR:?}/test_accuracy.py" \
   -k nmodels
 
-# stage 5: the cost diagnostic without a model, at the saved DES point
+# Stage 4 has not produced scores in this input check. Exercise the setup
+# at the first saved seed. The full runner selects the largest measured row.
+check "${PYTHON:?}" -m pytest -q -p no:cacheprovider \
+  "${DATA_VECTOR_DIR:?}/test_run_records.py"
+
 check env COCOA_TEST_RUN="${CHECK_DIR:?}" \
   "${PYTHON:?}" "${DATA_VECTOR_DIR:?}/test_accuracy.py" diagnose \
-  --cost-point largest \
+  --seed 137 \
   --native-selection "${FIGURES_DIR:?}/native_integration_selection.txt" \
   --dry-run
 

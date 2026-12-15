@@ -419,14 +419,15 @@ if begin_stage 4 "N-random-models check"; then
     --nmodels-focused example2 \
     --mpi || { error "STEP FAILED: nmodels_frozen"; return 1; }
 
-  COCOA_ACCURACY_NMODELS_FIGURES="${RUN_FIGURES_DIR:?}" \
+  # DES Y3 publishes the 50- and 75-row score tables directly in data_vector/.
+  COCOA_ACCURACY_NMODELS_FIGURES="${RUN_DATA_VECTOR_DIR:?}" \
     run_step nmodels "${RANKS:?}" -m pytest \
     --mpi-nmodels \
     -o addopts= \
     -p no:cacheprovider \
     -q \
     "${ACCURACY:?}" \
-    -k nmodels || warning "TEST FAILED: nmodels"
+    -k nmodels || { error "STEP FAILED: nmodels"; return 1; }
 
 fi
 
@@ -448,14 +449,14 @@ if begin_stage 5 "accuracy checks"; then
   run_step cost_dry_run 1 "${ACCURACY:?}" diagnose \
     --cost-point "${COST_POINT:?}" \
     --native-selection "${SELECTION:?}" \
-    --dry-run || warning "TEST FAILED: cost_dry_run"
+    --dry-run || { error "STEP FAILED: cost_dry_run"; return 1; }
 
   run_step cost_base \
     "${RANKS:?}" "${ACCURACY:?}" diagnose \
     --mpi \
     --cost-point "${COST_POINT:?}" \
     --native-selection "${SELECTION:?}" \
-    --output "${RUN_DIR:?}/cost_base" || warning "TEST FAILED: cost_base"
+    --output "${RUN_DIR:?}/cost_base" || { error "STEP FAILED: cost_base"; return 1; }
 
   run_step cost_refined \
     "${COST_RANKS:?}" "${ACCURACY:?}" diagnose \
@@ -464,10 +465,10 @@ if begin_stage 5 "accuracy checks"; then
     --refine-from "${RUN_DIR:?}/cost_base" \
     --native-selection "${SELECTION:?}" \
     --output "${RUN_DIR:?}/cost_refined" \
-    ${RECOMPUTE_OPTION} || warning "TEST FAILED: cost_refined"
+    ${RECOMPUTE_OPTION} || { error "STEP FAILED: cost_refined"; return 1; }
 
   run_step cost_plot 1 "${ACCURACY:?}" diagnose \
-    --replot "${RUN_DIR:?}/cost_refined" || warning "TEST FAILED: cost_plot"
+    --replot "${RUN_DIR:?}/cost_refined" || { error "STEP FAILED: cost_plot"; return 1; }
 
   run_step cost_install 1 "${ACCURACY:?}" diagnose \
     --install "${RUN_DIR:?}/cost_refined" \
@@ -546,7 +547,7 @@ if begin_stage 6 "LCDM vs w0wa"; then
       --cosmolike-postprocessing \
       --mpi \
       --output "${RUN_W0WA_DIR:?}" \
-      ${RECOMPUTE_OPTION} || warning "TEST FAILED: w0wa_cosmolike_post_${PROBE}"
+      ${RECOMPUTE_OPTION} || { error "STEP FAILED: w0wa_cosmolike_post_${PROBE}"; return 1; }
 
     # the LCDM baseline on the broad w0wa points
     run_step "w0wa_lcdm_baseline_${PROBE:?}" \
@@ -554,7 +555,7 @@ if begin_stage 6 "LCDM vs w0wa"; then
       --mpi \
       --probe "${PROBE:?}" \
       --output "${RUN_W0WA_DIR:?}" \
-      --install || warning "TEST FAILED: w0wa_lcdm_baseline_${PROBE}"
+      --install || { error "STEP FAILED: w0wa_lcdm_baseline_${PROBE}"; return 1; }
 
     # the w0waCDM postprocessing column of Table 1 (timed)
     run_step "w0wa_table1_${PROBE:?}" "${RANKS:?}" \
