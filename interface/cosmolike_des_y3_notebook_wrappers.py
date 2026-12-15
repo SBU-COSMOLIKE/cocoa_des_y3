@@ -237,8 +237,7 @@ def configure(**overrides):
     It must be finite and at least 4.0; invalid values leave _CONFIG intact.
 
     Arguments:
-      overrides = keyword form of any _CONFIG entry, e.g.
-                  configure(lmax=70000).
+      overrides = keyword form of any _CONFIG entry, e.g. configure(lmax=70000).
 
     Returns:
       nothing; later wrapper calls read the stored values.
@@ -286,13 +285,13 @@ def init_cosmolike(
     plotting-only cells never need it.
 
     Arguments:
-      CLprobe   = "xi", "3x2pt", ... to select the probe set and
-                  (except for "xi") the galaxy-bias model, or None
-                  to skip init_probes for a plotting-only session.
-      with_data = True also loads covariance, mask, and data vector,
-                  which get_chi2, get_dv and compute_probes need.
-      lmax      = base lmax of the internal C_ell tables, or None
-                  for the configure()d value.
+      CLprobe   = "xi", "3x2pt", ... to select the probe set and (except for "xi")
+                  the galaxy-bias model, or None to skip init_probes for a
+                  plotting-only session.
+      with_data = True also loads covariance, mask, and data vector, which
+                  get_chi2, get_dv and compute_probes need.
+      lmax      = base lmax of the internal C_ell tables, or None for the
+                  configure()d value.
 
     Returns:
       the parsed IniFile, for notebooks that read extra entries.
@@ -568,8 +567,8 @@ def _shear_defaults(
     """Replaces None shear vectors with the fiducial ones.
 
     Arguments:
-      M, shear_photoz_bias, A1, A2, BTA = shear nuisance vectors, each a
-                 list of four values (one per source bin) or None.
+      M, shear_photoz_bias, A1, A2, BTA = shear nuisance vectors, each a list of
+                                          four values (one per source bin) or None.
 
     Returns:
       the same five vectors, in the argument order, with each None
@@ -599,9 +598,10 @@ def _clustering_defaults(
     """Replaces None clustering vectors with the fiducial ones.
 
     Arguments:
-      lens_photoz_bias, B1, B2, B_MAG, B3nl, BK = lens nuisance vectors
-                 (photo-z shifts and bias terms), each a list of five
-                 values (one per lens bin) or None.
+      lens_photoz_bias, B1, B2, B_MAG, B3nl, BK = lens nuisance vectors (photo-z
+                                                  shifts and bias terms), each a
+                                                  list of five values (one per lens
+                                                  bin) or None.
 
     Returns:
       the same six vectors, in the argument order, with each None
@@ -1835,15 +1835,15 @@ def get_dv(
     clustering state is not set here.
 
     Arguments:
-      param = 1D float array in the FISHER_PARAM_NAMES layout, or
-              None for the fiducial vector.
-      AccuracyBoost = overall multiplier applied once to CosmoLike and
-              its input-table sampling; CLAccuracyBoost stays 1.0.
-              CAMB receives 1 + (AccuracyBoost - 1)/3. Native integration
-              accuracy is int(abs(3*(AccuracyBoost - 1))), and the
-              multipole-table cap (init_ntable_lmax, the largest
-              multipole of the Legendre sums that turn C_ell into
-              xi(theta)) is _CONFIG["lmax"] + 20000*(AccuracyBoost - 1).
+      param         = 1D float array in the FISHER_PARAM_NAMES layout, or None for
+                      the fiducial vector.
+      AccuracyBoost = overall multiplier applied once to CosmoLike and its
+                      input-table sampling; CLAccuracyBoost stays 1.0. CAMB
+                      receives 1 + (AccuracyBoost - 1)/3. Native integration
+                      accuracy is int(abs(3*(AccuracyBoost - 1))), and the
+                      multipole-table cap (init_ntable_lmax, the largest multipole
+                      of the Legendre sums that turn C_ell into xi(theta)) is
+                      _CONFIG["lmax"] + 20000*(AccuracyBoost - 1).
 
     Returns:
       1D float64 array: the masked data vector (masked entries 0).
@@ -1913,10 +1913,10 @@ def get_dv_3x2pt(
     Requires init_cosmolike(CLprobe="3x2pt", with_data=True).
 
     Arguments:
-      param = 1D float array in the FISHER_3X2PT_PARAM_NAMES layout, or
-              None for the fiducial vector.
-      AccuracyBoost = the same once-applied sampling multiplier and
-              derived CAMB/integration/cap settings as get_dv.
+      param         = 1D float array in the FISHER_3X2PT_PARAM_NAMES layout, or
+                      None for the fiducial vector.
+      AccuracyBoost = the same once-applied sampling multiplier and derived
+                      CAMB/integration/cap settings as get_dv.
 
     Returns:
       1D float64 array: the masked data vector (masked entries 0).
@@ -1990,10 +1990,10 @@ def get_ddv(
     relative steps +-h and +-2h around CV.
 
     Arguments:
-      index = position of the parameter in the FISHER_PARAM_NAMES order.
-      h     = relative step (0.02 = 2%; absolute when the fiducial is 0,
-              as for wa).
-      CV    = fiducial vector, or None for FISHER_PARAM_FID.
+      index         = position of the parameter in the FISHER_PARAM_NAMES order.
+      h             = relative step (0.02 = 2%; absolute when the fiducial is 0, as
+                      for wa).
+      CV            = fiducial vector, or None for FISHER_PARAM_FID.
       AccuracyBoost = forwarded to get_dv.
 
     Returns:
@@ -2053,15 +2053,14 @@ def get_Fisher(
     parameter, plus the Gaussian priors on the diagonal.
 
     Arguments:
-      CV    = fiducial vector, or None for FISHER_PARAM_FID.
-      h     = relative step of the derivatives.
-      AccuracyBoost = forwarded to every data-vector evaluation (see
-              get_dv: the CosmoLike sampling multiplier is applied once).
-      ddv   = derivative function, or None for get_ddv.
-      priors = {index: (mean, sigma)}, or None for
-              FISHER_GAUSSIAN_PRIORS.
-      invcov = inverse covariance (n_data, n_data), or None for the
-              masked one loaded by init_cosmolike.
+      CV            = fiducial vector, or None for FISHER_PARAM_FID.
+      h             = relative step of the derivatives.
+      AccuracyBoost = forwarded to every data-vector evaluation (see get_dv: the
+                      CosmoLike sampling multiplier is applied once).
+      ddv           = derivative function, or None for get_ddv.
+      priors        = {index: (mean, sigma)}, or None for FISHER_GAUSSIAN_PRIORS.
+      invcov        = inverse covariance (n_data, n_data), or None for the masked
+                      one loaded by init_cosmolike.
 
     Returns:
       2D array (len(CV), len(CV)): (20, 20), in the FISHER_PARAM_NAMES
@@ -2100,9 +2099,8 @@ def get_Fisher_3x2pt(
 
     Arguments:
       CV, h, AccuracyBoost, invcov = as in get_Fisher (CV = None selects
-              FISHER_3X2PT_PARAM_FID).
-      priors = {index: (mean, sigma)}, or None for
-              FISHER_3X2PT_GAUSSIAN_PRIORS.
+          FISHER_3X2PT_PARAM_FID).
+      priors = {index: (mean, sigma)}, or None for FISHER_3X2PT_GAUSSIAN_PRIORS.
 
     Returns:
       2D array (len(CV), len(CV)): (30, 30), in the
@@ -2138,11 +2136,11 @@ def get_ddv_dkit(
     sensitive to numerical noise than a fixed-step stencil.
 
     Arguments:
-      index = position of the parameter in the FISHER_PARAM_NAMES order.
-      CV    = fiducial vector, or None for FISHER_PARAM_FID.
+      index         = position of the parameter in the FISHER_PARAM_NAMES order.
+      CV            = fiducial vector, or None for FISHER_PARAM_FID.
       AccuracyBoost = forwarded to get_dv.
-      min_samples, fallback_mode = derivkit settings (minimum number of
-              fitted points; the strategy when the fit is rejected).
+      min_samples, fallback_mode = derivkit settings (minimum number of fitted
+          points; the strategy when the fit is rejected).
 
     Returns:
       1D array: d(data vector)/d(parameter).
@@ -2214,19 +2212,19 @@ def plot_Fisher(
     can be overlaid.
 
     Arguments:
-      F, F2 = Fisher matrix, or a list of them (F2 drawn after F).
-      mu    = fiducial vector (the Gaussian mean), full length.
-      root  = getdist chain root to overlay, or None.
-      select = parameter indices to show, or None for all.
+      F, F2         = Fisher matrix, or a list of them (F2 drawn after F).
+      mu            = fiducial vector (the Gaussian mean), full length.
+      root          = getdist chain root to overlay, or None.
+      select        = parameter indices to show, or None for all.
       labels, names = LaTeX labels and getdist names, or None for
-              FISHER_PARAM_LABELS and FISHER_PARAM_NAMES (pass the
-              FISHER_3X2PT_* lists for a 3x2pt matrix).
-      filled = True fills the 2D contours.
-      flat_priors = {position in select: (min, max)}, or None for
-              FISHER_FLAT_PRIORS, whose keys match the full indices only
-              when select keeps parameters 0 to 5 first (select = None
-              keeps them too).
-      chain_names = legend labels, one per drawn set, or None.
+                      FISHER_PARAM_LABELS and FISHER_PARAM_NAMES (pass the
+                      FISHER_3X2PT_* lists for a 3x2pt matrix).
+      filled        = True fills the 2D contours.
+      flat_priors   = {position in select: (min, max)}, or None for
+                      FISHER_FLAT_PRIORS, whose keys match the full indices only
+                      when select keeps parameters 0 to 5 first (select = None
+                      keeps them too).
+      chain_names   = legend labels, one per drawn set, or None.
 
     Returns:
       the getdist subplot plotter holding the figure; nothing is saved.
@@ -2273,10 +2271,10 @@ def get_baryon_suppression(
 
     Arguments:
       theory_options = bfmt options dict, e.g. {"baryon_model": 2}.
-      point   = {parameter name: value} for the method's feedback
-                parameters, fixed in the model.
-      z_grid  = redshifts of the evaluation grid.
-      log10k_grid = log10 of the wavenumbers, read as k in 1/Mpc.
+      point          = {parameter name: value} for the method's feedback
+                       parameters, fixed in the model.
+      z_grid         = redshifts of the evaluation grid.
+      log10k_grid    = log10 of the wavenumbers, read as k in 1/Mpc.
 
     Returns:
       {z: 1D S array over k}, one entry per z_grid value.
@@ -2343,11 +2341,10 @@ def compute_probes(
     Cosmolike likelihoods apply it: lnPNL[i :: len(z_grid)] += ln S(z_i).
 
     Arguments:
-      sup = suppression dictionary on the CAMB interpolation grid
-            (one entry per z of z_grid, each an array over the k of
-            log10k_grid), or None.
-      ell = multipoles of the returned harmonic spectra, or None
-            for np.arange(25, 3000, 15).
+      sup = suppression dictionary on the CAMB interpolation grid (one entry per z
+            of z_grid, each an array over the k of log10k_grid), or None.
+      ell = multipoles of the returned harmonic spectra, or None for np.arange(25,
+            3000, 15).
 
     Returns:
       dict with ell, C_ss (the EE spectra), C_gs, theta [arcmin], xip,

@@ -210,10 +210,10 @@ def plot_probe(entry, probe, output):
     0.4 in per row of the longest section when that is wider.
 
     Arguments:
-      entry = load() of the probe's record.
-      probe = key of PROBES.
-      output = path of the figure without its suffix; .png (180 dpi) and
-               .pdf are written.
+      entry  = load() of the probe's record.
+      probe  = key of PROBES.
+      output = path of the figure without its suffix; .png (180 dpi) and .pdf are
+               written.
 
     Raises:
       ValueError when the legend touches a panel or a name, or two names

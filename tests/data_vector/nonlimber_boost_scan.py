@@ -229,8 +229,8 @@ def apply_selection(
     (nonlimber_settings_scan.NONLIMBER_DEFAULTS).
 
     Arguments:
-      source = the focused record (nonlimber_boost_scan_focused.txt).
-      yamls = the working copies of the run.
+      source     = the focused record (nonlimber_boost_scan_focused.txt).
+      yamls      = the working copies of the run.
       change_log = the run's working_changes.tsv, or None.
 
     Returns:

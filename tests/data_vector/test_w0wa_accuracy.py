@@ -318,8 +318,8 @@ def configuration(probe, path=None):
 
     Arguments:
       probe = 'shear' or '3x2pt'.
-      path = another yaml of the same probe (the --yaml target of
-             --apply-selection), or None for the baseline copy.
+      path  = another yaml of the same probe (the --yaml target of
+              --apply-selection), or None for the baseline copy.
 
     Returns:
       (info, name): the full Cobaya input dict and the likelihood name.
@@ -369,7 +369,7 @@ def lcdm_start_controls(probe, path=None):
 
     Arguments:
       probe = 'shear' or '3x2pt'.
-      path = the --lcdm-example yaml, or None (lcdm_example()).
+      path  = the --lcdm-example yaml, or None (lcdm_example()).
 
     Returns:
       {key: value} for LCDM_START_KEYS.
@@ -418,9 +418,9 @@ def candidates(info, like, probe, lcdm_path=None):
     candidate is scored against it.
 
     Arguments:
-      info = Cobaya input from configuration().
-      like = likelihood name from configuration().
-      probe = 'shear' or '3x2pt'.
+      info      = Cobaya input from configuration().
+      like      = likelihood name from configuration().
+      probe     = 'shear' or '3x2pt'.
       lcdm_path = the --lcdm-example yaml, or None (lcdm_example()).
 
     Returns:
@@ -532,8 +532,8 @@ def lcdm_example(probe, path=None):
 
     Arguments:
       probe = 'shear' or '3x2pt'.
-      path = the --lcdm-example yaml; None selects the baseline copy
-             test_yaml('mcmc/EXAMPLE_MCMC<n>.yaml') with n from LCDM_PROBES.
+      path  = the --lcdm-example yaml; None selects the baseline copy
+              test_yaml('mcmc/EXAMPLE_MCMC<n>.yaml') with n from LCDM_PROBES.
 
     Returns:
       Path of the yaml.
@@ -554,8 +554,8 @@ def lcdm_twin_values(probe, info, path=None):
 
     Arguments:
       probe = 'shear' or '3x2pt'.
-      info = Cobaya input of the w0wa example (configuration()).
-      path = the --lcdm-example yaml, or None (lcdm_example()).
+      info  = Cobaya input of the w0wa example (configuration()).
+      path  = the --lcdm-example yaml, or None (lcdm_example()).
 
     Returns:
       {name: value} of the coordinates to fix.
@@ -601,7 +601,7 @@ def verify_lcdm_start(probe, path=None):
 
     Arguments:
       probe = 'shear' or '3x2pt'.
-      path = the --lcdm-example yaml, or None (lcdm_example()).
+      path  = the --lcdm-example yaml, or None (lcdm_example()).
 
     Returns:
       {'source': yaml path, 'native': CosmoLike controls with lmax,
@@ -649,8 +649,8 @@ def bank(probe, info):
 
     Arguments:
       probe = 'shear' or '3x2pt'.
-      info = Cobaya input from configuration(); its params and prior blocks
-             rebuild the MCMC prior.
+      info  = Cobaya input from configuration(); its params and prior blocks
+              rebuild the MCMC prior.
 
     Returns:
       {'focused': 25 dicts {name: value}, 'broad': 25 dicts,
@@ -807,10 +807,10 @@ def provenance(probe, info, ladder, finer):
     physics. The candidate hashes and the thread counts complete the record.
 
     Arguments:
-      probe = 'shear' or '3x2pt'.
-      info = Cobaya input (not read; kept for the call signature).
+      probe  = 'shear' or '3x2pt'.
+      info   = Cobaya input (not read; kept for the call signature).
       ladder = (name, setting) pairs from candidates().
-      finer = the finer reference setting.
+      finer  = the finer reference setting.
 
     Returns:
       {'raw_sources': {path: digest}, 'files': {path: digest},
@@ -951,7 +951,7 @@ def worker(
       request = {'probe', 'setting', 'rows', 'warmup'} read from the JSON
                 request file. The optional threads key changes only the
                 CosmoLike team during the preflight check.
-      output = .npz file to write.
+      output  = .npz file to write.
 
     Returns:
       nothing. Writes output with vectors (rows x N), precision (N x N),
@@ -1250,11 +1250,11 @@ def evaluate_all(jobs, mpi_comm=None, root_only=False, owners=None):
     """Run evaluate() for every job, split over MPI ranks, and read all results.
 
     Arguments:
-      jobs = keyword arguments of evaluate(), one dict per evaluation; each
-             names its own output file.
-      mpi_comm = MPI communicator, or None for serial execution.
+      jobs      = keyword arguments of evaluate(), one dict per evaluation;
+                  each names its own output file.
+      mpi_comm  = MPI communicator, or None for serial execution.
       root_only = return the results only on the rank that reads the files.
-      owners = rank of each job, or None for round-robin assignment.
+      owners    = rank of each job, or None for round-robin assignment.
 
     Rank zero reads completed files in request order. A speculative broad
     failure is raised only when the setting is needed. A failed required
@@ -1446,12 +1446,12 @@ def stored_references(probe, like, ladder, finer, points, store):
     LCDM default that changes the ladder keeps the references.
 
     Arguments:
-      probe = 'shear' or '3x2pt'.
-      like = likelihood name, from configuration().
+      probe  = 'shear' or '3x2pt'.
+      like   = likelihood name, from configuration().
       ladder = (name, setting) pairs from candidates(); the last is "high".
-      finer = the finer reference setting.
+      finer  = the finer reference setting.
       points = {'focused': rows, 'broad': rows} from bank().
-      store = the store context (reference_store.open_store).
+      store  = the store context (reference_store.open_store).
 
     Returns:
       {label: {'key', 'entry', 'setting', 'rows'}} for the labels of
@@ -1484,13 +1484,14 @@ def reused_reference(probe, like, label, setting, rows, old_rows, store, work,
     entry, or they are evaluated when the old bank has no usable entry.
 
     Arguments:
-      probe, like = as in stored_references.
-      label = the reference label ('broad_finer', 'post_reference', ...).
-      setting = the reference setting.
-      rows = the broad points of this run.
-      old_rows = the broad points of the old bank.
-      store = the store context.
-      work = folder of the evaluation files.
+      probe, like    = as in stored_references.
+      label          = the reference label ('broad_finer', 'post_reference',
+                       ...).
+      setting        = the reference setting.
+      rows           = the broad points of this run.
+      old_rows       = the broad points of the old bank.
+      store          = the store context.
+      work           = folder of the evaluation files.
       mpi_comm, root = as in evaluate_all.
 
     Returns:
@@ -1576,11 +1577,11 @@ def reference_result(reference, measured, anchor, store, root):
 
     Arguments:
       reference = one value of stored_references().
-      measured = the evaluate() result of the reference, or None when it
-                 is stored.
-      anchor = an evaluate() result of a candidate at the same rows.
-      store = the store context.
-      root = True on MPI rank 0 (the only rank that writes).
+      measured  = the evaluate() result of the reference, or None when it is
+                  stored.
+      anchor    = an evaluate() result of a candidate at the same rows.
+      store     = the store context.
+      root      = True on MPI rank 0 (the only rank that writes).
 
     Returns:
       {'vectors', 'precision', 'mask'} as distances() reads them.
@@ -1805,13 +1806,13 @@ def validate_production(probe, info, like, record, mcmc=None):
     and the prior and physics hash with the one the selection was scored on.
 
     Arguments:
-      probe = 'shear' or '3x2pt'.
-      info = Cobaya input of the example, from configuration().
-      like = likelihood name, from configuration().
+      probe  = 'shear' or '3x2pt'.
+      info   = Cobaya input of the example, from configuration().
+      like   = likelihood name, from configuration().
       record = the committed results.json contents.
-      mcmc = the yaml of info (--yaml, for example the user's example),
-             whose prior and physics hash is compared; None for the
-             baseline copy (the default).
+      mcmc   = the yaml of info (--yaml, for example the user's example), whose
+               prior and physics hash is compared; None for the baseline copy
+               (the default).
 
     Returns:
       nothing when everything matches.
@@ -1834,8 +1835,8 @@ def selection_differences(info, like, record):
     """List the controls of the example yaml that differ from a selection.
 
     Arguments:
-      info = Cobaya input of the example, from configuration().
-      like = likelihood name, from configuration().
+      info   = Cobaya input of the example, from configuration().
+      like   = likelihood name, from configuration().
       record = a results.json of --run (its 'selected_controls').
 
     Returns:
@@ -1940,9 +1941,9 @@ def receipt_problem(receipt_path, source, ladder, finer):
 
     Arguments:
       receipt_path = preflight/runtime_preflight.json of the probe.
-      source = provenance() of the current computation.
-      ladder = (name, setting) pairs from candidates().
-      finer = the finer reference setting.
+      source       = provenance() of the current computation.
+      ladder       = (name, setting) pairs from candidates().
+      finer        = the finer reference setting.
 
     Returns:
       None when the receipt has the computation identity of source and a
@@ -2383,10 +2384,10 @@ def median_gain(scores, broad_scores, base, name):
     """Larger of the focused and broad median gains of one candidate.
 
     Arguments:
-      scores = focused prediction distances of every candidate.
+      scores       = focused prediction distances of every candidate.
       broad_scores = broad prediction distances of the base and the candidate.
-      base = name of the base candidate.
-      name = name of the candidate.
+      base         = name of the base candidate.
+      name         = name of the candidate.
 
     Returns:
       The base's median prediction distance minus the candidate's, over the
@@ -2402,11 +2403,11 @@ def select(scores, broad_scores, base, cheap):
     """Return the selected candidate by golden rule 1.
 
     Arguments:
-      scores = focused prediction distances of every candidate.
+      scores       = focused prediction distances of every candidate.
       broad_scores = broad prediction distances of the base and of every
                      candidate in cheap.
-      base = name of the base candidate (see affordable).
-      cheap = affordable candidates, in ladder order (see affordable).
+      base         = name of the base candidate (see affordable).
+      cheap        = affordable candidates, in ladder order (see affordable).
 
     Returns:
       The last candidate in cheap whose median gain reaches GAIN_LIMIT, or
@@ -2433,15 +2434,17 @@ def postprocessing(probe, ladder, selected, points, broad_reference, broad_score
     determine the choice.
 
     Arguments:
-      probe = 'shear' or '3x2pt'.
-      ladder = (name, setting) pairs, cheapest first (candidates()).
-      selected = the MCMC setting chosen by select().
-      points = the focused and broad rows (bank()).
+      probe           = 'shear' or '3x2pt'.
+      ladder          = (name, setting) pairs, cheapest first (candidates()).
+      selected        = the MCMC setting chosen by select().
+      points          = the focused and broad rows (bank()).
       broad_reference = the finer setting evaluated on the broad rows.
-      broad_scores = broad distances by name, filled in place.
-      broad_costs = the matching measured seconds, filled in place.
-      out = folder of the evaluation files.
-      mpi_comm = MPI communicator, or None for serial execution.
+
+      broad_scores    = broad distances by name, filled in place.
+      broad_costs     = the matching measured seconds, filled in place.
+      out             = folder of the evaluation files.
+
+      mpi_comm        = MPI communicator, or None for serial execution.
 
     Returns:
       (name, warning). When no candidate passes, name has the smallest
@@ -2540,7 +2543,7 @@ def post_rung(mcmc, changes):
     CAMB computes, the same as in the MCMC setting.
 
     Arguments:
-      mcmc = the MCMC setting {'likelihood': dict, 'camb': dict}.
+      mcmc    = the MCMC setting {'likelihood': dict, 'camb': dict}.
       changes = {likelihood key: value} to apply.
 
     Returns:
@@ -2576,8 +2579,7 @@ def nonlimber_controls(cap):
     """Return the non-Limber controls of one cap with both early exits off.
 
     Arguments:
-      cap = lmax_nonlimber, the largest multipole of the non-Limber
-            projection.
+      cap = lmax_nonlimber, the largest multipole of the non-Limber projection.
 
     Returns:
       {'lmax_nonlimber': cap, 'nonlimber_tolerance_gg': 0.0,
@@ -2632,7 +2634,7 @@ def lcdm_post_record_values(probe, records):
         shear has no non-Limber term, so its floor has no non-Limber key.
 
     Arguments:
-      probe = 'shear' or '3x2pt'.
+      probe   = 'shear' or '3x2pt'.
       records = the three record paths, in the order of LCDM_POST_RECORDS
                 (shear reads only the first).
 
@@ -2705,8 +2707,8 @@ def lcdm_post_floor(probe, path=None, records=None):
     keys of the records.
 
     Arguments:
-      probe = 'shear' or '3x2pt'.
-      path = the --lcdm-example yaml, or None (lcdm_example()).
+      probe   = 'shear' or '3x2pt'.
+      path    = the --lcdm-example yaml, or None (lcdm_example()).
       records = the three record paths, or None (LCDM_POST_RECORDS).
 
     Returns:
@@ -2750,7 +2752,7 @@ def lcdm_floor_problems(likelihood, floor):
 
     Arguments:
       likelihood = the likelihood block of one setting.
-      floor = lcdm_post_floor().
+      floor      = lcdm_post_floor().
 
     Returns:
       list of 'key value (floor value)', empty when the setting is at least
@@ -2804,8 +2806,8 @@ def cosmolike_post_settings(info, like, probe, finer):
         stability report only.
 
     Arguments:
-      info = Cobaya input from configuration().
-      like = likelihood name from configuration().
+      info  = Cobaya input from configuration().
+      like  = likelihood name from configuration().
       probe = 'shear' or '3x2pt'.
       finer = the finer setting of the w0wa ladder (candidates()).
 
@@ -2933,8 +2935,8 @@ def cosmolike_post_choice(scores, grid, floor, groups=(), strict=None):
 
     Arguments:
       scores = array (rows, broad rows) of delta chi2, grid rows first.
-      grid = list of (level, m_ss, m_gs, m_gg), one per grid row.
-      floor = the MCMC integration controls in the same order.
+      grid   = list of (level, m_ss, m_gs, m_gg), one per grid row.
+      floor  = the MCMC integration controls in the same order.
       groups = list of (name, rows, node_order) of the other row groups.
       strict = one bool per row (lcdm_floor_problems), or None.
 
@@ -3075,7 +3077,7 @@ def cosmolike_post_pick(scan, layout, scores):
     serves LCDM chains.
 
     Arguments:
-      scan = cosmolike_post_settings() with 'lcdm_floor'.
+      scan   = cosmolike_post_settings() with 'lcdm_floor'.
       layout = cosmolike_post_rows(scan).
       scores = array (rows, broad rows) of delta chi2 in the row order.
 
@@ -3099,9 +3101,9 @@ def cosmolike_post_reselect(probe, scan, rows, path):
 
     Arguments:
       probe = 'shear' or '3x2pt'.
-      scan = cosmolike_post_settings() with 'lcdm_floor'.
-      rows = the broad points (bank()['broad']).
-      path = the stored cosmolike_postprocessing.json.
+      scan  = cosmolike_post_settings() with 'lcdm_floor'.
+      rows  = the broad points (bank()['broad']).
+      path  = the stored cosmolike_postprocessing.json.
 
     Returns:
       the record with the new flags, choice, 'lcdm_floor' and 'reselected'
@@ -3185,15 +3187,18 @@ def cosmolike_post_scan(probe, like, scan, rows, store, work, mpi_comm=None, roo
     otherwise rank 0 writes them; every row of scan runs in one batch.
 
     Arguments:
-      probe = 'shear' or '3x2pt'.
-      like = likelihood name, from configuration().
-      scan = cosmolike_post_settings() with 'lcdm_floor'.
-      rows = the broad points (bank()['broad']).
-      store = the store context (reference_store.open_store).
-      work = folder of the evaluation files.
+      probe    = 'shear' or '3x2pt'.
+      like     = likelihood name, from configuration().
+      scan     = cosmolike_post_settings() with 'lcdm_floor'.
+      rows     = the broad points (bank()['broad']).
+      store    = the store context (reference_store.open_store).
+      old_rows = the broad points of an older bank (--reuse-rows-from), or
+                 None.
+
       mpi_comm = MPI communicator, or None for serial execution.
-      root = True on MPI rank 0 (the only rank that prints and writes).
-      old_rows = the broad points of an older bank (--reuse-rows-from), or None.
+      root     = True on MPI rank 0 (the only rank that prints and writes).
+
+      work     = folder of the evaluation files.
 
     Returns:
       the record (see main): per-row distances and times, the choice of
@@ -3800,8 +3805,8 @@ def control_label(record, label):
 
     Arguments:
       record = a results.json record.
-      label = 'selected' or 'post'; the controls are read from
-              record[label + '_controls'].
+      label  = 'selected' or 'post'; the controls are read from record[label +
+               '_controls'].
 
     Returns:
       a three-line string: the label, the global CosmoLike and CAMB controls,
@@ -3865,8 +3870,8 @@ def record_planes(records, pairs=None):
 
     Arguments:
       records = list of record dicts (results.json or lcdm_record()).
-      pairs = the --pairs text; None selects the default planes, keeping
-              those every record's points can build.
+      pairs   = the --pairs text; None selects the default planes, keeping
+                those every record's points can build.
 
     Returns:
       list, one entry per plane: {'tokens': (x, y), 'labels': (x label,
@@ -3930,11 +3935,11 @@ def plot_records(paths, output, pairs=None):
     fails if it overlaps it.
 
     Arguments:
-      paths = list of results.json paths (read as they are on disk; one
-              that differs from the last commit gets a warning); None = the
-              saved LCDM record (lcdm_record()).
+      paths  = list of results.json paths (read as they are on disk; one that
+               differs from the last commit gets a warning); None = the saved
+               LCDM record (lcdm_record()).
       output = figure file to write.
-      pairs = the --pairs text, or None for the default planes.
+      pairs  = the --pairs text, or None for the default planes.
 
     Returns:
       nothing. Writes output.
@@ -4071,9 +4076,9 @@ def record_contours(probe, metadata, pairs=None):
     'pair_contours' together with the two names.
 
     Arguments:
-      probe = 'shear' or '3x2pt'.
+      probe    = 'shear' or '3x2pt'.
       metadata = reference.json contents (names and center).
-      pairs = the --pairs text, or None for the default planes.
+      pairs    = the --pairs text, or None for the default planes.
 
     Returns:
       {'omega_as_contours': contours} or {'pair_contours': {'tokens':
@@ -4103,10 +4108,10 @@ def contours(probe, metadata, plane=None):
     (2.28 at 68%, 5.99 at 95%).
 
     Arguments:
-      probe = 'shear' or '3x2pt'.
+      probe    = 'shear' or '3x2pt'.
       metadata = reference.json contents (names and center).
-      plane = one entry of resolve_pairs on metadata['names']; None
-              selects (omegam, As_1e9).
+      plane    = one entry of resolve_pairs on metadata['names']; None selects
+                 (omegam, As_1e9).
 
     Returns:
       {'68': 257 [x, y] pairs, '95': 257 pairs}; the first and last pair

@@ -109,8 +109,8 @@ def draw(
 
     Arguments:
       w0wa_path = results.json of the w0wa 3x2pt accuracy run.
-      output = PNG path to write.
-      pairs = the --pairs text, or None for the default planes.
+      output    = PNG path to write.
+      pairs     = the --pairs text, or None for the default planes.
 
     Returns:
       nothing; writes output.

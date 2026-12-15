@@ -268,8 +268,8 @@ def read_focused_pins(
     """Return the pins of a pin file as {relative path: digest}.
 
     Arguments:
-      path = the pin file (JSON object of strings); a missing file
-             means that no table is pinned yet.
+      path = the pin file (JSON object of strings); a missing file means that
+             no table is pinned yet.
 
     Returns:
       a dict; empty when the file does not exist.

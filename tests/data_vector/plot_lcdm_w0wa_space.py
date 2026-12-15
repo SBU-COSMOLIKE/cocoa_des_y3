@@ -227,12 +227,13 @@ def plot(output, pairs=None, fisher=W0WA_FISHER, lcdm_points=None, lcdm_contours
     the uniform prior box of its two columns.
 
     Arguments:
-      output = PNG path; the focused rows are also saved next to it.
-      pairs = --pairs text "x:y,..." (resolve_pairs); None = omegam:As_1e9,w:wa.
-      fisher = certified w0wa Fisher folder (reference.json,
-               bounded_covariance.txt, focused_25_joint.txt, benchmark.yaml).
-      lcdm_points = LCDM focused bank (.npz with names, values and the
-                    fixed coordinates); None = tests/nmodels_focused_example2.npz.
+      output        = PNG path; the focused rows are also saved next to it.
+      pairs         = --pairs text "x:y,..." (resolve_pairs); None =
+                      omegam:As_1e9,w:wa.
+      fisher        = certified w0wa Fisher folder (reference.json,
+                      bounded_covariance.txt, focused_25_joint.txt, benchmark.yaml).
+      lcdm_points   = LCDM focused bank (.npz with names, values and the fixed
+                      coordinates); None = tests/nmodels_focused_example2.npz.
       lcdm_contours = saved LCDM contours.json; None =
                       fisher_reference/3x2pt/lcdm_accuracy_contours.json.
     """

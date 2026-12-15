@@ -129,8 +129,8 @@ def scan_point(
       model       = the Cobaya model, built with adopt_limber_gs = 0 and
                     adopt_limber_gg = 0.
       ci          = the project's compiled interface.
-      read_vector = zero-argument function returning the masked theory
-                    vector of the state loaded in CosmoLike.
+      read_vector = zero-argument function returning the masked theory vector of
+                    the state loaded in CosmoLike.
       precision   = (n, n) masked inverse covariance.
       point       = {sampled name: value}.
 
@@ -189,11 +189,11 @@ def decide(
     least as strict as the MCMC run it follows.
 
     Arguments:
-      deltas = {likelihood key: float array (n_points,)}, one entry per
-               observable of OBSERVABLES.
+      deltas = {likelihood key: float array (n_points,)}, one entry per observable
+               of OBSERVABLES.
       bank   = "focused" or "broad".
-      mcmc   = {likelihood key: 0 or 1} on the broad sample; ignored on
-               the focused sample.
+      mcmc   = {likelihood key: 0 or 1} on the broad sample; ignored on the
+               focused sample.
 
     Returns:
       {likelihood key: 0 (the non-Limber calculation is needed) or 1

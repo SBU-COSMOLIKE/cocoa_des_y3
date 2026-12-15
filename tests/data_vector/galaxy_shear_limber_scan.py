@@ -99,9 +99,9 @@ def measure(output, comm=None):
     """Score the Limber choice at every point and write the records.
 
     Arguments:
-      output = pathlib.Path of the JSON record; the NPZ goes next to it
-               with the same name stem.
-      comm = optional MPI communicator for distributing the saved points.
+      output = pathlib.Path of the JSON record; the NPZ goes next to it with the
+               same name stem.
+      comm   = optional MPI communicator for distributing the saved points.
 
     Returns:
       0 when the Limber choice passes at every focused point, 1 otherwise.

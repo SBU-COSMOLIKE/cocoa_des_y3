@@ -42,13 +42,12 @@ def matched_paths(probe, folder=None, mcmc=None):
     """Return the matched reference folder and MCMC yaml of one probe.
 
     Arguments:
-      probe = 'shear' or '3x2pt'.
+      probe  = 'shear' or '3x2pt'.
       folder = reference folder holding benchmark.yaml; None selects
                tests/fisher_reference/mcmc_w0wa/<probe>.
-      mcmc = the MCMC yaml the Fisher matches; None selects the
-             baseline copy tests/baseline_yamls/mcmc/EXAMPLE_MCMC<n>.yaml
-             (or the working copy of a test run, baseline_yamls.yaml_path)
-             with n from MATCHED_MCMC.
+      mcmc   = the MCMC yaml the Fisher matches; None selects the baseline copy
+               tests/baseline_yamls/mcmc/EXAMPLE_MCMC<n>.yaml (or the working copy of a
+               test run, baseline_yamls.yaml_path) with n from MATCHED_MCMC.
 
     Returns:
       (folder, mcmc) as Paths.
@@ -197,7 +196,7 @@ def configuration(probe, folder=None, mcmc=None):
     MCMC yaml must equal the benchmark's.
 
     Arguments:
-      probe = 'shear' or '3x2pt'.
+      probe        = 'shear' or '3x2pt'.
       folder, mcmc = see matched_paths.
 
     Returns:
@@ -257,8 +256,8 @@ def step_check_rows(record, scale):
 
     Arguments:
       record = the loaded certified fisher.npz.
-      scale = the step scale of the stage (CERTIFIED_STEP_SCALES); a
-              scale other than 1 is written into every row.
+      scale  = the step scale of the stage (CERTIFIED_STEP_SCALES); a scale other than 1
+               is written into every row.
 
     Returns:
       (rows, passed): the rows and whether every |relative_step_change|
@@ -314,7 +313,7 @@ def mcmc_support_hash(probe, mcmc=None):
 
     Arguments:
       probe = 'shear' or '3x2pt'.
-      mcmc = the MCMC yaml; None selects the default of matched_paths.
+      mcmc  = the MCMC yaml; None selects the default of matched_paths.
 
     Returns:
       hex digest of the params, prior, likelihood options (numerical

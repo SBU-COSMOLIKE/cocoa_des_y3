@@ -406,11 +406,11 @@ def pinned_blocks(
     Symbolic links to folders are not followed.
 
     Arguments:
-      project = the project folder (text or Path).
+      project     = the project folder (text or Path).
       likelihoods = the Cobaya likelihood names whose blocks count.
-      keys = the setting names.
-      excluded = project-relative paths; one that ends with "/" excludes
-                 a folder, any other one a file.
+      keys        = the setting names.
+      excluded    = project-relative paths; one that ends with "/" excludes a
+                    folder, any other one a file.
 
     Returns:
       list of (path, block, present): path = the yaml (text), block =
@@ -497,14 +497,14 @@ def apply_defaults(
     Steps 1 and 2 finish before the first file is written.
 
     Arguments:
-      project = the project folder.
-      likelihoods = the likelihood names, for example
-                    ("des_y3.combo_3x2pt", "des_y3.combo_2x2pt").
-      values = {key: value} of the selection.
-      selection = text naming the selection.
-      change_log = tab-separated log (see apply_settings), or None.
-      excluded = see pinned_blocks.
-      write = False reports every change and writes no yaml.
+      project     = the project folder.
+      likelihoods = the likelihood names, for example ("des_y3.combo_3x2pt",
+                    "des_y3.combo_2x2pt").
+      values      = {key: value} of the selection.
+      selection   = text naming the selection.
+      change_log  = tab-separated log (see apply_settings), or None.
+      excluded    = see pinned_blocks.
+      write       = False reports every change and writes no yaml.
 
     Returns:
       list of (file, block, key, old text, new text), every change made
@@ -572,11 +572,11 @@ def apply_working(
     and a benchmark is written only below the run folder).
 
     Arguments:
-      folder = the working copies (RUN/yamls).
+      folder      = the working copies (RUN/yamls).
       likelihoods = the Cobaya likelihood names.
-      values = {key: value} of the selection.
-      selection = text naming the selection.
-      change_log = tab-separated log (see apply_settings), or None.
+      values      = {key: value} of the selection.
+      selection   = text naming the selection.
+      change_log  = tab-separated log (see apply_settings), or None.
 
     Returns:
       list of (file, block, key, old text, new text), every change made.
@@ -673,9 +673,9 @@ def compare_yamls(
     block and key; "run" when the log has none).
 
     Arguments:
-      baseline = the baseline yamls folder.
-      working = the working copies folder.
-      output = the report file (WORKING_REPORT_COLUMNS).
+      baseline   = the baseline yamls folder.
+      working    = the working copies folder.
+      output     = the report file (WORKING_REPORT_COLUMNS).
       change_log = the tab-separated log of apply_working, or None.
 
     Returns:
@@ -746,10 +746,10 @@ def _translate_working_rows(
     class-yaml key different values are refused.
 
     Arguments:
-      rows = the report lines (example, block, key, baseline,
-             recommended, selection).
+      rows    = the report lines (example, block, key, baseline, recommended,
+                selection).
       project = the project folder.
-      report = the report path.
+      report  = the report path.
 
     Returns:
       list of lines in the form apply_report reads (file, block, key,
@@ -828,9 +828,9 @@ def apply_report(
          the change_log of the selections).
 
     Arguments:
-      report = the report file.
-      change_log = tab-separated log of the writes (the yaml_changes.tsv
-                   columns), or None.
+      report     = the report file.
+      change_log = tab-separated log of the writes (the yaml_changes.tsv columns),
+                   or None.
 
     Returns:
       (made, refused): made = list of (file, block, key, old text, new

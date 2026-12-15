@@ -168,8 +168,8 @@ def run_existing(arguments, launcher):
 
     Arguments:
       arguments = list of command-line arguments of check_fom_convergence.py.
-      launcher = MPI launcher text (for example "mpirun -n 2 --bind-to
-                 none"), or None for one process.
+      launcher  = MPI launcher text (for example "mpirun -n 2 --bind-to none"), or None
+                  for one process.
 
     Raises:
       SystemExit with the route's exit status when it fails.
@@ -261,7 +261,7 @@ def write_focused_contours(summary_path, output):
 
     Arguments:
       summary_path = the summary json (write_nmodels_fisher_summary).
-      output = the contour json to write.
+      output       = the contour json to write.
 
     Returns:
       nothing; output is written as compact json with a final newline.
@@ -304,9 +304,9 @@ def draw(tables, output=None, mpi_comm=None):
 
     Arguments:
       tables = list of "e5", "nmodels", "w0wa".
-      output = None writes the committed tables and pins; a folder
-               receives the e5 tables (one subfolder per probe), the
-               nmodels table and their pin file pins.json instead.
+      output = None writes the committed tables and pins; a folder receives the e5
+               tables (one subfolder per probe), the nmodels table and their pin file
+               pins.json instead.
     """
     os.chdir(ROOT)
     pins_file = u.FOCUSED_PINS_FILE
@@ -536,7 +536,7 @@ def matched_benchmark(probe, output=None):
          example fixes; output names a folder below chains/.
 
     Arguments:
-      probe = "shear" or "3x2pt".
+      probe  = "shear" or "3x2pt".
       output = the yaml to write; None writes
                tests/fisher_reference/mcmc_w0wa/<probe>/benchmark.yaml.
 
@@ -616,11 +616,11 @@ def publish(kind, probe, run, published=None):
       4. copy the files with their layout and write PUBLISH_RECORD.
 
     Arguments:
-      kind = "e5" or "fom".
-      probe = "shear" or "3x2pt".
-      run = the --output folder of the run (Path).
-      published = destination folder, or None for the folder of
-                  PUBLISH_FOLDERS below tests/.
+      kind      = "e5" or "fom".
+      probe     = "shear" or "3x2pt".
+      run       = the --output folder of the run (Path).
+      published = destination folder, or None for the folder of PUBLISH_FOLDERS below
+                  tests/.
 
     Returns:
       nothing; prints "CHANGED" or "unchanged" for the published folder.
@@ -818,7 +818,7 @@ def check_fom_receipt(probe, published=None):
     """Print whether the published FoM screen was computed from today's parts.
 
     Arguments:
-      probe = "shear" or "3x2pt".
+      probe     = "shear" or "3x2pt".
       published = the published folder, or None for the project's.
 
     Returns:

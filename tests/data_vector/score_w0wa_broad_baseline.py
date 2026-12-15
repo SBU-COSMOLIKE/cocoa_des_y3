@@ -31,10 +31,10 @@ def evaluate_broad(probe, setting, rows, work, mpi_comm=None):
     """Evaluate and join the broad bank with the shared MPI row helper.
 
     Arguments:
-      probe = 'shear' or '3x2pt'.
-      setting = resolved Lambda-CDM baseline controls.
-      rows = broad points in saved bank order.
-      work = folder for the evaluation file and temporary rank parts.
+      probe    = 'shear' or '3x2pt'.
+      setting  = resolved Lambda-CDM baseline controls.
+      rows     = broad points in saved bank order.
+      work     = folder for the evaluation file and temporary rank parts.
       mpi_comm = MPI communicator, or None for one process.
 
     Returns:

@@ -50,8 +50,8 @@ def table1_setting(probe, ladder, output_root):
     already equal the one of "high".
 
     Arguments:
-      probe = 'shear' or '3x2pt'.
-      ladder = (name, setting) pairs from accuracy.candidates().
+      probe       = 'shear' or '3x2pt'.
+      ladder      = (name, setting) pairs from accuracy.candidates().
       output_root = the folder of the w0wa records (w0wa_accuracy/).
 
     Returns:

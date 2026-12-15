@@ -189,8 +189,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     keep their defaults unchanged.
 
     Arguments:
-      defaults = the combination's default options (dict, `params`
-                 included), changed in place
+      defaults      = the combination's default options (dict, `params`
+                      included), changed in place
       input_options = the user's options for this likelihood (dict)
 
     Returns:
@@ -231,8 +231,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     intrinsic alignment, galaxy bias); then set up the baryon treatment.
 
     Arguments:
-      probe = the blocks to compute: "xi" (cosmic shear), "2x2pt",
-              "3x2pt", "xi_gg" or "xi_ggl".
+      probe = the blocks to compute: "xi" (cosmic shear), "2x2pt", "3x2pt",
+              "xi_gg" or "xi_ggl".
 
     Side effects:
       sets the file names, the grids (z_interp_1D, z_interp_2D,
@@ -1192,8 +1192,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         (yaml option cold_power: eisenstein_hu).
 
     Arguments:
-      lnPL = ln P_lin [(Mpc/h)^3], flattened as set_cosmology's
-             lnP_linear (Fortran order: k index slow, z index fast)
+      lnPL = ln P_lin [(Mpc/h)^3], flattened as set_cosmology's lnP_linear
+             (Fortran order: k index slow, z index fast)
       h    = H0/100
 
     Returns:
@@ -1370,8 +1370,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     that init_data_real loaded from the .dataset file.
 
     Arguments:
-      datavector = theory vector t at full length (900), masked entries
-                   zero.
+      datavector = theory vector t at full length (900), masked entries zero.
     """
     return -0.5 * ci.compute_chi2(datavector)
 

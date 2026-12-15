@@ -50,16 +50,17 @@ def configuration(
     from default.yaml in this folder.
 
     Arguments:
-        accuracy_boost = None keeps the default.yaml baseline; 1, 2, 4 or 8
-            refines its tables and cutoffs. CAMB, the scientific bins and
-            the catalog stay unchanged.
-        gaussian = None, or a mapping of the Gaussian-covariance physics:
-            nonlimber (bool), ia ("none", "NLA" or "TATT"), A1, A2, B_TA
-            (a scalar or one value per source bin); see gaussian_model in
-            cosmolike_notebook_utils/covariance/forecast.py. None keeps
-            non-Limber on and intrinsic alignment off.
-        accuracy_overrides = named controls of default.yaml to override,
-            for example integration_accuracy=1.
+        accuracy_boost     = None keeps the default.yaml baseline; 1, 2, 4 or 8
+                             refines its tables and cutoffs. CAMB, the scientific
+                             bins and the catalog stay unchanged.
+        gaussian           = None, or a mapping of the Gaussian-covariance
+                             physics: nonlimber (bool), ia ("none", "NLA" or
+                             "TATT"), A1, A2, B_TA (a scalar or one value per
+                             source bin); see gaussian_model in
+                             cosmolike_notebook_utils/covariance/forecast.py. None
+                             keeps non-Limber on and intrinsic alignment off.
+        accuracy_overrides = named controls of default.yaml to override, for
+                             example integration_accuracy=1.
     Returns:
         dict of fully resolved settings: the survey and cosmology entries
         below (units in their comments), the accuracy controls with both
@@ -202,7 +203,7 @@ def initialize(
 
     Arguments:
         interface = imported cosmolike_des_y3_interface module.
-        settings = resolved mapping from configuration().
+        settings  = resolved mapping from configuration().
     Returns:
         CAMB input tables as a dict, suitable for saving beside results.
     Side effects:
@@ -228,16 +229,16 @@ def compute(
 
     Arguments:
         interface = the compiled project interface, already initialized by
-            initialize().
-        settings = the mapping returned by configuration().
-        space = "real" (angular bins) or "fourier" (E-mode bandpowers).
-        rows = None for every measured row, or an int32 array [n_rows, 3]
-            of (probe type, bin A, bin B) selecting a subset; the crossed
-            spectra the covariance needs are kept either way.
-        progress = None, or a callable receiving (stage, elapsed_seconds).
-        backend = None runs the notebook wrappers; interface.covariance
-            (the command-line program's choice) calls the direct bindings
-            to the same C calculations.
+                    initialize().
+        settings  = the mapping returned by configuration().
+        space     = "real" (angular bins) or "fourier" (E-mode bandpowers).
+        rows      = None for every measured row, or an int32 array [n_rows, 3] of
+                    (probe type, bin A, bin B) selecting a subset; the crossed
+                    spectra the covariance needs are kept either way.
+        progress  = None, or a callable receiving (stage, elapsed_seconds).
+        backend   = None runs the notebook wrappers; interface.covariance (the
+                    command-line program's choice) calls the direct bindings to
+                    the same C calculations.
     Returns:
         dict from compute_forecast: the G, SSC, cNG and total matrices,
         mean signals, diagnostics, the bin coordinates (arcmin or
