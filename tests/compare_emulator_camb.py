@@ -258,6 +258,28 @@ def standard_fom_inputs(
     }
 
 
+def fisher_settings(
+    filename,  # survey example or Fisher benchmark
+    lcdm,  # True when preparing the fixed-dark-energy copy
+):
+    """Use the same lens-bin boundaries in Cobaya and the Fisher contours."""
+    from cobaya.yaml import yaml_load_file
+
+    settings = yaml_load_file(str(filename))
+    prior = settings.get("prior")
+    if lcdm and prior and "max(" in str(prior.get("amplitude_cut", "")):
+        from fisher_region import split_amplitude_cut
+
+        for name in prior:
+            if name.startswith("amplitude_cut_"):
+                raise ValueError(
+                    f"Both amplitude_cut and {name} in {filename}. "
+                    "Use one combined cut or one cut per lens bin."
+                )
+        settings["prior"] = split_amplitude_cut(prior=prior)
+    return settings
+
+
 def main(
     *,
     fisher=False,  # True runs the CAMB Fisher convergence check
@@ -563,12 +585,11 @@ def main(
         # read into the declared form (amplitude, bias, reference
         # 10^9 A_s, fiducial b_i, limit) and kept as a hard boundary of
         # the bounded Fisher contours.
-        from cobaya.yaml import yaml_load_file
-
-        configuration_priors = yaml_load_file(
-            str(project / args.configuration),
-        ).get("prior")
-        cuts = declared_amplitude_bias_cuts(configuration_priors)
+        settings = fisher_settings(
+            filename=project / args.configuration,
+            lcdm=args.lcdm,
+        )
+        cuts = declared_amplitude_bias_cuts(settings.get("prior"))
     fisher_steps = None
     if fisher and standard_configuration:
         fisher_steps = STANDARD_FISHER_STEPS
@@ -591,9 +612,8 @@ def main(
         # copy of the configuration; its folder is removed when the
         # process ends.
         from tempfile import TemporaryDirectory
-        from cobaya.yaml import yaml_dump, yaml_load_file
+        from cobaya.yaml import yaml_dump
 
-        settings = yaml_load_file(str(project / args.configuration))
         params = settings["params"]
         override = settings["sampler"]["evaluate"]["override"]
         for name in ("w", "w0pwa"):
