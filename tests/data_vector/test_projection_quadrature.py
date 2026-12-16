@@ -18,9 +18,9 @@ distributions and parameters; only the quadrature changes.
 What must hold:
   - raising one multiplier to 2 changes that probe's block of the data
     vector and leaves every other block bit for bit unchanged;
-  - for gs and gg, which this project computes with the non-Limber
-    FKEM method (adopt_limber_gs: 0, adopt_limber_gg: 0), the
-    multiplier also reaches both Limber inputs of the FKEM split;
+  - for each non-Limber probe the multiplier reaches both Limber inputs
+    of the FKEM split. The frozen model uses FKEM for gg. A second
+    configuration also enables FKEM for gs.
   - resetting the multiplier to 1 gives back the first vector bit for
     bit;
   - setting integration_accuracy_gs: 2 in the likelihood configuration
@@ -108,13 +108,6 @@ PROBES = (
 # The probe whose multiplier the likelihood configuration sets to 2
 # before the model is built: the yaml path of the test.
 FORWARDED = "gs"
-
-# The probes computed with the non-Limber FKEM method in this project;
-# the test checks that the frozen configuration still says so.
-FKEM_PROBES = (
-    "gs",
-    "gg",
-)
 
 
 def _fkem_limber_terms(
@@ -221,8 +214,17 @@ def _fkem_limber_terms(
     return both
 
 
-def test_probe_quadrature_round_trip():
+@pytest.mark.parametrize(
+    "fkem_gs",
+    [False, True],
+    ids=["frozen", "fkem_gs"],
+)
+def test_probe_quadrature_round_trip(fkem_gs):
     """Check that each multiplier owns only its projection and its cache.
+
+    Arguments:
+      fkem_gs = True to test the FKEM split for galaxy–galaxy lensing
+                as well as clustering. False keeps the frozen projection.
 
     Steps:
       1. Build the frozen 3x2pt model with integration_accuracy_gs: 2
@@ -233,8 +235,8 @@ def test_probe_quadrature_round_trip():
          and check that passing the ten defaults explicitly gives the
          same vector.
       3. For each probe with retained rows: raise its multiplier to 2,
-         check that only its block moves (and both FKEM Limber inputs
-         for gs and gg), compare the gs case with step 1, and reset.
+         check that only its block moves (and both Limber inputs when
+         FKEM is active), compare the gs case with step 1, and reset.
 
     Raises:
       AssertionError when a multiplier leaves its block unchanged or
@@ -252,6 +254,10 @@ def test_probe_quadrature_round_trip():
     for probe in PROBES:
         like_overrides[f"integration_accuracy_{probe}"] = 1.0
     like_overrides[f"integration_accuracy_{FORWARDED}"] = 2.0
+    fkem_probes = ("gg",)
+    if fkem_gs:
+        like_overrides["adopt_limber_gs"] = 0
+        fkem_probes = ("gs", "gg")
     # overrides = (likelihood overrides, camb extra_args overrides)
     info = u.load_frozen_info(
         EXAMPLE,
@@ -264,10 +270,15 @@ def test_probe_quadrature_round_trip():
 
     with u.make_model(info) as model:
         like = model.likelihood[name]
-        for probe in FKEM_PROBES:
+        if not fkem_gs:
+            assert 1 == int(like.adopt_limber_gs), (
+                f"adopt_limber_gs = {like.adopt_limber_gs}, expected 1 for frozen gs")
+        assert 0 == int(like.nonlimber_lowrank_gg), (
+            f"nonlimber_lowrank_gg = {like.nonlimber_lowrank_gg}, expected 0 for FKEM")
+        for probe in fkem_probes:
             adopt = int(getattr(like, f"adopt_limber_{probe}"))
             assert 0 == adopt, (
-                f"adopt_limber_{probe} = {adopt} in the frozen {EXAMPLE}; "
+                f"adopt_limber_{probe} = {adopt} in {EXAMPLE}; "
                 "this test checks the FKEM inputs and needs 0")
         point = u.build_point(
             model,
@@ -331,7 +342,7 @@ def test_probe_quadrature_round_trip():
             # active = a copy of FACTORS with this probe's multiplier at 2
             active = dict(FACTORS)
             active[f"integration_accuracy_{probe}"] = 2.0
-            fkem = probe in FKEM_PROBES
+            fkem = probe in fkem_probes
             # every spectrum of the block holds ntheta angular bins
             n_spectra = (end - start)//int(like.ntheta)
             if fkem:
