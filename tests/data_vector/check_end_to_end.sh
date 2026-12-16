@@ -143,6 +143,8 @@ echo "CHECK FOLDER: ${CHECK_DIR}"
 # frozen regression, hybrid-emulator test, FoM convergence). bash -n
 # reads a script and reports syntax errors without running any of it.
 
+check /bin/bash -n "${CORE_DIR:?}/shared_test_units/run_joint_refinement.sh"
+
 for SCRIPT in run_fisher_summaries.sh run_end_to_end.sh run_numerical_accuracy.sh \
     run_frozen_regression.sh run_hybrid_emulator.sh \
     run_fom_convergence.sh publish_run.sh run_uofa.sbatch; do
@@ -165,7 +167,8 @@ done
 for SCRIPT in test_accuracy.py test_w0wa_accuracy.py test_nonlimber.py \
     test_matter_power.py test_scale_cut_diagnostics.py \
     generate_photoz_convention_figure.py nonlimber_settings_scan.py \
-    galaxy_shear_limber_scan.py score_w0wa_broad_baseline.py \
+    galaxy_shear_limber_scan.py nonlimber_joint_refinement.py \
+    score_w0wa_broad_baseline.py \
     nonlimber_boost_scan.py nonlimber_limber_scan.py \
     accuracy_grid_scan.py plot_accuracy_grid_scans.py \
     score_w0wa_table1_post.py cost_diagnostic_table.py \
@@ -197,6 +200,9 @@ check env PYTHONPATH="${PWD}/${CORE_DIR:?}:${PYTHONPATH:-}" \
   "${PYTHON:?}" -m pytest \
   -q \
   -p no:cacheprovider \
+  "${CORE_DIR:?}/shared_test_units/tests/test_nonlimber_joint.py" \
+  "${CORE_DIR:?}/shared_test_units/tests/test_joint_inputs.py" \
+  "${CORE_DIR:?}/shared_test_units/tests/test_joint_sequence.py" \
   "${UNITS:?}" "${STORE_UNITS:?}" "${GUARD_UNITS:?}"
 
 check "${PYTHON:?}" "${DATA_VECTOR_DIR:?}/test_accuracy.py" \

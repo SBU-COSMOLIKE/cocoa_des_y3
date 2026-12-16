@@ -240,8 +240,8 @@ if begin_stage 2 "selections"; then
     --output-dir "${LIMBER_OUT:?}" \
     || { error "STEP FAILED: nonlimber_limber_install"; return 1; }
 
-  # the joint refinement of the cap and the integration level (Tables 6
-  # and 7): records only, written into the run's figures/
+  # Limber against the exact projection for galaxy-galaxy lensing
+  # (adopt_limber_gs) on the N-models points: a record only
   run_step galaxy_shear_limber "${RANKS:?}" \
     "${DATA_VECTOR_DIR:?}/galaxy_shear_limber_scan.py" \
     --mpi \
@@ -396,6 +396,7 @@ if begin_stage 2 "selections"; then
     --output "${RUN_FIGURES_DIR:?}" || warning "TEST FAILED: grid_plot"
 
   # The working copies now hold every MCMC default this stage selects.
+  source "${CORE_DIR:?}/shared_test_units/run_joint_refinement.sh" || return 1
 
 fi
 

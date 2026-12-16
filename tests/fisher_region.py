@@ -719,12 +719,14 @@ def publish_run(run):
     import shutil
 
     from shared_test_units import reference_store
+    from shared_test_units.nonlimber_joint import require_current_record
 
     run = Path(run).resolve()
     source = run / "tests"
     if not source.is_dir():
         raise ValueError(f"{run} has no tests/ folder; it is not a run folder of "
                          "run_end_to_end.sh")
+    require_current_record(project=PROJECT, run=run)
     # Step 1: the reference store
     store = Path(reference_store.STORE_SUBFOLDER)
     copied = 0

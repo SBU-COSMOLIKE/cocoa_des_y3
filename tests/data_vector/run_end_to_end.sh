@@ -735,6 +735,9 @@ if begin_stage 0 "checks"; then
     -o addopts= \
     -q \
     -p no:cacheprovider \
+    "${CORE_DIR:?}/shared_test_units/tests/test_nonlimber_joint.py" \
+    "${CORE_DIR:?}/shared_test_units/tests/test_joint_inputs.py" \
+    "${CORE_DIR:?}/shared_test_units/tests/test_joint_sequence.py" \
     "${CORE_DIR:?}/shared_test_units/tests/test_worker_launches.py" \
     "${CORE_DIR:?}/shared_test_units/tests/test_matter_emulator_draws.py" \
     "${DATA_VECTOR_DIR:?}/test_fisher_inputs.py" \
