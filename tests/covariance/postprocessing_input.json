@@ -1,0 +1,23 @@
+{
+  "source_setting_sha256": "a411d3fee05af680fdbab3fe048b625b31216b7faed2c6d00466f2c5f461e27b",
+  "likelihood": {
+    "accuracyboost": 3,
+    "internal_accuracyboost": 2,
+    "integration_accuracy": 5,
+    "lmax": 200000,
+    "lmax_nonlimber": 225,
+    "nonlimber_accuracyboost": 1.0,
+    "nonlimber_tolerance_gg": 0.001,
+    "nonlimber_tolerance_gs": 0.0002,
+    "kmax_boltzmann": 40.0
+  },
+  "camb": {
+    "halofit_version": "mead2020",
+    "nnu": 3.046,
+    "standard_neutrino_neff": 3.046,
+    "lens_potential_accuracy": 1.0,
+    "AccuracyBoost": 2,
+    "k_per_logint": 50,
+    "kmax": 50
+  }
+}

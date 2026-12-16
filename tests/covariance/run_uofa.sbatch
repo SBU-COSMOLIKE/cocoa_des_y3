@@ -8,7 +8,7 @@
 #SBATCH --ntasks-per-socket=9
 #SBATCH --cpus-per-task=5
 #SBATCH --exclusive
-#SBATCH --time=48:00:00
+#SBATCH --time=05:00:00
 #SBATCH --partition=high_priority
 #SBATCH --qos=user_qos_timeifler
 #SBATCH --account=timeifler
@@ -43,5 +43,6 @@
     NUMEXPR_NUM_THREADS=1
 
   export COCOA_RUN_NAME="${COCOA_RUN_NAME:-${SLURM_JOB_ID:?}}"
+  COVARIANCE_MATRIX_PACKAGES=2
   source projects/des_y3/tests/covariance/run_end_to_end.sh "$@"
 )
