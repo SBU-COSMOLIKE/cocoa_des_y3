@@ -25,7 +25,7 @@
   ],
   "sha256": {
     "prior_25_joint.txt": "078dc3d15abed3c740a4df1198bd0aa764b895bebd33f3867b43088790a29913",
-    "focused_25_joint.txt": "408d8bd7ed169dfb657253829cb7c163a66c1ef127219b256f2d28c9f6a60f97"
+    "focused_25_joint.txt": "ef9b305d2ee081affdeb907d0b6cb3163c13ea04122f61f3a196240b1f45a315"
   },
   "benchmark_at_generation": {
     "file": "benchmark.yaml",
@@ -37,9 +37,9 @@
   },
   "focused": {
     "source": "focused_nuisance_25.npz",
-    "source_sha256": "dfc7f48e6a96e0f1aa23d0f762cd5a15f680f52a2413c3d4cc708915b1c9eaff",
+    "source_sha256": "361590140f4a8ca6d3236922fdde42cb381d8489a9c96a12434b370ad482ce48",
     "original_cosmology_table": "focused_25.txt",
-    "original_cosmology_table_sha256": "647e418b57d46db001efe87e9bd7afa897156d2aba8b0d79c4a92d306109c995",
+    "original_cosmology_table_sha256": "6a858912be2259820e28f9aadf6cf9b4f565dfeb4764da66f405b36dfe3b77ea",
     "region": "reference.json center and bounded_covariance.txt",
     "seed": 10137,
     "proposal_indices": [

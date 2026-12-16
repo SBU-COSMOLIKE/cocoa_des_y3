@@ -1,0 +1,23 @@
+# accuracy grid scan: des_y3 shear_nla, effect pk_z: the postprocessing setting from the broad points
+# script: tests/data_vector/accuracy_grid_scan.py
+# grid: the z nodes of the P(k, z) tables: 105 r nodes in [0, 3) and 34 r + 1 in [3, 49.99] (set_pk_grids)
+# points: chains/data_vector_tests/25057499/tests/fisher_reference/3x2pt/prior_25_joint.txt (sha256 657b09200813f9bcab18956dbf44c6734cf5d617dda6efba78349bf4648e8df4), 25 points
+# CAMB: halofit_version mead2020, nnu 3.046, standard_neutrino_neff 3.046, AccuracyBoost 1.05, k_per_logint 10, kmax 10, N_eff applied 3.046
+# likelihood des_y3.cosmic_shear, shared by every row but for pk_z_refinement: accuracyboost 1.0, integration_accuracy 0, integration_accuracy_ss 1.0, integration_accuracy_gs 1.0, integration_accuracy_gg 1.0, internal_accuracyboost 1.0, nonlimber_accuracyboost 1.0, lmax_nonlimber 225, nonlimber_tolerance_gg 0.002, nonlimber_tolerance_gs 0.01, nonlimber_zmax 4.0, pk_z_refinement 1, pk_k_refinement 1, fastpt_refinement 1, lensing_efficiency_refinement 1, kmax_boltzmann 5.0, lmax 50000, IA_model 0
+# threads: 5 OpenMP per process, 18 process(es)
+# reference: pk_z_refinement 8; finer reference pk_z_refinement 16
+# delta chi2 = (d - d_ref)^T C^-1 (d - d_ref), C^-1 the masked inverse covariance; '>= 0.2' counts the points at or above 0.2
+# time: one table refresh and one cosmolike data vector, mean +- standard error over the points, at 5 threads only; reported only
+# A/B/A at the first point: 1, 8, 1: the two 1 vectors are identical bit for bit; 8 differs from them
+
+| setting | role | max / median / >= 0.2 | time [ms] |
+|---|---|---|---|
+| 1 | candidate | 8.95e-06 / 4.49e-07 / 0 of 25 | 36.3 +- 0.4 |
+| 2 | candidate | 5.11e-07 / 2.15e-08 / 0 of 25 | 64.4 +- 0.4 |
+| 4 | candidate | 2.05e-08 / 1.08e-09 / 0 of 25 | 123.0 +- 0.8 |
+| 8 | reference | 0 / 0 / 0 of 25 | 240.4 +- 1.2 |
+| 16 | finer reference: the reference's own error, no limit | 1.42e-09 / 6.53e-11 / 0 of 25 | 479.4 +- 1.9 |
+
+# rule: the first of 1; 2; 4, from 1 (the MCMC setting of pk_z_shear_focused.txt), with delta chi2 < 0.2 at every one of the 25 points; none passing selects nothing
+# reference to finer: 8 against 16: maximum delta chi2 1.419e-09, median 6.532e-11; reported, no limit
+# selected postprocessing setting: pk_z_refinement 1

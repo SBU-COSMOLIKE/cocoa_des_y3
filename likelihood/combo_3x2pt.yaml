@@ -48,10 +48,10 @@ lensing_efficiency_refinement: 1
 # multipoles, slower; accuracyboost above 1 tightens it (2 gives a third). 0 = never
 # switch, the Fisher setting (a moving switch point puts jumps in the derivatives);
 # used only when adopt_limber_gg: 0
-nonlimber_tolerance_gg: 0.002
+nonlimber_tolerance_gg: 0.001
 # nonlimber_tolerance_gs: the same switch for galaxy-galaxy lensing (0.01 = 1%);
 # used only when adopt_limber_gs: 0
-nonlimber_tolerance_gs: 0.01
+nonlimber_tolerance_gs: 0.0002
 # lmax_nonlimber: galaxy clustering and galaxy-galaxy lensing use the exact
 # (non-Limber, FKEM) C_ell below this multipole, Limber above (core default 150).
 # Larger = more exact multipoles, slower;

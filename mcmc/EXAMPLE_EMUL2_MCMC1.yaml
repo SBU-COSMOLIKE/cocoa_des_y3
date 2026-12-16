@@ -21,7 +21,7 @@ likelihood:
     # shear: 0 -> 96, 1 -> 128, 2 -> 256, 3 -> 512, ...; galaxy-galaxy lensing: 0 -> 64,
     # then the same). More nodes = more accurate, slower. accuracyboost, the global
     # knob for CosmoLike's tables, does not change these node counts
-    integration_accuracy: 1
+    integration_accuracy: 0
 
     # table limits
     # the options below are used only when use_emulator: 0 or 2

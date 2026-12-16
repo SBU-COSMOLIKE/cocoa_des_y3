@@ -1,0 +1,23 @@
+# accuracy grid scan: des_y3 shear_nla, effect pk_z: the MCMC setting from the focused points
+# script: tests/data_vector/accuracy_grid_scan.py
+# grid: the z nodes of the P(k, z) tables: 105 r nodes in [0, 3) and 34 r + 1 in [3, 49.99] (set_pk_grids)
+# points: chains/data_vector_tests/25057499/tests/fisher_reference/focused_nuisance_25.npz (sha256 361590140f4a8ca6d3236922fdde42cb381d8489a9c96a12434b370ad482ce48), 25 points
+# CAMB: halofit_version mead2020, nnu 3.046, standard_neutrino_neff 3.046, AccuracyBoost 1.05, k_per_logint 10, kmax 10, N_eff applied 3.046
+# likelihood des_y3.cosmic_shear, shared by every row but for pk_z_refinement: accuracyboost 1.0, integration_accuracy 0, integration_accuracy_ss 1.0, integration_accuracy_gs 1.0, integration_accuracy_gg 1.0, internal_accuracyboost 1.0, nonlimber_accuracyboost 1.0, lmax_nonlimber 225, nonlimber_tolerance_gg 0.002, nonlimber_tolerance_gs 0.01, nonlimber_zmax 4.0, pk_z_refinement 1, pk_k_refinement 1, fastpt_refinement 1, lensing_efficiency_refinement 1, kmax_boltzmann 5.0, lmax 50000, IA_model 0
+# threads: 5 OpenMP per process, 18 process(es)
+# reference: pk_z_refinement 8; finer reference pk_z_refinement 16
+# delta chi2 = (d - d_ref)^T C^-1 (d - d_ref), C^-1 the masked inverse covariance; '>= 0.2' counts the points at or above 0.2
+# time: one table refresh and one cosmolike data vector, mean +- standard error over the points, at 5 threads only; reported only
+# A/B/A at the first point: 1, 8, 1: the two 1 vectors are identical bit for bit; 8 differs from them
+
+| setting | role | max / median / >= 0.2 | time [ms] |
+|---|---|---|---|
+| 1 | candidate | 8.89e-07 / 1.61e-07 / 0 of 25 | 36.4 +- 0.3 |
+| 2 | candidate | 4.92e-08 / 8.27e-09 / 0 of 25 | 65.3 +- 0.5 |
+| 4 | candidate | 5.13e-09 / 3.86e-10 / 0 of 25 | 123.9 +- 0.6 |
+| 8 | reference | 0 / 0 / 0 of 25 | 241.3 +- 1.4 |
+| 16 | finer reference: the reference's own error, no limit | 1.26e-09 / 2.73e-11 / 0 of 25 | 482.4 +- 2.8 |
+
+# rule: the first of 1; 2; 4, from 1 (the first candidate), with delta chi2 < 0.2 at every one of the 25 points; none passing selects nothing
+# reference to finer: 8 against 16: maximum delta chi2 1.262e-09, median 2.727e-11; reported, no limit
+# selected MCMC setting: pk_z_refinement 1

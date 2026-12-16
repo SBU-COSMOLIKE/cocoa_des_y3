@@ -1,0 +1,655 @@
+{
+  "probe": "shear",
+  "reference": "finer",
+  "bank": "25 broad w0wa points from the matched MCMC prior",
+  "baseline": "Lambda-CDM MCMC numerical controls on w0wa coordinates",
+  "point_bank_sha256": "522ea6791c419273b6c42fd28e19d4d19df22e58709df4c6619f0d1a54e00649",
+  "baseline_controls": {
+    "likelihood": {
+      "path": "./external_modules/data/des_y3",
+      "data_file": "des_y3_real.dataset",
+      "accuracyboost": 1.0,
+      "internal_accuracyboost": 1.0,
+      "nonlimber_accuracyboost": 1.0,
+      "nonlimber_zmax": 4.0,
+      "pk_z_refinement": 1,
+      "pk_k_refinement": 1,
+      "fastpt_refinement": 1,
+      "lensing_efficiency_refinement": 1,
+      "nonlimber_tolerance_gg": 0.002,
+      "nonlimber_tolerance_gs": 0.01,
+      "lmax_nonlimber": 225,
+      "integration_accuracy": 0,
+      "integration_accuracy_ss": 1.0,
+      "integration_accuracy_gs": 1.0,
+      "integration_accuracy_gg": 1.0,
+      "photoz_histogram_akima": 0,
+      "photoz_histogram_akima_factor": 3,
+      "photoz_interpolation_type": 0,
+      "photoz_zmid_convention": 0,
+      "adopt_limber_gs": 1,
+      "adopt_limber_gg": 0,
+      "include_HOD_GX": 0,
+      "include_halo_IA": 0,
+      "nonlimber_lowrank_gg": 0,
+      "nonlimber_lowrank_rank": 5,
+      "nonlimber_lowrank_lmax": 150,
+      "lmax": 50000,
+      "kmax_boltzmann": 5.0,
+      "growth_k": 0.05,
+      "speed": 5,
+      "use_emulator": 0,
+      "debug": false,
+      "non_linear_emul": 2,
+      "external_nz_modeling": 0,
+      "IA_redshift_evolution": 3,
+      "IA_model": 1,
+      "IA_code": 0,
+      "use_baryon_pca": false,
+      "add_baryons_on_dv": false,
+      "which_bsims_add_on_dv": "antilles-2",
+      "create_baryon_pca": false,
+      "baryon_pca_select_sims": "antilles-2-99/antilles-101-378/antilles-380-400",
+      "filename_baryon_pca": "./projects/des_y3/chains/pca.txt",
+      "external_baryon_suppression": false,
+      "print_datavector": false,
+      "print_datavector_file": "./projects/des_y3/chains/theory.modelvector",
+      "params": {
+        "DES_DZ_S1": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.018
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.018
+          },
+          "proposal": 0.005,
+          "latex": "\\Delta z_\\mathrm{s,DES}^1"
+        },
+        "DES_DZ_S2": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.015
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.015
+          },
+          "proposal": 0.005,
+          "latex": "\\Delta z_\\mathrm{s,DES}^2"
+        },
+        "DES_DZ_S3": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.011
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.011
+          },
+          "proposal": 0.005,
+          "latex": "\\Delta z_\\mathrm{s,DES}^3"
+        },
+        "DES_DZ_S4": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.017
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.017
+          },
+          "proposal": 0.005,
+          "latex": "\\Delta z_\\mathrm{s,DES}^4"
+        },
+        "DES_A1_1": {
+          "prior": {
+            "min": -5,
+            "max": 5
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.7,
+            "scale": 0.5
+          },
+          "proposal": 0.5,
+          "latex": "A_\\mathrm{1-IA,DES}^1"
+        },
+        "DES_A1_2": {
+          "prior": {
+            "min": -5,
+            "max": 5
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": -1.7,
+            "scale": 0.5
+          },
+          "proposal": 0.5,
+          "latex": "A_\\mathrm{1-IA,DES}^2"
+        },
+        "DES_A1_3": {
+          "value": 0,
+          "latex": "A_\\mathrm{1-IA,DES}^3"
+        },
+        "DES_A1_4": {
+          "value": 0,
+          "latex": "A_\\mathrm{1-IA,DES}^4"
+        },
+        "DES_A2_1": {
+          "prior": {
+            "min": -5,
+            "max": 5
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": -1.36,
+            "scale": 0.5
+          },
+          "proposal": 0.5,
+          "latex": "A_\\mathrm{2-IA,DES}^1"
+        },
+        "DES_A2_2": {
+          "prior": {
+            "min": -5,
+            "max": 5
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": -2.5,
+            "scale": 0.5
+          },
+          "proposal": 0.5,
+          "latex": "A_\\mathrm{2-IA,DES}^2"
+        },
+        "DES_A2_3": {
+          "value": 0,
+          "latex": "A_\\mathrm{2-IA,DES}^3"
+        },
+        "DES_A2_4": {
+          "value": 0,
+          "latex": "A_\\mathrm{2-IA,DES}^4"
+        },
+        "DES_BTA_1": {
+          "prior": {
+            "min": 0,
+            "max": 2
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 1,
+            "scale": 0.15
+          },
+          "proposal": 0.1,
+          "latex": "A_\\mathrm{BTA-IA,DES}^1"
+        },
+        "DES_BTA_2": {
+          "value": 0,
+          "latex": "A_\\mathrm{BTA-IA,DES}^2"
+        },
+        "DES_BTA_3": {
+          "value": 0,
+          "latex": "A_\\mathrm{BTA-IA,DES}^3"
+        },
+        "DES_BTA_4": {
+          "value": 0,
+          "latex": "A_\\mathrm{BTA-IA,DES}^4"
+        },
+        "DES_M1": {
+          "prior": {
+            "dist": "norm",
+            "loc": -0.006,
+            "scale": 0.009
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": -0.006,
+            "scale": 0.009
+          },
+          "proposal": 0.004,
+          "latex": "m_\\mathrm{DES}^1"
+        },
+        "DES_M2": {
+          "prior": {
+            "dist": "norm",
+            "loc": -0.02,
+            "scale": 0.008
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": -0.02,
+            "scale": 0.008
+          },
+          "proposal": 0.004,
+          "latex": "m_\\mathrm{DES}^2"
+        },
+        "DES_M3": {
+          "prior": {
+            "dist": "norm",
+            "loc": -0.024,
+            "scale": 0.008
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": -0.024,
+            "scale": 0.008
+          },
+          "proposal": 0.004,
+          "latex": "m_\\mathrm{DES}^3"
+        },
+        "DES_M4": {
+          "prior": {
+            "dist": "norm",
+            "loc": -0.037,
+            "scale": 0.008
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": -0.037,
+            "scale": 0.008
+          },
+          "proposal": 0.003,
+          "latex": "m_\\mathrm{DES}^4"
+        },
+        "DES_BARYON_Q1": {
+          "value": 0.0,
+          "latex": "Q1_\\mathrm{DES}^1"
+        },
+        "DES_BARYON_Q2": {
+          "value": 0.0,
+          "latex": "Q2_\\mathrm{DES}^2"
+        },
+        "DES_BARYON_Q3": {
+          "value": 0.0,
+          "latex": "Q3_\\mathrm{DES}^3"
+        },
+        "DES_BARYON_Q4": {
+          "value": 0.0,
+          "latex": "Q4_\\mathrm{DES}^4"
+        }
+      },
+      "type": [],
+      "stop_at_error": false,
+      "version": null
+    },
+    "camb": {
+      "halofit_version": "mead2020",
+      "AccuracyBoost": 1.05,
+      "lens_potential_accuracy": 1.0,
+      "kmax": 10,
+      "k_per_logint": 10,
+      "nnu": 3.046,
+      "standard_neutrino_neff": 3.046,
+      "num_massive_neutrinos": 1,
+      "dark_energy_model": "ppf",
+      "accurate_massive_neutrino_transfers": false,
+      "neutrino_hierarchy": "degenerate",
+      "MassiveNuMethod": "Nu_best",
+      "meffsterile": 0.0,
+      "TCMB": 2.7255,
+      "bbn_predictor": "PRIMAT_Yp_DH_ErrorMC_2021.dat",
+      "Alens": 1.0,
+      "omk": 0.0,
+      "recombination_model": "Recfast",
+      "reionization_model": "TanhReionization",
+      "non_linear_model": "Halofit",
+      "initial_power_model": "InitialPowerLaw",
+      "lSampleBoost": 1.0,
+      "lAccuracyBoost": 1.0,
+      "DoLateRadTruncation": true,
+      "lens_margin": 150,
+      "k_eta_fac": 2.5,
+      "lens_k_eta_reference": 18000.0
+    }
+  },
+  "reference_controls": {
+    "likelihood": {
+      "path": "./external_modules/data/des_y3",
+      "data_file": "des_y3_real.dataset",
+      "accuracyboost": 3,
+      "internal_accuracyboost": 2,
+      "nonlimber_accuracyboost": 1.0,
+      "nonlimber_zmax": 4.0,
+      "pk_z_refinement": 1,
+      "pk_k_refinement": 1,
+      "fastpt_refinement": 1,
+      "lensing_efficiency_refinement": 1,
+      "nonlimber_tolerance_gg": 0.002,
+      "nonlimber_tolerance_gs": 0.01,
+      "lmax_nonlimber": 225,
+      "integration_accuracy": 10,
+      "integration_accuracy_ss": 2.0,
+      "integration_accuracy_gs": 2.0,
+      "integration_accuracy_gg": 2.0,
+      "photoz_histogram_akima": 0,
+      "photoz_histogram_akima_factor": 3,
+      "photoz_interpolation_type": 0,
+      "photoz_zmid_convention": 0,
+      "adopt_limber_gs": 1,
+      "adopt_limber_gg": 0,
+      "include_HOD_GX": 0,
+      "include_halo_IA": 0,
+      "nonlimber_lowrank_gg": 0,
+      "nonlimber_lowrank_rank": 5,
+      "nonlimber_lowrank_lmax": 150,
+      "lmax": 200000,
+      "kmax_boltzmann": 60.0,
+      "growth_k": 0.05,
+      "speed": 5,
+      "use_emulator": 0,
+      "debug": false,
+      "non_linear_emul": 2,
+      "external_nz_modeling": 0,
+      "IA_redshift_evolution": 3,
+      "IA_model": 1,
+      "IA_code": 0,
+      "use_baryon_pca": false,
+      "add_baryons_on_dv": false,
+      "which_bsims_add_on_dv": "antilles-2",
+      "create_baryon_pca": false,
+      "baryon_pca_select_sims": "antilles-2-99/antilles-101-378/antilles-380-400",
+      "filename_baryon_pca": "./projects/des_y3/chains/pca.txt",
+      "external_baryon_suppression": false,
+      "print_datavector": false,
+      "print_datavector_file": "./projects/des_y3/chains/theory.modelvector",
+      "params": {
+        "DES_DZ_S1": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.018
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.018
+          },
+          "proposal": 0.005,
+          "latex": "\\Delta z_\\mathrm{s,DES}^1"
+        },
+        "DES_DZ_S2": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.015
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.015
+          },
+          "proposal": 0.005,
+          "latex": "\\Delta z_\\mathrm{s,DES}^2"
+        },
+        "DES_DZ_S3": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.011
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.011
+          },
+          "proposal": 0.005,
+          "latex": "\\Delta z_\\mathrm{s,DES}^3"
+        },
+        "DES_DZ_S4": {
+          "prior": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.017
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.0,
+            "scale": 0.017
+          },
+          "proposal": 0.005,
+          "latex": "\\Delta z_\\mathrm{s,DES}^4"
+        },
+        "DES_A1_1": {
+          "prior": {
+            "min": -5,
+            "max": 5
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 0.7,
+            "scale": 0.5
+          },
+          "proposal": 0.5,
+          "latex": "A_\\mathrm{1-IA,DES}^1"
+        },
+        "DES_A1_2": {
+          "prior": {
+            "min": -5,
+            "max": 5
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": -1.7,
+            "scale": 0.5
+          },
+          "proposal": 0.5,
+          "latex": "A_\\mathrm{1-IA,DES}^2"
+        },
+        "DES_A1_3": {
+          "value": 0,
+          "latex": "A_\\mathrm{1-IA,DES}^3"
+        },
+        "DES_A1_4": {
+          "value": 0,
+          "latex": "A_\\mathrm{1-IA,DES}^4"
+        },
+        "DES_A2_1": {
+          "prior": {
+            "min": -5,
+            "max": 5
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": -1.36,
+            "scale": 0.5
+          },
+          "proposal": 0.5,
+          "latex": "A_\\mathrm{2-IA,DES}^1"
+        },
+        "DES_A2_2": {
+          "prior": {
+            "min": -5,
+            "max": 5
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": -2.5,
+            "scale": 0.5
+          },
+          "proposal": 0.5,
+          "latex": "A_\\mathrm{2-IA,DES}^2"
+        },
+        "DES_A2_3": {
+          "value": 0,
+          "latex": "A_\\mathrm{2-IA,DES}^3"
+        },
+        "DES_A2_4": {
+          "value": 0,
+          "latex": "A_\\mathrm{2-IA,DES}^4"
+        },
+        "DES_BTA_1": {
+          "prior": {
+            "min": 0,
+            "max": 2
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": 1,
+            "scale": 0.15
+          },
+          "proposal": 0.1,
+          "latex": "A_\\mathrm{BTA-IA,DES}^1"
+        },
+        "DES_BTA_2": {
+          "value": 0,
+          "latex": "A_\\mathrm{BTA-IA,DES}^2"
+        },
+        "DES_BTA_3": {
+          "value": 0,
+          "latex": "A_\\mathrm{BTA-IA,DES}^3"
+        },
+        "DES_BTA_4": {
+          "value": 0,
+          "latex": "A_\\mathrm{BTA-IA,DES}^4"
+        },
+        "DES_M1": {
+          "prior": {
+            "dist": "norm",
+            "loc": -0.006,
+            "scale": 0.009
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": -0.006,
+            "scale": 0.009
+          },
+          "proposal": 0.004,
+          "latex": "m_\\mathrm{DES}^1"
+        },
+        "DES_M2": {
+          "prior": {
+            "dist": "norm",
+            "loc": -0.02,
+            "scale": 0.008
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": -0.02,
+            "scale": 0.008
+          },
+          "proposal": 0.004,
+          "latex": "m_\\mathrm{DES}^2"
+        },
+        "DES_M3": {
+          "prior": {
+            "dist": "norm",
+            "loc": -0.024,
+            "scale": 0.008
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": -0.024,
+            "scale": 0.008
+          },
+          "proposal": 0.004,
+          "latex": "m_\\mathrm{DES}^3"
+        },
+        "DES_M4": {
+          "prior": {
+            "dist": "norm",
+            "loc": -0.037,
+            "scale": 0.008
+          },
+          "ref": {
+            "dist": "norm",
+            "loc": -0.037,
+            "scale": 0.008
+          },
+          "proposal": 0.003,
+          "latex": "m_\\mathrm{DES}^4"
+        },
+        "DES_BARYON_Q1": {
+          "value": 0.0,
+          "latex": "Q1_\\mathrm{DES}^1"
+        },
+        "DES_BARYON_Q2": {
+          "value": 0.0,
+          "latex": "Q2_\\mathrm{DES}^2"
+        },
+        "DES_BARYON_Q3": {
+          "value": 0.0,
+          "latex": "Q3_\\mathrm{DES}^3"
+        },
+        "DES_BARYON_Q4": {
+          "value": 0.0,
+          "latex": "Q4_\\mathrm{DES}^4"
+        }
+      },
+      "type": [],
+      "stop_at_error": false,
+      "version": null
+    },
+    "camb": {
+      "halofit_version": "mead2020",
+      "AccuracyBoost": 3,
+      "lens_potential_accuracy": 1.0,
+      "kmax": 70,
+      "k_per_logint": 70,
+      "nnu": 3.046,
+      "standard_neutrino_neff": 3.046,
+      "num_massive_neutrinos": 1,
+      "dark_energy_model": "ppf",
+      "accurate_massive_neutrino_transfers": false,
+      "neutrino_hierarchy": "degenerate",
+      "MassiveNuMethod": "Nu_best",
+      "meffsterile": 0.0,
+      "TCMB": 2.7255,
+      "bbn_predictor": "PRIMAT_Yp_DH_ErrorMC_2021.dat",
+      "Alens": 1.0,
+      "omk": 0.0,
+      "recombination_model": "Recfast",
+      "reionization_model": "TanhReionization",
+      "non_linear_model": "Halofit",
+      "initial_power_model": "InitialPowerLaw",
+      "lSampleBoost": 1.0,
+      "lAccuracyBoost": 1.0,
+      "DoLateRadTruncation": true,
+      "lens_margin": 150,
+      "k_eta_fac": 2.5,
+      "lens_k_eta_reference": 18000.0
+    }
+  },
+  "threshold": 0.2,
+  "failures": 8,
+  "maximum_delta_chi2": 1509.6361950301903,
+  "draws_improved_by_selected": 0,
+  "median_delta_chi2_reduction": 0.0,
+  "largest_delta_chi2_reduction": 0.0,
+  "largest_delta_chi2_increase": 0.0,
+  "delta_chi2": [
+    0.16406071374069417,
+    0.004656277796233689,
+    4.154215439486486,
+    0.2410644926110818,
+    0.6942970894636077,
+    0.025853244447749363,
+    1509.6361950301903,
+    0.10765391910130104,
+    0.020109585418144265,
+    8.837649725314288,
+    0.004060922621908927,
+    0.004920102054427776,
+    0.16825736716736228,
+    0.048473470346985605,
+    0.022121099248545377,
+    0.00169168489541059,
+    40.56914346151896,
+    0.038384607501252735,
+    0.04656485750275865,
+    0.0027361981164186464,
+    0.004103721303639684,
+    0.6489677387646946,
+    0.09987690289556962,
+    0.008360731225868345,
+    0.8323847295010441
+  ]
+}

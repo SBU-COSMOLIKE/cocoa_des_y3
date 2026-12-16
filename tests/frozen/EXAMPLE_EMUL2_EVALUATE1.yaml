@@ -1,55 +1,63 @@
-# DES Y3 cosmic shear on des_y3_real.dataset with TATT intrinsic alignments.
-# LCDM: w0 = -1 and wa = 0 fixed, on the w0wa networks of the hybrid emulators.
-timing: True
-debug: False
-stop_at_error: True
-
+# Baseline copy of EXAMPLE_EMUL2_EVALUATE1.yaml for the tests: every CosmoLike and CAMB setting stated.
+# Changed only by reviewed developer edits; no test run or user script writes it.
+timing: true
+debug: false
+stop_at_error: true
 likelihood:
   des_y3.cosmic_shear:
-    # every option not listed here takes the value of likelihood/cosmic_shear.yaml (see its comments)
-    # path: the folder with this project's data (the .dataset file and the files it names)
     path: ./external_modules/data/des_y3
-    # data_file: the .dataset file naming the data vector, covariance, n(z) files and mask
     data_file: des_y3_real.dataset
-
-    # numerical accuracy
-    # the options below are used only when use_emulator: 0 or 2
-    # integration_accuracy: how many quadrature nodes the line-of-sight integrals use.
-    # Each C_ell is an integral over comoving distance, computed as a weighted sum of the
-    # integrand at fixed Gauss-Legendre nodes. This integer is a level on a ladder of
-    # base node counts; every probe uses the same level, on its own ladder (cosmic
-    # shear: 0 -> 96, 1 -> 128, 2 -> 256, 3 -> 512, ...; galaxy-galaxy lensing: 0 -> 64,
-    # then the same). More nodes = more accurate, slower. accuracyboost, the global
-    # knob for CosmoLike's tables, does not change these node counts
-    integration_accuracy: 1
-
-    # table limits
-    # the options below are used only when use_emulator: 0 or 2
-    # kmax_boltzmann: largest wavenumber [1/Mpc] of the P(k, z) asked of CAMB (or the
-    # emulator), times accuracyboost; CosmoLike extrapolates P(k) above it. It raises
-    # the camb block's kmax when larger
+    accuracyboost: 1.0
+    internal_accuracyboost: 1.0
+    nonlimber_accuracyboost: 1.0
+    nonlimber_zmax: 4.0
+    pk_z_refinement: 1
+    pk_k_refinement: 1
+    fastpt_refinement: 1
+    lensing_efficiency_refinement: 1
+    nonlimber_tolerance_gg: 0.002
+    nonlimber_tolerance_gs: 0.01
+    lmax_nonlimber: 225
+    integration_accuracy: 0
+    integration_accuracy_ss: 1.0
+    integration_accuracy_gs: 1.0
+    integration_accuracy_gg: 1.0
+    photoz_histogram_akima: 0
+    photoz_histogram_akima_factor: 3
+    photoz_interpolation_type: 0
+    photoz_zmid_convention: 0
+    adopt_limber_gs: 1
+    adopt_limber_gg: 0
+    include_HOD_GX: 0
+    include_halo_IA: 0
+    nonlimber_lowrank_gg: 0
+    nonlimber_lowrank_rank: 5
+    nonlimber_lowrank_lmax: 150
+    lmax: 50000
     kmax_boltzmann: 5.0
-
-    # theory route and run options
-    # use_emulator: theory route: 0 = Boltzmann code, 1 = data-vector emulators,
-    # 2 = hybrid (emulated background and P(k), CosmoLike projections)
+    growth_k: 0.05
+    speed: 5
     use_emulator: 2
-
-    # intrinsic alignments
-    # the options below are used only when use_emulator: 0 or 2
-    # IA_model: 0 = NLA, 1 = TATT
+    debug: false
+    non_linear_emul: 2
+    external_nz_modeling: 0
+    IA_redshift_evolution: 3
     IA_model: 1
-
+    IA_code: 0
+    use_baryon_pca: false
+    add_baryons_on_dv: false
+    which_bsims_add_on_dv: antilles-2
+    create_baryon_pca: false
+    baryon_pca_select_sims: antilles-2-99/antilles-101-378/antilles-380-400
+    filename_baryon_pca: ./projects/des_y3/chains/pca.txt
+    external_baryon_suppression: false
+    print_datavector: false
+    print_datavector_file: ./projects/des_y3/chains/theory.modelvector
 prior:
-  emulator_omegabh2_cap: "lambda omegab, H0: 0.0 if omegab*(H0/100)**2 < 0.035 else -np.inf"
-  # ns inside the training box of emulmps/npce_emul and w0wa_mead2020 (metadata.joblib)
-  emulator_ns_cap: "lambda ns: 0.0 if ns <= 1.0625 else -np.inf"
-  # w0 inside the range where the w0wa H(z) network of emulbaosn (BAO_SN_RES/w0wa)
-  # is accurate; the sampled prior on w stays the survey prior
-  emulator_w_cap: "lambda w: 0.0 if w >= -1.35 else -np.inf"
-  # w0 + wa inside the range where the same network is accurate
-  emulator_w0pwa_cap: "lambda w0pwa: 0.0 if w0pwa <= -0.7 else -np.inf"
-
+  emulator_omegabh2_cap: 'lambda omegab, H0: 0.0 if omegab*(H0/100)**2 < 0.035 else -np.inf'
+  emulator_ns_cap: 'lambda ns: 0.0 if ns <= 1.0625 else -np.inf'
+  emulator_w_cap: 'lambda w: 0.0 if w >= -1.35 else -np.inf'
+  emulator_w0pwa_cap: 'lambda w0pwa: 0.0 if w0pwa <= -0.7 else -np.inf'
 params:
   As_1e9:
     prior:
@@ -111,7 +119,7 @@ params:
   wa:
     value: 'lambda w0pwa, w: w0pwa - w'
     derived: false
-    latex: 'w_{a,\mathrm{DE}}'
+    latex: w_{a,\mathrm{DE}}
   mnu:
     value: 0.06
   omegabh2:
@@ -123,12 +131,6 @@ params:
   As:
     value: 'lambda As_1e9: 1e-9 * As_1e9'
     latex: A_\mathrm{s}
-  # ----------------------------------------------------------------------------
-  # DES-Y3 CS nuisance parameter start
-  # ----------------------------------------------------------------------------
-  # ----------------------------------------------------------------------------
-  # DES-Y3 SOURCE VALUES FROM TABLE I, PAGE 11 of 2105.13549
-  # ----------------------------------------------------------------------------
   DES_DZ_S1:
     prior:
       dist: norm
@@ -220,7 +222,7 @@ params:
   DES_A1_1:
     prior:
       min: -5
-      max:  5
+      max: 5
     ref:
       dist: norm
       loc: 0.7
@@ -230,7 +232,7 @@ params:
   DES_A1_2:
     prior:
       min: -5
-      max:  5
+      max: 5
     ref:
       dist: norm
       loc: -1.7
@@ -240,7 +242,7 @@ params:
   DES_A2_1:
     prior:
       min: -5
-      max:  5
+      max: 5
     ref:
       dist: norm
       loc: -1.36
@@ -250,7 +252,7 @@ params:
   DES_A2_2:
     prior:
       min: -5
-      max:  5
+      max: 5
     ref:
       dist: norm
       loc: -2.5
@@ -266,87 +268,81 @@ params:
       loc: 1
       scale: 0.15
     proposal: 0.1
-
 theory:
-  # emulrdrag: Gaussian-process emulator of the sound horizon at the drag epoch r_drag
   emulrdrag:
     path: ./cobaya/cobaya/theories/
-    provides: ['rdrag']
+    provides:
+    - rdrag
     extra_args:
-      file: ['external_modules/data/emultrf/BAO_SN_RES/emul_lcdm_rdrag_GP.joblib']
-      extra: ['external_modules/data/emultrf/BAO_SN_RES/extra_lcdm_rdrag.npy']
-      ord: [['omegabh2','omegach2']]
-  # emulbaosn: neural emulators of the background expansion (distances and H(z))
+      file:
+      - external_modules/data/emultrf/BAO_SN_RES/emul_lcdm_rdrag_GP.joblib
+      extra:
+      - external_modules/data/emultrf/BAO_SN_RES/extra_lcdm_rdrag.npy
+      ord:
+      - - omegabh2
+        - omegach2
   emulbaosn:
     path: ./cobaya/cobaya/theories/
-    stop_at_error: True
-    provides: ['comoving_radial_distance', 'angular_diameter_distance', 'Hubble']
+    stop_at_error: true
+    provides:
+    - comoving_radial_distance
+    - angular_diameter_distance
+    - Hubble
     extra_args:
-      # device: the torch device ("cpu"; "cuda" only when asked for and available)
-      device: "cpu"
-      file:  [None, 'external_modules/data/emultrf/BAO_SN_RES/w0wa/emul_w0wa_H.pt']
-      extra: [None, 'external_modules/data/emultrf/BAO_SN_RES/w0wa/extra_w0wa_H.npy']
-      ord: [None, ['omegam','H0','w','wa']]
-      extrapar: [{'MLA': 'INT', 'ZMIN' : 0.0001, 'ZMAX' : 3, 'NZ' : 600},
-                 {'MLA': 'ResMLP', 'offset' : 0.0, 'INTDIM' : 4, 'NLAYER' : 6,
-                  'TMAT': 'external_modules/data/emultrf/BAO_SN_RES/w0wa/PCA_w0wa_H.npy',
-                  'ZLIN': 'external_modules/data/emultrf/BAO_SN_RES/w0wa/z_lin_w0wa.npy'}]
-  # emulmps: neural emulators of the linear P(k) and the nonlinear boost
+      device: cpu
+      file:
+      - None
+      - external_modules/data/emultrf/BAO_SN_RES/w0wa/emul_w0wa_H.pt
+      extra:
+      - None
+      - external_modules/data/emultrf/BAO_SN_RES/w0wa/extra_w0wa_H.npy
+      ord:
+      - None
+      - - omegam
+        - H0
+        - w
+        - wa
+      extrapar:
+      - MLA: INT
+        ZMIN: 0.0001
+        ZMAX: 3
+        NZ: 600
+      - MLA: ResMLP
+        offset: 0.0
+        INTDIM: 4
+        NLAYER: 6
+        TMAT: external_modules/data/emultrf/BAO_SN_RES/w0wa/PCA_w0wa_H.npy
+        ZLIN: external_modules/data/emultrf/BAO_SN_RES/w0wa/z_lin_w0wa.npy
   emulmps:
     path: ./cobaya/cobaya/theories/
-    stop_at_error: True
-    provides: ['Pk_interpolator', 'Pk_grid', 'sigma8']
+    stop_at_error: true
+    provides:
+    - Pk_interpolator
+    - Pk_grid
+    - sigma8
     extra_args:
-      # model_file, metadata_file: the trained linear-P(k) emulator and its metadata bundle
-      model_file: "external_modules/data/emultrf/emulmps/npce_emul/emulator_npce.keras"
-      metadata_file: "external_modules/data/emultrf/emulmps/npce_emul/metadata.joblib"
-      # nl_model_file, nl_metadata_file: the trained nonlinear-boost emulator and its
-      # metadata bundle
-      nl_model_file: "external_modules/data/emultrf/emulmps/w0wa_mead2020/emulator_mead2020.keras"
-      nl_metadata_file: "external_modules/data/emultrf/emulmps/w0wa_mead2020/metadata.joblib"
-      # cold_power: eisenstein_hu = approximate the linear cold (CDM+baryon) power from
-      # the total P(k) of the same massive-neutrino cosmology
+      model_file: external_modules/data/emultrf/emulmps/npce_emul/emulator_npce.keras
+      metadata_file: external_modules/data/emultrf/emulmps/npce_emul/metadata.joblib
+      nl_model_file: external_modules/data/emultrf/emulmps/w0wa_mead2020/emulator_mead2020.keras
+      nl_metadata_file: external_modules/data/emultrf/emulmps/w0wa_mead2020/metadata.joblib
       cold_power: eisenstein_hu
-      # cold_neutrino_species: equal-mass neutrino species (1, 2 or 3) assumed in that
-      # cold/total ratio; 1 matches this training set
       cold_neutrino_species: 1
-      # use_syren: debug switch, keep false. syren is a set of short analytic formulas for
-      # the linear P(k) (Bartlett et al. 2023, arXiv:2311.15865) and the halofit nonlinear
-      # boost (syren-halofit, Bartlett et al. 2024, arXiv:2402.17492). The emulator uses
-      # them as a baseline: each neural network learns only the small correction to syren
-      # (P = syren x exp(network output)), which is easier to learn than P(k) itself.
-      # true = skip the networks and return the bare syren formulas (debugging only)
-      use_syren: False
-      # param_order: the cosmological parameters the emulator reads from cobaya, in
-      # training order
-      param_order: ["As_1e9", "ns", "H0", "omegab", "omegam", 'w', 'wa']
-      # emulmps defaults, pinned so an emulmps update cannot change them
-      # nonlinear_method: reserved label for a symbolic fallback; no effect on the
-      # computation today
-      nonlinear_method: "halofit+"
-      # kmax_cut: drop emulator k modes above this value [1/Mpc]
+      use_syren: false
+      param_order:
+      - As_1e9
+      - ns
+      - H0
+      - omegab
+      - omegam
+      - w
+      - wa
+      nonlinear_method: halofit+
       kmax_cut: 50.0
-      # lin_source: the linear P(k) handed over: emul = the trained emulator,
-      # camb = hybrid debugging
-      lin_source: "emul"
-      # boost_source: the nonlinear boost applied: emul = the trained emulator,
-      # camb = hybrid debugging
-      boost_source: "emul"
-      # fixed_params: training values of parameters absent from param_order
-      fixed_params: {HMCode_logT_AGN: 7.8, mnu: 0.06}
-#  NOTE: under TATT with IA_code: 1 the fastpt defaults are the
-#  converged two-grid configuration: accuracyboost multiplies the
-#  density of the output table cosmolike interpolates (the accuracy
-#  driver) and internal_accuracyboost the FFTLog grid, both rebased
-#  so 1.0 just works (see tests/README.md, test 27).
-#  fastpt:
-#    path: ./external_modules/code/FAST-PT
-#    extra_args:
-#      accuracyboost: 1.0
-#      internal_accuracyboost: 1.0
-#      kmax_boltzmann: 7.5
-#      extrap_kmax: 250.0
-
+      lin_source: emul
+      boost_source: emul
+      fixed_params:
+        HMCode_logT_AGN: 7.8
+        mnu: 0.06
 sampler:
   evaluate:
     N: 1
@@ -369,5 +365,4 @@ sampler:
       DES_A2_1: 0.01
       DES_A2_2: -1.5448080290038528
       DES_BTA_1: 0.8154011496506723
-
 output: ./projects/des_y3/chains/EXAMPLE_EMUL2_EVALUATE1

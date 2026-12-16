@@ -13,7 +13,7 @@ likelihood:
 
     # Use the tested cosmic-shear integration level. The class default is
     # level 0; the MCMC cosmic-shear setting is level 1.
-    integration_accuracy: 1
+    integration_accuracy: 0
 
     # table limits
     # the options below are used only when use_emulator: 0 or 2

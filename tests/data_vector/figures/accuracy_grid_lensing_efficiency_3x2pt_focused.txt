@@ -1,0 +1,23 @@
+# accuracy grid scan: des_y3 3x2pt_nla, effect lensing_efficiency: the MCMC setting from the focused points
+# script: tests/data_vector/accuracy_grid_scan.py
+# grid: the scale-factor grid of the lensing-efficiency tables: N_a = 255 r + 1 nodes (cosmolike init_lensing_efficiency_refinement)
+# points: chains/data_vector_tests/25057499/tests/fisher_reference/3x2pt/focused_nuisance_25.npz (sha256 d6c686d03876b927851ad665b72b871a9d74807a738f5f173fbdd8a108bab81f), 25 points
+# CAMB: halofit_version mead2020, nnu 3.046, standard_neutrino_neff 3.046, AccuracyBoost 1.05, k_per_logint 10, kmax 10, N_eff applied 3.046
+# likelihood des_y3.combo_3x2pt, shared by every row but for lensing_efficiency_refinement: accuracyboost 1.0, integration_accuracy 0, integration_accuracy_ss 1.0, integration_accuracy_gs 1.0, integration_accuracy_gg 1.0, internal_accuracyboost 1.0, nonlimber_accuracyboost 1.0, lmax_nonlimber 225, nonlimber_tolerance_gg 0.001, nonlimber_tolerance_gs 0.0002, nonlimber_zmax 4.0, pk_z_refinement 1, pk_k_refinement 1, fastpt_refinement 1, lensing_efficiency_refinement 1, kmax_boltzmann 5.0, lmax 50000, IA_model 0
+# threads: 5 OpenMP per process, 18 process(es)
+# reference: lensing_efficiency_refinement 8; finer reference lensing_efficiency_refinement 16
+# delta chi2 = (d - d_ref)^T C^-1 (d - d_ref), C^-1 the masked inverse covariance; '>= 0.2' counts the points at or above 0.2
+# time: one table refresh and one cosmolike data vector, mean +- standard error over the points, at 5 threads only; reported only
+# A/B/A at the first point: 1, 8, 1: the two 1 vectors are identical bit for bit; 8 differs from them
+
+| setting | role | max / median / >= 0.2 | time [ms] |
+|---|---|---|---|
+| 1 | candidate | 0.000254 / 9.58e-05 / 0 of 25 | 91.8 +- 3.4 |
+| 2 | candidate | 3.83e-05 / 1.99e-05 / 0 of 25 | 92.8 +- 3.4 |
+| 4 | candidate | 6.15e-06 / 5.09e-06 / 0 of 25 | 96.9 +- 3.7 |
+| 8 | reference | 0 / 0 / 0 of 25 | 100.7 +- 3.2 |
+| 16 | finer reference: the reference's own error, no limit | 1.48e-06 / 1.27e-06 / 0 of 25 | 110.0 +- 3.1 |
+
+# rule: the first of 1; 2; 4, from 1 (the first candidate), with delta chi2 < 0.2 at every one of the 25 points; none passing selects nothing
+# reference to finer: 8 against 16: maximum delta chi2 1.482e-06, median 1.272e-06; reported, no limit
+# selected MCMC setting: lensing_efficiency_refinement 1

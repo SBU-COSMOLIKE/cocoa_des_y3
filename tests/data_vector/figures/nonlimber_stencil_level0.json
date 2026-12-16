@@ -1,0 +1,36 @@
+{
+  "command": "python -m pytest -s -v projects/des_y3/tests/data_vector/test_nonlimber.py::TestNonLimberTolerance -k 'stencil or handoff or svd_noise'",
+  "openmp_threads": 5,
+  "blas_threads": 1,
+  "configuration": {
+    "step": 0.025,
+    "integration_accuracy": 0,
+    "ordinary_cap": 225,
+    "ordinary_early_exits_gg_gs": [
+      0.001,
+      0.0002
+    ],
+    "stencil_early_exits_gg_gs": [
+      0.0,
+      0.0
+    ],
+    "SVD_rank": 5
+  },
+  "coordinate_order": [
+    "w",
+    "wa",
+    "DES_B1_5"
+  ],
+  "whitened_fourth_difference_divided_by_sqrt70": {
+    "FKEM_cap_225": [
+      0.0009319908039012082,
+      0.00018616299373063995,
+      2.677075354553874e-13
+    ]
+  },
+  "checks": {
+    "absolute_bound": 0.002,
+    "svd_rule": "not_larger",
+    "svd_margin": 0.4
+  }
+}
