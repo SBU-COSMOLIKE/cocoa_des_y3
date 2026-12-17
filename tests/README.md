@@ -82,8 +82,10 @@ accuracy reports.
 
 `manifest_sha256.json` protects the stored configurations and inputs. Do
 not regenerate references to silence an unexplained failure. The
-[data-vector guide](data_vector/README.md#refreeze) documents the deliberate
-reference-update procedure and its limits.
+`frozen/` snapshot holds the configurations, data and reference values
+the tests compare against; the data-vector guide's
+[FAQ: What does this project's snapshot hold?](data_vector/README.md#frozen_copy)
+lists its files.
 
 ## Checking the hybrid examples <a name="hybrid_example_checks"></a>
 

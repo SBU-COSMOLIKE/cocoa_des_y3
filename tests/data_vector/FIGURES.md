@@ -4,7 +4,7 @@ These are all PNG plots saved under `tests/data_vector`. The figures
 shown in the main guide come first. Additional saved diagnostics follow;
 their presence here does not change the numerical conclusions in the guide.
 
-[14 figures in the main guide](README.md) · 2 additional saved plots
+[15 figures in the main guide](README.md) · 2 additional saved plots
 
 ## Figures shown in the guide
 
@@ -54,6 +54,16 @@ their presence here does not change the numerical conclusions in the guide.
 ### DES Y3: 50 broad and 25 Fisher-focused TATT 3×2pt MCMC predictions against raised numerical settings
 
 <img src="accuracy_nmodels75_example2_seed137.png" width="700" alt="DES Y3: 50 broad and 25 Fisher-focused TATT 3×2pt MCMC predictions against raised numerical settings">
+
+
+### DES Y3 ΛCDM and w0wa Fisher regions
+
+<img src="figures/lcdm_w0wa_space.png" width="700" alt="DES Y3 ΛCDM and w0wa Fisher regions">
+
+
+### DES Y3 ΛCDM and w0wa 3×2pt accuracy
+
+<img src="w0wa_accuracy/3x2pt/lcdm_w0wa_accuracy.png" width="700" alt="DES Y3 ΛCDM and w0wa 3×2pt accuracy">
 
 
 ### The Z_LOW vs Z_MID reading of the n(z) z column
