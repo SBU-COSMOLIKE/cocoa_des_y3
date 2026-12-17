@@ -7,107 +7,73 @@
 3. [How much does the covariance change the forecast?](#convergence)
 4. [Which errors can the component tests catch?](#checks)
 5. [Reading a run and resuming it](#records)
-6. [Appendix · Running on a cluster](#cluster)
 
 ## Overview of the tests <a name="the_tests"></a>
 
-A predicted data vector tells us the mean signal in each bin. The covariance
-tells us how much the measurements fluctuate together. A small error in a
-correlation between two bins can matter if their difference is measured
-precisely. The [data-vector tests](../data_vector/README.md) measure errors
-in the mean. This suite asks how errors in the covariance affect the
-constraints on cosmological parameters.
+The shared test units README of Cosmolike Core, section "Covariance
+tests", explains what these tests share with the other projects: the
+covariance terms G, SSC and cNG, the commands, the fixed-derivative
+forecast, the matrix checks, the goodness-of-fit comparison and the
+records of a run. This guide calls it the shared section, names its parts
+by their titles, and gives the DES Y3 survey facts and results.
 
-
-**Start with the [three profiles](#convergence).** The run compares MCMC,
-Midpoint and Postprocessing, then repeats Postprocessing twice with finer
-halo integrals. All five covariances use one set of derivatives and the
-same simulated noise. The original Postprocessing covariance supplies the
-noise and the 96-node baseline for the halo check.
-The results are advisory. No accuracy threshold selects a setting, and
-the runner leaves the covariance used for inference unchanged.
+The [data-vector tests](../data_vector/README.md) measure errors in the
+mean prediction. These tests measure how numerical errors in the 3×2pt
+covariance change the constraints on cosmological parameters. The run
+compares three numerical profiles of the covariance (MCMC, Midpoint and
+Postprocessing) and two finer halo integrals added to Postprocessing,
+with one set of derivatives and the same simulated noise. The results are
+advisory: no threshold selects a setting, and the covariance used for
+inference stays unchanged.
 
 ## Running the tests <a name="running"></a>
 
-From the activated `Cocoa/` directory, first follow the
-[build instructions](../../README.md#computing_covariances). The explicit runner
-requires covariance support. Standalone pytest skips the optional sector
-when the project was compiled without it.
+First compile the project with covariance support
+([build instructions](../../README.md#computing_covariances)). Run the
+commands of the shared test units README of Cosmolike Core, section
+"Running the covariance tests", with `COCOA_PROJECT=des_y3`.
 
-**Check the installation and inputs without computing a full covariance.**
-
-```bash
-source projects/des_y3/tests/covariance/check_end_to_end.sh
-```
-
-
-**Budget for the full run.** The input check skips the full derivative
-calculation and all five matrices. The full run computes the derivatives
-once. MPI ranks then build complete matrices concurrently. Times in
-this run describe the cost under that allocation. Measure production
-performance separately on a quiet machine, one profile at a time.
-
-**Run the component tests and the complete accuracy comparison.** Set the
-MPI rank and OpenMP thread counts for the machine. For example, on ten cores
-use the following settings.
-
-```bash
-export COCOA_RANKS=2 OMP_NUM_THREADS=5 OMP_DYNAMIC=FALSE
-```
-
-```bash
-source projects/des_y3/tests/covariance/run_end_to_end.sh
-```
-
-The runner uses one BLAS thread per process and enables the slower halo
-checks. For a standalone run, add `COCOA_HALO_SLOW=1` to the pytest
-command to include those checks.
-
-**Run just the component tests and the small numerical checks.**
-
-```bash
-python -m pytest projects/des_y3/tests/covariance
-```
+The runs write into the project's `projects/des_y3/chains/` folder; the
+paths below start at `chains/`. On a cluster, follow the shared section's
+FAQ "How do I run the covariance tests on a cluster?" with the same key.
+This project's [UofA example](run_uofa.sbatch) asks for one node for
+five hours: 18 MPI ranks with five threads each compute the derivatives,
+and two ranks with 45 threads each build the matrices.
 
 ## How much does the covariance change the forecast? <a name="convergence"></a>
 
 ### Hold the data-vector derivatives fixed
 
-The [accuracy driver](check_accuracy.py) computes the full 3×2pt derivative
-matrix once. Each column gives the change of the mean data vector for a
-small change in one cosmological or nuisance parameter. The run keeps the
-columns, parameter names, scale-cut indices, finite-difference steps and
-Gaussian prior widths in `derivatives/fisher.npz`.
+The [accuracy driver](check_accuracy.py) computes the full 3×2pt
+derivative matrix once, in 30 columns, at the **Highest** setting of the
+[data-vector Fisher ladder](../check_fom_convergence.py), with both
+non-Limber early exits off:
 
-The 30 columns use the [data-vector Fisher ladder](../check_fom_convergence.py)
-at **Highest**. CosmoLike uses `accuracyboost=3`, `integration_accuracy=5`
-and `nonlimber_accuracyboost=1`. Both non-Limber early exits are off.
-CAMB uses `AccuracyBoost=3` and `k_per_logint=75`. The [3×2pt benchmark](../fisher_reference/mcmc_w0wa/3x2pt/benchmark.yaml) has a neutrino mass of
-0.06 eV and varies both dark-energy coordinates around ΛCDM. The run uses
-the full five-point derivative calculation for all columns. It does not
-substitute the subset used to estimate stability in the data-vector test.
+    accuracyboost: 3
+    integration_accuracy: 5
+    nonlimber_accuracyboost: 1
+    CAMB AccuracyBoost: 3
+    CAMB k_per_logint: 75
 
-The derivative and covariance calculations keep their respective fiducials fixed. The derivatives measure the
-response of the survey observables at the data-vector benchmark. The
-[production covariance](../../covariance/README.md) uses its own fiducial,
-massless neutrinos and zero intrinsic alignment. The same derivative matrix
-and the same covariance physics enter each row. Use the **relative FoM
-changes** to judge numerical accuracy. The absolute FoMs combine two
-fiducials and should not be quoted as a survey forecast.
-
+The [3×2pt benchmark](../fisher_reference/mcmc_w0wa/3x2pt/benchmark.yaml)
+has a neutrino mass of 0.06 eV and varies both dark-energy coordinates
+around ΛCDM. The [production covariance](../../covariance/README.md) uses
+its own fiducial, with massless neutrinos and zero intrinsic alignment.
+The shared section, "Holding the data-vector derivatives fixed", explains
+why only the relative FoM changes below measure numerical accuracy.
 
 ### Which numerical settings change?
 
 The [profile reader](accuracy_profiles.py) starts with the
 [3×2pt MCMC configuration](../baseline_yamls/mcmc/EXAMPLE_MCMC4.yaml)
-and reads the [pinned postprocessing input](postprocessing_input.json),
-verified against Table 1 of the data-vector guide and its selected-setting hash.
-The source record is not needed at runtime. Midpoint is an
-intermediate numerical experiment. It has no separate data-vector accuracy
-measurement.
-The reader requires `des_y3_real.dataset` and the DES Y3 3×2pt mask.
-The DES Y1 examples inherit the project's data-vector numerical choices;
-this covariance test evaluates the DES Y3 measurements only.
+and reads the [pinned postprocessing input](postprocessing_input.json):
+the high candidate of the 3×2pt w0wa accuracy scan with pinned numerical
+overrides, checked against the hash of that setting. The source record
+is not needed at runtime. Midpoint has no data-vector
+accuracy measurement of its own. The reader requires `des_y3_real.dataset`
+and the DES Y3 3×2pt mask. The DES Y1 examples inherit the project's
+data-vector numerical choices; this covariance test evaluates the DES Y3
+measurements only.
 
 <!-- results: profile_settings -->
 **Table 1.** The three inputs share the production survey, noise and
@@ -133,32 +99,21 @@ in the first and last parts of the table act on different codes.
 | Likelihood `kmax_boltzmann` in inverse Mpc | 5 | 22.5 | 40 |
 | Effective CAMB range in inverse Mpc | 10 | 45 | 120 |
 
-The covariance uses a **single radial rule for all galaxy and shear
-pairs**. With common positive weights and nonnegative power, the baseline
-Limber field matrix is a sum of weighted outer products. This keeps every
-linear combination of fields at nonnegative variance. The three orders
-cover the most demanding data-vector integral in each profile. The
-covariance has no separate shear, galaxy–shear or clustering multiplier.
-
-The global covariance `accuracy_boost` stays at 1. Increasing it would also
-change the survey mask cutoff, power interpolation and response step. The
-non-Gaussian grid keeps its production spacing in log multipole and gains
-or loses complete cells as the signal cutoff changes. The covariance
-uses its own FFTLog grid and distance limits. The non-Limber correction
-runs to the stated cutoff without the likelihood's early exits.
-
-The CAMB request uses the larger of the input `kmax` and the product of
-`kmax_boltzmann` and the data-vector table boost. At Midpoint this gives
-`max(30, 22.5 × 2) = 45`. Each run checks the transfer range, sampling,
-lensing scale, neutrino content and nonlinear prescription read back from
-CAMB. The effective range is applied once.
+**How to read Table 1.** Accuracy increases from left to right. The last
+five rows set the CAMB calculation and the rows above them the CosmoLike
+one; the shared section, "The three profiles and the halo refinements",
+says what each control does. One Gaussian radial rule serves every galaxy
+and shear pair, and its three orders cover the most demanding data-vector
+integral in each profile. At Midpoint, CAMB computes the power spectrum
+to `max(30, 22.5 × 2) = 45` inverse Mpc: the larger of the input `kmax`
+and `kmax_boltzmann` times the table boost.
 
 ### How much does the halo quadrature matter?
 
-The three profiles in Table 1 all use 96 halo nodes. Agreement between
-them alone tells us little about the error from integrating over halo
-mass. Two more calculations repeat Postprocessing with only
-`integration_accuracy_halo` changed.
+The three profiles of Table 1 all use 96 halo nodes. Two more covariances
+repeat Postprocessing with only `integration_accuracy_halo` raised. The
+shared section, "The three profiles and the halo refinements", lists what
+this control refines and how to read each row of Table 4.
 
 <!-- results: halo_settings -->
 **Table 2.** The halo check reuses the Postprocessing matrix from Table 1
@@ -170,62 +125,21 @@ and adds two finer integration rules.
 | `halo_128` | 1 | 128 | 21 |
 | `halo_256` | 2 | 256 | 22 |
 
-This control refines the radial projections for SSC and cNG, the halo
-mass integrals and the tree-level angular integral together. Gaussian
-Limber integration stays at 512 nodes per panel. The observed angular
-bins keep their 96-node rule. CAMB, the non-Limber grid and all survey
-inputs stay fixed. The Gaussian matrices must agree entry by entry.
-
-Read the 96-to-256 change for the effect of refining the production halo
-rule, and the 128-to-256 change for whether further refinement still moves
-the forecast. The 96-to-128 comparison helps identify nonmonotonic
-changes. The test reports all three differences without choosing a level.
-
 ### Check the covariance before solving
-
-The total is the sum of the Gaussian term (G), super-sample covariance
-(SSC) and connected non-Gaussian term (cNG). G describes fluctuations from
-pairwise field correlations and noise. SSC accounts for fluctuations of the
-background density over the footprint. cNG accounts for correlations of
-four fields that cannot be reduced to products of pairs.
 
 The real-space matrix has 900 rows. Its 20 angular bins repeat for
 ten source pairs in each of ξ₊ and ξ₋, 20 lens–source pairs in γₜ and five
 lens bins in galaxy clustering. The [3×2pt mask](../frozen/data/3x2pt_baseline.mask)
-retains 533 rows. The test checks the pair identities and angular bins
-before using those indices on both axes of the covariance.
-
-Each component must be finite and symmetric. Their sum must reproduce the
-total. The full total and the submatrix retained after scale cuts must admit
-a Cholesky factorization after scaling to unit diagonal. A negative mode in
-cNG alone can be physical. A nonpositive mode in the total stops the test.
-No mode is clipped and no diagonal term is added to make the solve succeed.
+retains 533 rows. Before any solve, the test checks these pair identities
+and angular bins, the components and the positivity of the total, as the
+shared section, "Checking the covariance before solving", lists. A
+nonpositive mode in the total stops the test.
 
 ### Read the FoM comparison
 
-For the retained covariance $`C`$, the fixed derivative matrix $`J`$ and
-the Gaussian prior precision $`P`$, the calculation solves $`CX=J`$ and
-forms
-
-$$
-F = J^\mathsf{T} X + P, \qquad
-\mathrm{FoM}(a,b) = \frac{1}{\sqrt{\det[(F^{-1})_{a,b}]}} .
-$$
-
-The two-parameter submatrix is taken **after** marginalizing over the other
-parameters. Inverting only the two target rows and columns would hold the
-other parameters fixed. The calculation reports the dark-energy pair
-$`(w_0,w_a)`$ and the amplitude–matter pair $`(10^9 A_s,\Omega_m)`$ with
-dark energy free and fixed. For the fixed ΛCDM case, remove the two
-dark-energy rows and columns from $`F`$ before solving for parameter errors.
-
-
-For each pair of profiles A and B the signed percentage change is
-$`100(\mathrm{FoM}_B/\mathrm{FoM}_A-1)`$. A positive change means a
-smaller forecast ellipse with B. The same area can describe very
-different ellipse shapes. The JSON record also gives each marginalized
-error and the two variance ratios along the principal directions of
-change. A ratio of one means unchanged variance in that direction.
+Tables 3 and 4 give the signed changes of the three FoMs that the shared
+section, "Reading the FoM comparison", defines: $`(w_0,w_a)`$, and
+$`(10^9A_s,\Omega_m)`$ with dark energy free and in ΛCDM.
 
 <!-- results: profile_fom_changes -->
 **Table 3.** Signed changes of the three FoMs from the first profile of
@@ -263,25 +177,9 @@ positive error change means a larger error.
 
 ### Would the same data pass a goodness-of-fit check?
 
-The run draws Gaussian residuals from the retained Postprocessing
-covariance with a fixed seed (the count is in the header of Table 5,
-the seed in `convergence.json`). Each profile scores exactly the same residuals.
-For a residual $`r`$ and candidate covariance $`C`$, the statistic is
-
-```math
-\chi^2 = r^{\mathsf T} C^{-1} r .
-```
-
-The cosmology is known and held fixed. No parameter was fitted to the
-residuals, so the reference chi-square distribution has one degree of
-freedom per retained row. The probability to exceed (PTE) is the fraction of that reference
-distribution above the observed statistic. Under the generating covariance
-the PTE is uniform. A covariance that understates scatter tends to give
-larger chi-square values and smaller PTEs.
-
-The report counts how often the PTE falls below 0.05 or 0.01 and how
-often the same observation changes sides between two profiles. These
-fractions describe the mocks. They do not determine whether the code passes.
+Every covariance scores the same Gaussian mocks, drawn from
+Postprocessing. The shared section, "The goodness-of-fit comparison",
+defines the statistic and the probability to exceed (PTE).
 
 <!-- results: goodness_of_fit -->
 **Table 5.** Goodness of fit of each covariance on the same mocks drawn
@@ -305,12 +203,8 @@ the scatter raises the mean $`\chi^2`$ and the shares; one that
 overstates it lowers them. The last row counts the mocks that pass with
 one covariance and fail with another.
 
-To look for cancellation, replace just G, SSC or cNG in Postprocessing by
-the corresponding term from MCMC or Midpoint. For each halo refinement,
-replace SSC and cNG separately. The Gaussian term is already identical.
-Each comparison reuses the saved arrays, derivatives and noise. If a
-mixed total is indefinite, the record explains why that diagnostic is
-unavailable. All five computed totals must still pass the matrix checks.
+Table 6 replaces one component of Postprocessing at a time, to find
+changes of G, SSC and cNG that cancel in the total.
 
 <!-- results: component_swaps -->
 **Table 6.** Signed FoM changes when one component of Postprocessing is
@@ -336,110 +230,18 @@ the total.
 
 ## Which errors can the component tests catch? <a name="checks"></a>
 
-**Table 7.** The smaller cases make it possible to check a physical
-identity, change a single option or compute an independent answer.
-
-| If the result looks wrong | What the test compares | Test file |
-| --- | --- | --- |
-| Changing a Gaussian setting shifts the halo terms | Separate Limber and halo refinements, including low multipoles and thread agreement | [Shared radial rules](test_gaussian_limber.py) |
-| A factor of two or a noise term appears twice | Gaussian field pairings, shape and count noise, integer multipole weights and white-noise limits | [Primitives](test_covariance_primitives.py) |
-| A broad angular bin changes at high multipoles | Full-sky bin averages against polynomial identities and an independent antiderivative | [Projection operators](test_covariance_operators.py) |
-| Changing the mask changes the noise unexpectedly | Full-sky and circular footprints, pair area and mask resolution | [Mask](test_covariance_mask.py) |
-| The lowest multipoles disagree | FFTLog transforms against analytic integrals, then all-pairs non-Limber spectra against direct spherical-Bessel sums | [FFTLog](test_covariance_fftlog.py), [non-Limber](test_covariance_nonlimber.py) |
-| Switching the alignment model changes an unrelated term | The TATT limit at zero tidal torquing, B-mode signs, and invariance of SSC and cNG under Gaussian-only changes | [Intrinsic alignment](test_covariance_ia.py) |
-| A low-mass cutoff moves the prediction | Independently summed halo integrals and the low-mass extrapolation of the mass-weighted bias integral against a deeper finite integral | [Halo model](test_covariance_halo.py), [Wynn extrapolation](test_wynn_cosmologies.py) |
-| A connected term has the wrong sign or units | Perturbative diagrams, exchanges of the two pairs and high-precision angular integrals | [Perturbation theory](test_covariance_perturbation.py) |
-| Off-diagonal correlations disappear | Footprint harmonics, background-density responses, mean subtraction and correlated redshift slices | [Super-sample covariance](test_covariance_ssc.py) |
-| Moving between real and Fourier space changes the row order | Dense sums, band rebinning on both axes, packed input and scale cuts applied to the same rows of each component | [Survey assembly](test_covariance_survey.py) |
-| Repeating a call changes the answer | Ownership of input and returned arrays, nested interpolation nodes and results across thread counts | [Compiled wrappers](test_covariance_wrappers.py) |
-| A command-line setting seems to be ignored | Explicit YAML overrides, independent grid controls, rejection of unsupported inputs and production versus notebook calculations | [Command line](test_command_line.py), [notebook tools](test_notebook_tools.py) |
-| An apparently stable FoM hides a bad calculation | Permuted labels, wrong totals, indefinite covariances, incorrect marginalization and a change visible only after joint refinement | [FoM checks](test_fom_accuracy.py) |
-
-The production and notebook comparison uses a small subset of observables.
-Several kernel tests use artificial two-bin surveys defined in
-[survey_inputs.py](survey_inputs.py) and [halo_inputs.py](halo_inputs.py).
-Those calculations isolate individual terms. Table 1 uses the full survey
-and its likelihood mask.
+The component tests check single covariance terms on small test surveys.
+The shared section, "Which errors can the component tests catch?", pairs
+each test file of this folder with the error it catches. Here the
+[mask test](test_fom_mask.py) checks the 3×2pt mask against the covariance
+row identities, and the [forecast test](test_forecast.py) runs the
+project forecast check of the Cosmolike Core README with the DES Y3
+covariance adapter.
 
 ## Reading a run and resuming it <a name="records"></a>
 
-The runner prints the folder under `projects/des_y3/chains/covariance_tests/`.
-It keeps the current calculation separate from the covariance installed in
-the likelihood.
-
-**Table 8.** Each run keeps its inputs, matrices and comparison reports together.
-
-| Record inside the run | What to look for |
-| --- | --- |
-| `summary.txt` | Project and core commits, status and elapsed seconds of each step. Status 0 means success. |
-| `logs/<step>.log` | Complete output, including the failing test and assertion. |
-| `plan.json` | The derivative setting, input hashes and resolved grids for all five matrices. |
-| `derivatives/inputs.json` | The parameter center, native controls, retained rows and derivative archive digest. |
-| `matrices/` | G, SSC, cNG, total, coordinates and controls for each trial. |
-| `convergence.tsv` and `convergence.md` | FoMs, mean chi-square, PTE fractions and separate setup and construction times. |
-| `convergence.json` | Signed shifts and variance ratios for six pairs, paired noise tests and ten component replacements. |
-
-Use the printed run folder in place of `RUN_FOLDER`. A completed derivative
-step is reused after verifying the input hashes, including the dataset and
-mask. A changed plan requires a fresh run. The runner checks the contents
-of each saved matrix before reusing it.
-
-```bash
-source projects/des_y3/tests/covariance/run_end_to_end.sh --resume RUN_FOLDER
-```
-
-### Updating the tables of this README <a name="readme_update"></a>
-
-No result number of this README is typed by hand. Each result table
-follows a line `<!-- results: KEY -->` (invisible on GitHub) and is
-written from a run's records by
-[update_readme_results.py](update_readme_results.py). The text explains
-how to read each table and repeats none of the values a run measures,
-so it stays correct when a new run changes the tables.
-
-**Step :one:**: Write every table of the run into one file.
-
-```bash
-python projects/des_y3/tests/covariance/update_readme_results.py --run des_y3_covariance_JOB_ID.tar.gz
-```
-
-A tar is extracted into `projects/des_y3/chains/covariance_tests/JOB_ID/`
-(a folder there is used as it is). `README_results.md` in
-`projects/des_y3/chains/readme_results/JOB_ID/` holds every table under
-its key. A table that cannot be written is listed with the record it
-misses, and the script exits with status 1.
-
-**Step :two:**: Install the tables into this README.
-
-```bash
-python projects/des_y3/tests/covariance/update_readme_results.py --run projects/des_y3/chains/covariance_tests/JOB_ID --install
-```
-
-Review the change with `git diff` before you commit.
-
-## Appendix · Running on a cluster <a name="cluster"></a>
-
-The [UofA example](run_uofa.sbatch) uses one node. The 18 MPI ranks each
-use five threads for derivatives. A second preflight checks the matrix
-layout of one rank per socket with 45 threads each. Rank 0 builds
-`halo_256`. Rank 1 builds `halo_128`, Postprocessing, Midpoint and MCMC.
-Submit the job in two steps, starting with the quick checks of
-[Running the tests](#running). They need the covariance build and
-compute no covariance, so a long job never stops on a mistake that
-they catch.
-
-**Step :one:**: Start a short interactive job on a compute node. Use the
-partition and account lines of the [UofA example](run_uofa.sbatch).
-
-```bash
-salloc --nodes=1 --ntasks=1 --cpus-per-task=4 --time=00:30:00
-```
-
-**Step :two:**: In that job, from the activated `Cocoa/` directory, run
-the quick checks and submit. `&&` submits the job only when every check
-passes.
-
-```bash
-source projects/des_y3/tests/covariance/check_end_to_end.sh &&
-sbatch projects/des_y3/tests/covariance/run_uofa.sbatch
-```
+Each run keeps its records in `chains/covariance_tests/<run>`. The tables
+of this guide come from one such run; a new run writes the same
+quantities to `convergence.md` and `convergence.json` in its folder. Run
+the commands of the shared test units README of Cosmolike Core, section
+"Reading a run and resuming it", with `COCOA_PROJECT=des_y3`.
