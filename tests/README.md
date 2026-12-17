@@ -5,8 +5,8 @@ The DES Y3 tests and optional studies are organized as follows.
 - [Data-vector and likelihood checks](data_vector/README.md) cover the project
   predictions, stored inputs and numerical diagnostics.
 - [Covariance checks](covariance/README.md) cover forecast assembly and its
-  documented component checks. They need the covariance build
-  ([Building the covariance interface](../covariance/README.md#build)).
+  documented component checks. They need the covariance build (the
+  covariance guide, [Running from the command line](../covariance/README.md#command_line)).
 - <a name="optional_studies"></a>[Optional studies](studies/README.md#optional_studies)
   compare n(z) reconstructions and numerical accuracy, with plots and
   $\Delta\chi^2$ results. Run them separately from the routine tests.
@@ -57,17 +57,32 @@ another project's same-named test helpers.
 source start_cocoa.sh
 ```
 
-**Step :two:**: run the data-vector sector.
+**Step :two:**: choose four OpenMP threads and one BLAS thread. The
+race-condition checks need at least two threads.
+
+- Linux
+
+      export OMP_NUM_THREADS=4 OMP_DYNAMIC=FALSE OMP_PROC_BIND=close \
+        OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 OPENBLAS_DEFAULT_NUM_THREADS=1 \
+        MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+
+- macOS (arm)
+
+      export OMP_NUM_THREADS=4 OMP_DYNAMIC=FALSE OMP_PROC_BIND=disabled \
+        OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 OPENBLAS_DEFAULT_NUM_THREADS=1 \
+        MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+
+**Step :three:**: run the data-vector sector.
 
 ```bash
 python -m pytest ./projects/des_y3/tests/data_vector
 ```
 
-**Step :three:**: build the covariance interface by following
-[Building the covariance interface](../covariance/README.md#build) in the
-covariance guide.
+**Step :four:**: build the covariance interface with the compile steps of
+[Running from the command line](../covariance/README.md#command_line) in
+the covariance guide.
 
-**Step :four:**: run the covariance sector.
+**Step :five:**: run the covariance sector.
 
 ```bash
 python -m pytest ./projects/des_y3/tests/covariance

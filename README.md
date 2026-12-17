@@ -16,10 +16,11 @@
 6. [Unit tests](#des_y3_unit_tests)
 7. [Exploring notebooks](#notebooks)
 8. [Computing covariances](#computing_covariances)
-9. [Appendix: Which accuracy settings are available?](#accuracy)
-10. [Appendix: Which accuracy settings should I choose?](#accuracy_choice)
-11. [Appendix: Which prior cuts do the examples apply?](#accuracy_prior_cuts)
-12. [Appendix: Which priors does EuclidEmulator2 need?](#ee2_priors)
+9. [Appendices about accuracy settings and priors](#appendix_accuracy)
+    1. [FAQ: Which accuracy settings are available?](#accuracy)
+    2. [FAQ: Which accuracy settings should I choose?](#accuracy_choice)
+    3. [FAQ: Which prior cuts do the examples apply?](#accuracy_prior_cuts)
+    4. [FAQ: Which priors does EuclidEmulator2 need?](#ee2_priors)
 
 ## Running Cosmolike projects (Basic instructions) <a name="des_y3_running_cosmolike_projects"></a> 
 
@@ -332,10 +333,12 @@ the block through a minimal Cobaya model (CAMB, `bfmt` and the `one` likelihood)
 so it needs the installation of Step :one: but none of the YAML edits. It runs
 six methods at fixed parameter points: the three SP(k) relations, BCEmu, Flamingo
 and BCemu2025. BACCOemu stays commented out: its `omega_baryon` training range
-starts at 0.04001, above the notebook's `omegab = 0.04`. Each suppression
-$S(k,z)$ multiplies the nonlinear matter power, as `external_baryon_suppression: True`
-does in the likelihood, and two figures draw $C_\ell^{gs}$ and $\gamma_t(\theta)$
-relative to no feedback. The section runs CAMB 13 times.
+starts at 0.04001, above the notebook's `omegab = 0.04`.
+
+Each suppression $S(k,z)$ multiplies the nonlinear matter power, as
+`external_baryon_suppression: True` does in the likelihood, and two
+figures draw $C_\ell^{gs}$ and $\gamma_t(\theta)$ relative to no
+feedback. The section runs CAMB 13 times.
 
 Its table covers the 533 entries of the baseline 3×2pt mask:
 
@@ -678,6 +681,7 @@ boost fit (Eq. 11 of [arXiv:2402.17492](https://arxiv.org/abs/2402.17492)).
 >    On the tested UofA nodes this leaves `enp1s0f1np1` available.
 >    Before launching, run `unset OMPI_MCA_btl_tcp_if_include` so an
 >    inherited inclusion list cannot conflict with the explicit exclusion.
+>
 >    Keep `ib0` if routable IP-over-InfiniBand is the intended network. These
 >    examples exchange parameter vectors and scalar scores, so communication
 >    volume is small; actual scaling still depends on the machine.
@@ -728,7 +732,7 @@ The `tests/` folder compares likelihood predictions against stored reference
 values, checks for race conditions from OpenMP threading, and measures the
 numerical error of the default accuracy settings.
 [tests/README.md](tests/README.md) describes the checks, how to run them,
-the input data snapshots, and how to refresh them.
+and the stored input snapshots.
 
 # Exploring notebooks <a name="notebooks"></a>
 
@@ -806,7 +810,7 @@ non-Gaussian (cNG) and total matrices before scale cuts.
 [covariance/README.md](covariance/README.md) explains compilation, the production
 CLI, exploratory notebooks, accuracy settings and output files.
 
-# Appendix <a name="appendix"></a>
+# Appendices about accuracy settings and priors <a name="appendix_accuracy"></a><a name="appendix"></a>
 
 ## FAQ: Which accuracy settings are available? <a name="accuracy"></a>
 
@@ -843,8 +847,8 @@ them, and each use takes its values from one place:
   with both non-Limber early exits off.
 - **Covariance:** [Tables 3, 4 and 6 of the covariance test guide](tests/covariance/README.md#convergence)
   show how much the forecast changes when the covariance uses more
-  accurate settings, and Table 5 whether the same data would pass a
-  goodness-of-fit check.
+  accurate settings, and Table 5 of that guide whether the same data would
+  pass a goodness-of-fit check.
 
 [Numerical accuracy](tests/data_vector/README.md#numerical_accuracy)
 defines the $`\Delta\chi^2`$ criterion behind these choices. A larger setting is not a general claim of convergence:

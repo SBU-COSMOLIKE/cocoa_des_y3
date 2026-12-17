@@ -159,11 +159,13 @@ the run as one Slurm job.
 Core, FAQ "What does the end-to-end run do?", describes the stages. In
 DES Y3 they run these scripts:
 
-- **Stage 0, checks**: `generate_frozen_reference.py`, the shared unit
-  tests and the w0wa replays of `test_w0wa_accuracy.py`.
-- **Stage 1, samples**: `fisher_region.py` and
-  `generate_frozen_reference.py` (the section
-  [Cosmologies and nuisance parameters](#native_integration_points)).
+- **Stage 0, checks**: the check of the baseline yamls
+  (`generate_frozen_reference.py`), the shared unit tests and the w0wa
+  replays of `test_w0wa_accuracy.py`.
+- **Stage 1, samples** (the section
+  [Cosmologies and nuisance parameters](#native_integration_points)):
+  `fisher_region.py` and the replay check of the focused draws
+  (`generate_frozen_reference.py`).
 - **Stage 2, selections**, in this order:
   1. the non-Limber MCMC setting (`nonlimber_settings_scan.py`);
   2. the native integration (`test_accuracy.py`);
@@ -179,7 +181,7 @@ DES Y3 they run these scripts:
   `generate_photoz_convention_figure.py`,
   `test_scale_cut_diagnostics.py` and `test_matter_power.py`.
 - **Stage 4**: the [N-random-models check](#nmodels_check)
-  (`generate_frozen_reference.py`, `test_accuracy.py`).
+  (`test_accuracy.py`).
 - **Stage 5**: the [CAMB and CosmoLike cost diagnostic](#accuracy_cost)
   (`test_accuracy.py`, `cost_diagnostic_table.py`).
 - **Stage 6**: [ΛCDM against w0waCDM](#lcdm_w0wa_accuracy), the
@@ -235,12 +237,15 @@ results.
 Every angular power spectrum $`C_\ell`$ is an integral along the line
 of sight that CosmoLike computes as a weighted sum at a finite number
 of fixed Gauss–Legendre nodes in comoving distance. This section tests
-only these integrations. The key `integration_accuracy` sets the
-global integration level, and one key per observable multiplies its
-node count: `integration_accuracy_ss` (cosmic shear),
-`integration_accuracy_gs` (galaxy–galaxy lensing) and
-`integration_accuracy_gg` (galaxy clustering). The shared test units README of Cosmolike Core, section
-"Native integration accuracy", explains the node counts.
+only these integrations.
+
+The key `integration_accuracy` sets the global integration level, and
+one key per observable multiplies its node count: `integration_accuracy_ss`
+(cosmic shear), `integration_accuracy_gs` (galaxy–galaxy lensing) and
+`integration_accuracy_gg` (galaxy clustering). Larger values add
+Gauss–Legendre nodes: the integrals become more accurate and slower.
+The shared test units README of Cosmolike Core, section "Native
+integration accuracy", explains the node counts.
 
 The check runs on six likelihoods: cosmic shear ($`\xi_\pm`$), 2×2pt
 ($`\gamma_t`$ and $`w(\theta)`$) and 3×2pt, each with NLA and with TATT
@@ -348,9 +353,15 @@ The records give the $`\Delta\chi^2`$ at each broad point:
 
 The scan walks the candidates in the order of the shared test units
 README of Cosmolike Core, section "Native integration accuracy", and
-selects with its rule. The DES Y3 examples set nonzero magnification
-coefficients (`DES_BMAG_1` to `DES_BMAG_5`), so every lens bin
-integrates over two panels. At level 0 with unit multipliers, one multipole then reads the
+selects with its rule. The MCMC setting is the first candidate with
+$`\Delta\chi^2 < 0.2`$ at every focused point (Table 4); the
+postprocessing setting is the first candidate, at least as strict as
+the MCMC one key by key, with $`\Delta\chi^2 < 0.2`$ at every broad
+point of every likelihood (Table 5).
+
+The DES Y3 examples set nonzero magnification coefficients
+(`DES_BMAG_1` to `DES_BMAG_5`), so every lens bin integrates over two
+panels. At level 0 with unit multipliers, one multipole then reads the
 power spectrum at 96 cosmic-shear nodes once, at 64 galaxy–galaxy
 lensing nodes in each of the two panels of the five lens bins (640
 reads) and at 128 clustering nodes in each panel (1280 reads). The
@@ -397,6 +408,7 @@ Each observable has its own multiplier, `integration_accuracy_ss`,
 its number of integration nodes on top of the global level. This test
 checks that each key reaches the integral of its own observable and no
 other, at the frozen 3×2pt point, and that the code notices a change.
+
 In DES Y3, galaxy clustering uses the non-Limber FKEM method and
 galaxy–galaxy lensing uses Limber by default, so a second case of the
 test also turns FKEM on for galaxy–galaxy lensing; both check that the
@@ -472,12 +484,13 @@ postprocessing setting of the native scan alone, each remaining
 CosmoLike and CAMB control raised alone on top of it, and all of them
 raised together. A configuration passes only when it stays below
 $`\Delta\chi^2 = 0.2`$ against both references; its CAMB + CosmoLike
-panel gives the price. The two cost panels are percentages of different
-reference times, so they cannot be subtracted from each other. When no
-raised control brings the postprocessing setting below
-$`\Delta\chi^2 = 0.2`$, the remaining error at this point does not come
-from the controls this diagnostic varies, and the broad points stay
-report-only.
+panel gives the price.
+
+The two cost panels are percentages of different reference times, so
+they cannot be subtracted from each other. When no raised control brings
+the postprocessing setting below $`\Delta\chi^2 = 0.2`$, the remaining
+error at this point does not come from the controls this diagnostic
+varies, and the broad points stay report-only.
 [Scores and timings](figures/accuracy_diagnostic/diagnostic.json)
 
 ### Running the accuracy checks <a name="accuracy_running"></a>
@@ -562,14 +575,16 @@ the section [Overview of the tests](#the_tests) included. The held
 draws keep $`\Omega_m`$, $`A_s`$ and $`b_1^{(1)}, \dots, b_1^{(5)}`$ at
 the evaluation point (the fiducial) and vary the other parameters. Both
 keep the shear calibrations and the photo-z shifts at their fiducial
-values, with $`w_0=-1`$ and $`w_a=0`$. The focused points are drawn
-from a ΛCDM Fisher matrix at the same fiducial, with the two
-dark-energy parameters fixed and every other sampled cosmology,
-alignment, lens bias, photo-z and shear calibration parameter drawn
-together. The point tables record each row's seed, and the loader
-checks their checksums and every prior of the example. The integration
-and emulator accuracy checks use their own sets of broad and focused
-points.
+values, with $`w_0=-1`$ and $`w_a=0`$.
+
+The focused points are drawn from a ΛCDM Fisher matrix at the same
+fiducial, with the two dark-energy parameters fixed and every other
+sampled cosmology, alignment, lens bias, photo-z and shear calibration
+parameter drawn together.
+
+The point tables record each row's seed, and the loader checks their
+checksums and every prior of the example. The integration and emulator
+accuracy checks use their own sets of broad and focused points.
 [50 broad and held inputs](../nmodels_points_example2.npz) ·
 [25 focused inputs](../nmodels_focused_example2.npz)
 
@@ -657,9 +672,11 @@ $`w_a=0`$. The section
 points but holds CAMB fixed. This check measures the full MCMC setting
 of the w0wa MCMC examples, `mcmc/EXAMPLE_MCMC3.yaml` (cosmic shear)
 and `mcmc/EXAMPLE_MCMC4.yaml` (3×2pt), with both dark-energy parameters
-free. The shared test units README of Cosmolike Core, section
-"The w0waCDM checks", explains the method: its "limited N-random-models
-check in w0waCDM" is the check of this section, and its "native
+free.
+
+The shared test units README of Cosmolike Core, section "The w0waCDM
+checks", explains the method. Its section "The limited N-random-models
+check in w0waCDM" is the check of this section, and its section "Native
 integration accuracy in w0waCDM" is the section
 [CosmoLike integration for postprocessing](#cosmolike_postprocessing).
 
@@ -821,7 +838,8 @@ role, such as "study cap"; Table 12 gives this project's value of
 each.
 
 <!-- results: nonlimber_defaults -->
-**Table 11.** Non-Limber settings and their DES Y3 defaults.
+**Table 11.** Non-Limber settings and their DES Y3 defaults. A larger
+`lmax_nonlimber` or `nonlimber_accuracyboost` is more accurate.
 
 | Observable | Setting | DES Y3 default |
 | --- | --- | --- |
@@ -883,7 +901,7 @@ lens bin with a truncated singular-value decomposition (SVD); the
 shared test units README of Cosmolike Core, section "Low-rank
 clustering", explains it and FKEM. The engine switch takes the frozen
 3×2pt NLA point from FKEM, at the cap of Table 11, to rank-5 SVD with
-the `nonlimber_lowrank_lmax: 150` of the likelihood yaml, then back to
+the `nonlimber_lowrank_lmax` of the likelihood yaml, then back to
 FKEM.
 
 **The quadratic-bias study.** The study of the shared section frees
@@ -955,12 +973,12 @@ written $`\ell_{\max,\rm NL}`$ in equations, and the early exits,
   - the rank-five SVD noise exceeds the FKEM noise by at most 40% at
     the same $`\ell_{\max,\rm NL}`$.
 - **Settings scan** (`nonlimber_settings_scan.py`). Every row of
-  `lmax_nonlimber` and early-exit tolerances is scored against
-  `lmax_nonlimber: 800` with both exits off. The MCMC
+  `lmax_nonlimber` and early-exit tolerances is scored against the
+  reference cap of Table 12 with both exits off. The MCMC
   setting is chosen on the 25 focused points, the postprocessing setting
   on the 50 broad and held points. The scan also reports the distance
-  between cap 600 and the cap-800 reference at every point; this
-  stability comparison is report-only.
+  between the stability cap and the reference cap of Table 12 at every
+  point; this stability comparison is report-only.
 - **Joint refinement.** Integration level and cap are refined together,
   against level 7 with cap 400 and both exits off, at the 50 broad
   and held points and three boundary points near $`\Omega_m=0.475`$.
@@ -1640,18 +1658,18 @@ does not hold or that DES Y3 uses differently.
 
 ## :interrobang: FAQ: How do I run the tests on a cluster? <a name="hpc_mpi_accuracy"></a><a name="memory_estimate"></a>
 
-[run_uofa.sbatch](run_uofa.sbatch) is this project's SLURM example for
-the University of Arizona (UofA) cluster: one node, 18 MPI ranks × 5
-OpenMP threads, nine ranks per socket. It requests the `high_priority`
-partition, `user_qos_timeifler` QoS and `timeifler` account; `sbatch`
-options override them. Follow the shared test units README of
+[run_uofa.sbatch](run_uofa.sbatch) is this project's Slurm example for
+one node of the University of Arizona (UofA) cluster: 18 MPI ranks × 5
+OpenMP threads, nine ranks per socket. It pins the example UofA
+partition, QoS and account. Follow the shared test units README of
 Cosmolike Core, FAQ "How do I run the data-vector tests on a cluster?",
-with `COCOA_PROJECT=des_y3`, and check the memory with its estimate
-step first. On a laptop, even one rank may not fit the finest settings
-of the tests: run those steps on a cluster.
+with `COCOA_PROJECT=des_y3`: it checks the memory first and overrides
+those three settings for another site.
 
-The shared FAQs "How do I move a run to a laptop?" and "How do I resume
-a run or repeat a step?" cover the rest of a cluster run. The run
+On a laptop, even one rank may not fit the finest settings of the
+tests: run those steps on a cluster. The shared FAQs "How do I move a
+run to a laptop?" and "How do I resume a run or repeat a step?" cover
+the rest of a cluster run. The run
 changes no yaml: its `recommended_settings.tsv` lists the settings the
 run selected, and users copy them into their own yamls, or ask an AI
 assistant to do the transfer.
