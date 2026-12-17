@@ -95,8 +95,14 @@ def tick_label(row):
     A grid row reads "(level,ss,gs,gg)". A rung reads its changed controls
     ("boost 2", "lmax 200000"); the rung that changes accuracyboost,
     internal_accuracyboost and lmax together reads "all three". A combined
-    row keeps its label ("all three + (4,1,1,1)"). Records written before
-    the combined rows end with a rung "all three" + "grid best" setting.
+    row keeps its label ("all three + (4,1,1,1)"). A rung part
+    "grid_best=<g>" or "integration=<g>" puts its grid setting after the
+    controls ("all three + grid best <g>").
+
+    Arguments:
+      row = dict, one table row of a record: a grid row holds
+            "integration" (level, ss, gs, gg factors); a rung holds
+            "control", its "key=value" parts joined by "+".
     """
     if "control" not in row:
         return "(" + ",".join(f"{float(value):g}" for value in row["integration"]) + ")"
@@ -119,6 +125,9 @@ def tick_label(row):
 
 def load(path):
     """Read one record and return what the figure draws.
+
+    Arguments:
+      path = Path of one cosmolike_postprocessing.json record.
 
     Returns:
       dict with 'largest', 'median' and 'time' (one value per row: the
@@ -173,6 +182,8 @@ def load(path):
             if blocks[index + 1] - starts[-1] > limit:
                 starts.append(blocks[index])
     sections = list(zip(starts, starts[1:] + [len(rows)]))
+    # the MCMC integration setting, one value per key of record["keys"];
+    # its grid row gives the time unit of the lower panels
     mcmc = [float(record["mcmc_controls"]["likelihood"][key]) for key in record["keys"]]
     base = None
     for row in record["candidates"]:
@@ -192,7 +203,19 @@ def load(path):
 
 
 def log_range(values, include, margin):
-    """Return a log-axis range around the values and include, times margin."""
+    """Return a log-axis range around the values and include, times margin.
+
+    Arguments:
+      values  = float array of the plotted values.
+      include = tuple of values the range must also hold (the limit line).
+      margin  = factor > 1 that divides the low end and multiplies the high
+                end.
+
+    Returns:
+      (low, high), both positive.
+    """
+    # the floor 1e-14 keeps the low end positive on the log axis when a
+    # delta chi2 is exactly 0
     low = max(min(np.min(values), *include), 1.e-14)
     high = max(np.max(values), *include)
     return low / margin, high * margin
@@ -283,12 +306,17 @@ def plot_probe(entry, probe, output):
         lower.set_xticks(x[start:stop])
         lower.set_xticklabels(entry["ticks"][start:stop], rotation=90, fontsize=19)
         # each block named once above its first row; a name that would
-        # touch the one before goes one level up
+        # touch the one before goes one level up. Text sizes in pixels
+        # (get_window_extent) exist only after the figure is drawn, hence
+        # canvas.draw() before each overlap test.
         figure.canvas.draw()
         level = 0
         for first in sorted(entry["names"]):
             if not start <= first < stop:
                 continue
+            # get_xaxis_transform mixes coordinates: x in data units (the
+            # row index), y in axis units (0 bottom, 1 top of the panel), so
+            # 1.03 sits just above the panel
             name = upper.text(first - 0.4, 1.03, entry["names"][first], fontsize=20,
                               ha="left", va="bottom",
                               transform=upper.get_xaxis_transform())
@@ -320,6 +348,9 @@ def plot_probe(entry, probe, output):
     handles.append(Line2D([], [], linestyle="none", marker="v", markersize=8,
                           color="0.4", label="median"))
     texts = [name for _, name in names]
+    # the top of the highest name in pixels, converted to figure units (0
+    # bottom, 1 top of the figure) by the inverse of transFigure; the legend
+    # sits just above it
     name_top = max(text.get_window_extent().y1 for text in texts)
     anchor = figure.transFigure.inverted().transform((0, name_top))[1] + 0.005
     legend = figure.legend(handles=handles, loc="lower center",
@@ -355,10 +386,17 @@ def plot_probe(entry, probe, output):
 def plot(records, output):
     """Draw one figure per probe from <records>/<probe>/cosmolike_postprocessing.json.
 
-    Writes output/cosmolike_postprocessing_<probe>.png and .pdf (plot_probe).
+    Arguments:
+      records = Path of the folder of <probe>/cosmolike_postprocessing.json.
+      output  = Path of the folder of the figures; it is created when
+                missing.
 
     Raises:
       ValueError when a record fails load() or a figure fails its checks.
+
+    Side effects:
+      writes output/cosmolike_postprocessing_<probe>.png and .pdf
+      (plot_probe).
     """
     output.mkdir(parents=True, exist_ok=True)
     for probe in PROBES:

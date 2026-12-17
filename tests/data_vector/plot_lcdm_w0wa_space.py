@@ -59,7 +59,8 @@ SPACE_LABELS = {
     "wa": {"latex": r"w_a"},
 }
 # Panel titles and fixed axis ranges of the standard planes; another
-# plane is titled by its two labels and keeps the automatic range.
+# plane is titled by its two labels and keeps the automatic range. A
+# range entry is ((x min, x max), (y min, y max)).
 PANEL_TITLES = {
     ("omegam", "As_1e9"): "Matter density and primordial amplitude",
     ("w", "wa"): "Dark energy equation of state",
@@ -84,6 +85,10 @@ def _figure_helpers():
 
 def _columns(path):
     """Read the 25 LCDM focused rows and the coordinates the bank fixes.
+
+    Arguments:
+      path = .npz of the LCDM focused bank (names, values and, when the
+             bank fixes coordinates, fixed_names and fixed_values).
 
     Returns:
       (names, values, fixed): the sampled names followed by the fixed
@@ -113,6 +118,12 @@ def _stored_contours(ax, path, tokens, color):
     A contours file holds one panel per horizontal name, all against the
     vertical name As_1e9 (or its first name; fisher._matter_emulator_contours).
 
+    Arguments:
+      ax     = matplotlib axes of the panel.
+      path   = Path of the LCDM contours.json.
+      tokens = (x name, y name) of the plane.
+      color  = line color.
+
     Returns:
       True when contours were drawn.
     """
@@ -123,6 +134,7 @@ def _stored_contours(ax, path, tokens, color):
     panels = saved["panels"][tokens[0]]
     if len(panels) != 2:
         raise ValueError(f"Expected 95% and 68% contours in {path}")
+    # the file lists the 95% contour first (dashed), then the 68% (solid)
     for level, lines in enumerate(panels):
         for line in lines:
             points = np.asarray(line, dtype=float)
@@ -168,16 +180,39 @@ def _gaussian_contours(ax, center, covariance, plane, color):
 
     The plotted covariance is T C T^T and the center T c, with C and c
     the block of the plane's two columns and T its map (resolve_pairs).
+
+    Arguments:
+      ax         = matplotlib axes of the panel.
+      center     = (n_params,) Fisher center.
+      covariance = (n_params, n_params) Fisher covariance (the inverse of
+                   the Fisher matrix, with its bounds).
+      plane      = one plane of resolve_pairs: "columns" (the two column
+                   indices) and "transform" (the 2x2 map T).
+      color      = line color.
     """
     indices = list(plane["columns"])
     transform = plane["transform"]
+    # Marginalizing a Gaussian over the other parameters keeps the 2x2
+    # sub-block of the covariance (not of the Fisher matrix, whose
+    # sub-block would hold the other parameters fixed). np.ix_ selects
+    # those rows and those columns together. A linear map x' = T x then
+    # turns a covariance C into T C T^T.
     projected = transform @ covariance[np.ix_(indices, indices)] @ transform.T
+    # eigh (for symmetric matrices) gives the ellipse axes: projected =
+    # R diag(lambda) R^T, with the eigenvectors in the columns of R and the
+    # variances lambda along them
     eigenvalues, rotation = np.linalg.eigh(projected)
     if np.any(eigenvalues <= 0.0):
         raise ValueError("The saved Fisher covariance is not positive definite")
     mean = transform @ center[indices]
     angle = np.linspace(0.0, 2.0 * np.pi, 401)
     circle = np.vstack([np.cos(angle), np.sin(angle)])
+    # The ellipse of probability p: (x - m)^T P^-1 (x - m) = r^2, with P
+    # the projected covariance and r^2 = chi2.ppf(p, df=2), the chi-squared
+    # quantile with 2 degrees of freedom (2.28 at 68%, 5.99 at 95%). The
+    # map x = m + r R diag(sqrt(lambda)) u sends the unit circle u onto
+    # it; mean[:, None] is a (2, 1) column added to each of the 401
+    # columns.
     for probability, style in ((0.95, "--"), (0.68, "-")):
         radius = np.sqrt(chi2.ppf(probability, df=2))
         curve = mean[:, None] + radius * rotation @ np.diag(np.sqrt(eigenvalues)) @ circle
@@ -190,6 +225,14 @@ def _prior_polygon(plane, params):
     The box [lo_i, hi_i] x [lo_j, hi_j] of the two sampled columns maps to
     a parallelogram under T (for (w, wa): independent w0 and w0 + wa
     bounds). Returns None when a column has no uniform prior.
+
+    Arguments:
+      plane  = one plane of resolve_pairs, with "column_names" and
+               "transform" (the 2x2 map T).
+      params = the params block of the benchmark yaml.
+
+    Returns:
+      a matplotlib Polygon, or None.
     """
     corners = []
     bounds = []
@@ -201,6 +244,8 @@ def _prior_polygon(plane, params):
         if not isinstance(prior, dict) or "min" not in prior or "max" not in prior:
             return None
         bounds.append((float(prior["min"]), float(prior["max"])))
+    # the four corners in order around the box (0 = min, 1 = max), so the
+    # polygon edges do not cross
     for first, second in ((0, 0), (0, 1), (1, 1), (1, 0)):
         column_values = np.array([bounds[0][first], bounds[1][second]])
         corners.append(plane["transform"] @ column_values)
@@ -208,7 +253,19 @@ def _prior_polygon(plane, params):
 
 
 def _focused_points(folder, names):
-    """Return the 25 focused rows of the w0wa bank, in the given name order."""
+    """Return the 25 focused rows of the w0wa bank, in the given name order.
+
+    Arguments:
+      folder = Path of the w0wa Fisher folder (focused_25_joint.txt).
+      names  = list of the Fisher names; the file header must list them in
+               this order.
+
+    Returns:
+      float array (25, len(names)).
+
+    Raises:
+      ValueError when the header or the shape differs.
+    """
     path = folder / "focused_25_joint.txt"
     header = path.read_text().splitlines()[0].lstrip("# ").split()
     values = np.loadtxt(path, ndmin=2)
@@ -236,6 +293,14 @@ def plot(output, pairs=None, fisher=W0WA_FISHER, lcdm_points=None, lcdm_contours
                       coordinates); None = tests/nmodels_focused_example2.npz.
       lcdm_contours = saved LCDM contours.json; None =
                       fisher_reference/3x2pt/lcdm_accuracy_contours.json.
+
+    Raises:
+      ValueError when an input fails its check or the legend overlaps a
+      panel.
+
+    Side effects:
+      writes the figure at output and <output stem>_focused_points.npz
+      beside it; prints the figure path.
     """
     resolve_pairs, pair_coordinates = _figure_helpers()
     if lcdm_points is None:
@@ -255,6 +320,8 @@ def plot(output, pairs=None, fisher=W0WA_FISHER, lcdm_points=None, lcdm_contours
     fig, axes = plt.subplots(1, len(planes), figsize=(5.5 * len(planes), 5.0),
                              squeeze=False)
     axes = axes[0]
+    # the panel edges as fractions of the figure: the top 27% is left for
+    # the legend and the title
     fig.subplots_adjust(left=0.08, right=0.98, bottom=0.12, top=0.73, wspace=0.18)
 
     prior_drawn = False
@@ -284,6 +351,8 @@ def plot(output, pairs=None, fisher=W0WA_FISHER, lcdm_points=None, lcdm_contours
             lcdm_columns = set()
             for index in lcdm_plane["columns"]:
                 lcdm_columns.add(lcdm_names[index])
+            # <= between two sets tests the subset: both columns of the
+            # plane are fixed by the LCDM bank
             lcdm_single = lcdm_columns <= lcdm_fixed
             if lcdm_single:
                 axis.scatter([lcdm_x[0]], [lcdm_y[0]], s=45, marker="o", color=BLUE,
@@ -317,6 +386,9 @@ def plot(output, pairs=None, fisher=W0WA_FISHER, lcdm_points=None, lcdm_contours
     if prior_drawn:
         handles.append(Polygon([[0, 0], [1, 0], [1, 1]], facecolor="0.5", alpha=0.16,
                                label="CAMB + HMCode prior (visible portion)"))
+    # bbox_to_anchor is in figure units (0 bottom, 1 top): the legend's
+    # upper center sits at 94% of the height, between the title and the
+    # panels; canvas.draw() below gives the pixel sizes the overlap test reads
     legend = fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.94),
                         ncol=3, frameon=False, fontsize=9)
     fig.suptitle(r"DES Y3 3×2pt: ΛCDM and $w_0w_a$ parameter regions", y=0.99,

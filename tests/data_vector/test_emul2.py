@@ -30,15 +30,22 @@ the benchmark.
 
 The runtime-provider checks also build and evaluate the Evaluate and
 MCMC yamls the tests read. They verify that the actual theory objects supply
-the requested quantities, including H0 and CMB spectra when derived from the
-acoustic scale. An additional sigma8_z(0) request exercises the normalization
-of the matter emulator after each original graph has been evaluated.
+the requested quantities; every EMUL2 yaml of this project samples H0
+directly (it ships no joint CMB/BAO/SN example). An additional sigma8_z(0)
+request exercises the normalization of the matter emulator after each
+original graph has been evaluated.
 
 The emulator fixes neutrino mass internally. E5 matches the physical
 assumptions of the two predictions before measuring their distance. The
 weights in external_modules/data/emultrf are pinned by the installation
 options. A change to those weights can change a frozen EMUL2 score even
 when the YAML and data files agree. The frozen configurations use the CPU.
+
+A failure of E1-E4 means that the emulated likelihood moved from its
+frozen score or depends on the evaluations before it; a failure of a
+yaml or table check names the file and the condition it breaks. E5
+reports large distances without failing; it fails when a point table
+lacks rows, a CAMB prediction is missing, or no valid vector remains.
 
 Which yamls. Every check reads the baseline copies of the examples,
 tests/baseline_yamls/, so a result in tests/data_vector/ can always be
@@ -234,6 +241,10 @@ def test_emul2_runtime_providers(filename):
     likelihood, numerical precision and all sampled priors are retained.
     Both checks inspect the actual supplier of each required quantity and
     whether a nested CAMB backend was constructed during evaluation.
+
+    Arguments:
+      filename = the yaml, relative to the project folder; pytest runs the
+                 function once per entry of the parametrize list.
     """
     from ctypes import CDLL
 
@@ -250,6 +261,9 @@ def test_emul2_runtime_providers(filename):
     sampler = info.pop("sampler")
     info.pop("output", None)
     expected_threads = int(os.environ["OMP_NUM_THREADS"])
+    # CDLL opens the loaded interface a second time (the loader returns
+    # the copy already in memory), so omp_get_max_threads reports the
+    # OpenMP thread count the interface's next parallel region will use
     get_threads = CDLL(ci.__file__).omp_get_max_threads
     with u.make_model(info) as model:
         thread_counts = [get_threads()]
@@ -430,7 +444,16 @@ class TestEmul2Advisory(unittest.TestCase):
         example,  # emulator configuration key in EXAMPLES
         label,  # description of the emulated configuration
     ):
-        """Compare an EMUL2 fiducial score with its own frozen regression value."""
+        """Compare an EMUL2 fiducial score with its own frozen regression value.
+
+        Arguments:
+          name    = the advisory label (E1 or E3) for the report.
+          example = a key of cocoa_test_utils.EXAMPLES with the "emulator" flag.
+          label   = one line naming the emulated configuration.
+
+        Returns:
+          nothing; a drift of CHI2_TOLERANCE or more fails the test.
+        """
         chi2 = u.single_model_chi2(example, tatt=False)
         frozen_ref = self.reference[f"{example}_nla"]
         drift = u.report_chi2_test(

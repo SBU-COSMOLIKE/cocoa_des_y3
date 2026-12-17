@@ -1,8 +1,48 @@
-"""Non-Limber clustering and galaxy–galaxy lensing predictions, tolerances and scale cuts."""
+"""Check the non-Limber clustering and galaxy-galaxy lensing predictions.
+
+Below a multipole cap (lmax_nonlimber), the clustering spectra C_l^gg
+and the galaxy-galaxy lensing spectra C_l^gs are computed without the
+Limber approximation, which fails at low l for kernels that overlap in
+redshift. The tests, each documented next to its class or function:
+
+  - TestNonLimberGG, TestNonLimberGGL: each Limber flag reaches the C
+    code and changes only its own block of the data vector;
+  - TestNonLimberLowrankGG: the FKEM and low-rank SVD clustering engines
+    agree at the frozen fiducial;
+  - TestNonLimberTolerance: the early-exit tolerance, the FKEM hand-off
+    and the noise they put into finite-difference derivatives;
+  - TestWggScaleCut: the UV-fraction scale cut of w(theta);
+  - test_focused_projection_tolerance,
+    test_svd_nonlinear_bias_white_noise_window,
+    test_quadratic_bias_zero_crossing and the test_bias_* functions: the
+    quadratic-bias engine study (nonlimber_bias.py);
+  - test_scan_*, test_selected_settings_report: the selection and record
+    rules of the settings scans, on synthetic numbers (no model).
+
+A failed class test means that a non-Limber setting does not reach the
+C code, changes the wrong block, leaves state behind, or moves the
+frozen chi2. A failed rule test means that a selection or record rule
+of the scans changed. Each message names the setting or the rule.
+
+Run from the Cocoa/ folder (start_cocoa.sh sourced):
+
+    python -m pytest -s ./projects/des_y3/tests/data_vector/test_nonlimber.py
+
+Started as a script with --bias-study STAGE, the file runs one stage of
+the quadratic-bias engine study instead (nonlimber_bias.py lists the
+stages and the MPI command); without --bias-study, unittest runs the
+test classes.
+"""
 
 import os
 import sys
 
+# The bias study with --mpi splits its points over MPI ranks with mpi4py.
+# COBAYA_NOMPI=1 makes Cobaya behave as if it ran in one process: each
+# rank builds and evaluates its own model, and Cobaya's own MPI handling
+# (meant for its samplers) never runs. Cobaya reads the variable when it
+# is imported, so it is set here, before any import that loads Cobaya.
+# sys.argv[1:] is the list of command-line arguments after the script.
 if "--bias-study" in sys.argv[1:] and "--mpi" in sys.argv[1:]:
     os.environ["COBAYA_NOMPI"] = "1"
 
@@ -53,8 +93,8 @@ from pathlib import Path
 #
 # Assertions:
 #   1. delta chi2 is above a dead-flag floor: the flag reaches the C code
-#      and the clustering cache notices the change (a stale cache gives
-#      zero);
+#      and the clustering cache notices the change (a cache that misses
+#      the change gives zero);
 #   2. only clustering entries change: cosmic shear, galaxy-galaxy
 #      lensing, and every other block are bitwise equal between the two
 #      evaluations;
@@ -64,7 +104,7 @@ from pathlib import Path
 #      (DCHI2_MEASURED below) to 5%: a change in the non-Limber code, the
 #      kernels, or the covariance shows up here;
 #   5. the default evaluation reproduces the frozen reference chi2
-#      (checked last, so a stale snapshot cannot hide checks 1-4).
+#      (checked last, so an out-of-date snapshot cannot hide checks 1-4).
 #
 # To run (from the Cocoa/ folder, cocoa environment active,
 # start_cocoa.sh sourced):
@@ -122,7 +162,8 @@ TestNonLimberGG = u.nonlimber_suite(
 #
 # Assertions:
 #   1. delta chi2 is above a dead-flag floor: the flag reaches the C code
-#      and the ggl cache notices the change (a stale cache gives zero);
+#      and the ggl cache notices the change (a cache that misses the
+#      change gives zero);
 #   2. only ggl entries change: cosmic shear, clustering, and every other
 #      block are bitwise equal between the two evaluations;
 #   3. switching back to the default (Limber) reproduces the first data
@@ -131,8 +172,8 @@ TestNonLimberGG = u.nonlimber_suite(
 #      (DCHI2_MEASURED below) to 5%: a change in the non-Limber code, the
 #      kernels, or the covariance shows up here;
 #   5. the default (Limber) evaluation reproduces the frozen
-#      reference chi2 (checked last, so a stale snapshot cannot hide
-#      checks 1-4).
+#      reference chi2 (checked last, so an out-of-date snapshot cannot
+#      hide checks 1-4).
 #
 # To run (from the Cocoa/ folder, cocoa environment active,
 # start_cocoa.sh sourced):
@@ -193,7 +234,7 @@ TestNonLimberGGL = u.nonlimber_suite(
 #      (DCHI2_MEASURED below) to 10%: a change in either non-Limber
 #      engine, the kernels, or the covariance shows up here;
 #   5. the FKEM default reproduces the frozen reference chi2 (checked
-#      last, so a stale snapshot cannot hide checks 1-4).
+#      last, so an out-of-date snapshot cannot hide checks 1-4).
 #
 # To run (from the Cocoa/ folder, cocoa environment active,
 # start_cocoa.sh sourced):
@@ -202,7 +243,7 @@ TestNonLimberGGL = u.nonlimber_suite(
 
 # The engine delta chi2 of this project's frozen 3x2pt fiducial (NLA),
 # measured at OMP 5 with SVD rank 5 and cap 150 and FKEM cap 225 (the
-# class yaml values): see assertion 4 of the module docstring.
+# class yaml values): see assertion 4 above.
 DCHI2_MEASURED = 5.64951842783e-05
 
 # The shared factory (cosmolike_core/shared_test_units/suites.py) builds
@@ -224,7 +265,8 @@ TestNonLimberLowrankGG = u.lowrank_gg_suite(
 # finite-difference derivatives. init_nonlimber_tolerance sets the
 # tolerances (core defaults 0.002 for gg and 0.01 for gs; 0 = no early
 # exit). The benchmark (w0 = -1, wa = 0) pins both likelihood tolerances
-# at the class defaults (0.002 and 0.01). The suite compares
+# at the class-yaml values (0.001 for gg, 0.0002 for gs;
+# _benchmark_nonlimber_settings reads them). The suite compares
 # the exits-off and core-default settings. The
 # shared factory (shared_test_units/projection_suites.py) documents these
 # checks. They run at the CPL benchmark fiducial:
@@ -256,7 +298,22 @@ def _ordinary_nonlimber_inputs(
     example,  # path of the CPL benchmark relative to the project's tests folder
     tatt,  # always False: the benchmark runs its own IA model (TATT here)
 ):
-    """Read the CPL 3x2pt fiducial at ordinary likelihood and CAMB settings."""
+    """Read the CPL 3x2pt fiducial at ordinary likelihood and CAMB settings.
+
+    The shared tolerance suite calls this function for the configuration
+    and the point it evaluates.
+
+    Arguments:
+      example = path of the CPL benchmark yaml, relative to the project's
+                tests folder.
+      tatt    = True would ask for the suite's TATT variant; the benchmark
+                already runs its own IA model (TATT, IA_model 1), so True
+                fails the assertion below.
+
+    Returns:
+      (info, point): the Cobaya input dictionary without its sampler
+      block, and the {parameter: value} point of its evaluate override.
+    """
     from cobaya.yaml import yaml_load_file
 
     assert not tatt
@@ -453,6 +510,9 @@ def _settings_scan():
     is a run script); the environment is saved before the import and
     written back after it, so the other tests of this process keep their
     environment.
+
+    Returns:
+      the imported module nonlimber_settings_scan.
     """
     saved = dict(os.environ)
     try:
@@ -519,7 +579,12 @@ def test_scan_postprocessing_fallback():
 
 
 def test_selected_settings_report(tmp_path):
-    """Report mode writes no yaml; --from-report applies it or refuses an edited file."""
+    """Report mode writes no yaml; --from-report applies it or refuses an edited file.
+
+    Arguments:
+      tmp_path = a new empty folder for this test. pytest passes it
+                 because the argument has this name (a pytest fixture).
+    """
     from apply_selected_settings import apply_report, apply_settings
 
     block = ("likelihood", "des_y3.combo_3x2pt")
@@ -598,7 +663,11 @@ def test_bias_compare_caps():
 
 
 def test_bias_cap_figures(tmp_path):
-    """Install publishes the per-cap figures; seeding never copies them."""
+    """Install publishes the per-cap figures; seeding never copies them.
+
+    Arguments:
+      tmp_path = a new empty folder for this test (pytest fixture).
+    """
     from shared_test_units.nonlimber_bias import STUDY_INSTALLED, install_study, seed_study
 
     published = tmp_path / "published"
@@ -663,6 +732,9 @@ def test_quadratic_bias_zero_crossing():
     assert 1e-6 > distance
 
 
+# __name__ is "__main__" only when this file runs directly as a
+# script; pytest imports the module instead, so this block stays
+# idle under pytest
 if "__main__" == __name__:
     if "--bias-study" in sys.argv[1:]:
         from nonlimber_bias import main

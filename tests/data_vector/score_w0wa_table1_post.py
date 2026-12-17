@@ -82,6 +82,13 @@ def summary(distance):
 def old_record_rows(path, setting_sha, finer_sha, focused_sha):
     """Return {(bank, row): (delta_chi2, cosmolike_s, camb_s)} of an existing record.
 
+    Arguments:
+      path        = Path of the existing table1_postprocessing.txt.
+      setting_sha = canonical SHA-256 of the current Table 1 setting.
+      finer_sha   = canonical SHA-256 of the current finer reference
+                    setting.
+      focused_sha = canonical SHA-256 of the current focused rows.
+
     Raises:
       ValueError when the record holds another setting, finer reference or
       focused points, or times of another OpenMP thread count (then every
@@ -122,8 +129,32 @@ def measure_table(
     Each group uses its original warm-up and its own model. A partial
     refresh retains the original broad point numbers for rank assignment.
     Only rank zero needs the assembled vectors, masks and times.
+
+    Arguments:
+      probe     = "shear" or "3x2pt".
+      points    = {"broad": [point, ...], "focused": [point, ...]}, each
+                  point a {name: value} dict, in bank order.
+      evaluated = {"broad": [index, ...], "focused": [index, ...]}: the
+                  rows of each bank that need new Table 1 predictions.
+      setting   = the Table 1 setting, {"likelihood": dict, "camb": dict}.
+      baseline  = the LCDM MCMC setting, timed at every broad point for the
+                  time ratios.
+      work      = Path of the folder of the evaluation files.
+      mpi_comm  = MPI communicator, or None for one process.
+
+    Returns:
+      (measured, mcmc) on rank 0: measured = {bank: evaluate() result of
+      the Table 1 setting} for each evaluated bank, mcmc = the evaluate()
+      result of the MCMC setting at every broad point; (None, None) on the
+      other ranks.
     """
     size = 1 if mpi_comm is None else mpi_comm.Get_size()
+    # Rank pairing: paired_owners assigns each point of a group to one
+    # rank. With the focused rows to evaluate there are two groups, and
+    # they take disjoint halves of the ranks. The MCMC job below reuses
+    # broad_ranks, so a broad point runs the Table 1 setting and the MCMC
+    # setting on the same rank: its time ratio compares two times taken on
+    # the same cores.
     groups = 2 if evaluated["focused"] else 1
     broad_ranks = accuracy.paired_owners(
         count=len(points["broad"]),
@@ -152,6 +183,7 @@ def measure_table(
             "rows": [points[bank][i] for i in indices],
             "target": work / f"table1_post_{bank}.npz",
         })
+        # a partial refresh keeps each point's rank of the full bank
         owners.append([ranks[i] for i in indices])
     jobs.append({
         "probe": probe,
@@ -165,8 +197,10 @@ def measure_table(
         owners=owners,
         mpi_comm=mpi_comm,
     )
+    # evaluate_pairs returns the results on rank 0 and None elsewhere
     if results is None:
         return None, None
+    # the last result is the MCMC job; the others follow names
     measured = dict(zip(names, results[:-1], strict=True))
     return measured, results[-1]
 
@@ -179,7 +213,35 @@ def score(
     old_table=None,  # optionally reuse previously measured rows
     mpi_comm=None,  # distribute complete point pairs
 ):
-    """Evaluate and score the Table 1 setting of one probe; write its record."""
+    """Evaluate and score the Table 1 setting of one probe; write its record.
+
+    Arguments:
+      probe       = "shear" or "3x2pt".
+      output_root = Path of the folder of each probe's records
+                    (w0wa_accuracy/).
+      work_root   = Path of the folder of the evaluation files.
+      dry_run     = True stops after the input checks and the reference
+                    lookup; nothing is evaluated or written.
+      old_table   = Path of the previous broad bank (prior_25.txt); the
+                    rows of its unchanged points are kept from the existing
+                    record. None evaluates every row.
+      mpi_comm    = MPI communicator, or None for one process.
+
+    Returns:
+      nothing.
+
+    Raises:
+      ValueError when the setting is looser than the LCDM postprocessing
+      setting, when its non-Limber cap exceeds the reference's, when the
+      preflight receipt or a stored reference does not match, when the
+      committed record would get times of another thread count, or when a
+      stored reference fails its row check.
+
+    Side effects:
+      writes the evaluation files in <work_root>/<probe>/ and, on rank 0,
+      <output_root>/<probe>/table1_postprocessing.txt; prints the record
+      header.
+    """
     root = mpi_comm is None or 0 == mpi_comm.Get_rank()
     # Step 1: the w0wa example, the ladder, the finer reference and the
     # certified point banks, exactly as the w0wa scan builds them.
@@ -233,6 +295,14 @@ def score(
     # store: "finer" at the focused rows, "broad_finer" at the broad rows.
     # The keys are those of accuracy.stored_references; the lookup asks
     # for a row check (check=True) of an entry computed with older sources.
+    #
+    # Only rank 0 reads the store. An error there is caught and turned into
+    # text, which bcast then sends to every rank (on the other ranks it
+    # replaces their own None): all ranks raise together. A rank-0 error
+    # raised alone would leave the other ranks waiting forever in the next
+    # collective call (the evaluation of Step 3). store, stored, labels and
+    # changed exist on rank 0 only; the other ranks return before Step 4
+    # reads them.
     from shared_test_units import reference_store
     problem = None
     try:
@@ -329,8 +399,14 @@ def score(
             continue
         entry = stored[label]["entry"]
 
+        # finer_row reads rows and label of this loop pass; check_stored_row
+        # calls it within the pass, so the values cannot change meanwhile
         def finer_row(row):
-            """Return the finer data vector at one stored row (n_data,)."""
+            """Return the finer data vector at one stored row (n_data,).
+
+            Arguments:
+              row = index of the row in points[rows].
+            """
             result = accuracy.evaluate(probe, finer, [points[rows][row]],
                                        work / f"table1_check_{label}.npz")
             return result["vectors"][0]
@@ -347,6 +423,10 @@ def score(
         anchor = measured[rows]
         if "broad" == rows:
             anchor = mcmc
+        # positional arguments of reference_result: the stored entry;
+        # measured = None (the reference is read from the store, not
+        # computed here); the anchor, whose precision and mask it takes; the
+        # store; root = True (only rank 0 reaches this line)
         reference = accuracy.reference_result(stored[label], None, anchor, store, True)
         reference = dict(reference)
         reference["vectors"] = reference["vectors"][evaluated[rows]]
@@ -447,6 +527,9 @@ if __name__ == "__main__":
                         help="Share postprocessing points across MPI ranks")
     arguments = parser.parse_args()
     comm = None
+    # Without --mpi, a run under mpirun stops: the launchers of Open MPI,
+    # MPICH, PMIx and MVAPICH set one of the variables below, and any() is
+    # True when one of them counts more than one process.
     if arguments.mpi:
         from mpi4py import MPI
         comm = MPI.COMM_WORLD

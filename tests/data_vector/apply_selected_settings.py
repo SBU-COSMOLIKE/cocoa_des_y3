@@ -2,7 +2,7 @@
 
 A test run writes no yaml of the repository. It copies the baseline
 yamls of the tests (tests/baseline_yamls/) into its run folder
-(chains/mpi_accuracy/<run>/yamls/, the working copies), and each
+(chains/data_vector_tests/<run>/yamls/, the working copies), and each
 selection writes its choice into those working copies (apply_working),
 so a later step of the run computes with it. At the end the run compares
 the working copies with the baseline yamls (compare_yamls) and writes the
@@ -189,6 +189,8 @@ def format_value(value):
 
 def _key_lines(lines):
     """Yield (line index, indentation, key) of every mapping-key line."""
+    # group 1 = the leading spaces (the indentation), group 2 = the key; a
+    # key ends at a ":" followed by a space or by the end of the line
     pattern = re.compile(r"^( *)([A-Za-z0-9_.\-]+):(\s|$)")
     for index, line in enumerate(lines):
         match = pattern.match(line)
@@ -230,12 +232,25 @@ def _find_block(lines, block, path):
     the file; end index is the line after its last child line. An empty
     block is the top level of the file (a class yaml): header index -1,
     children at indentation 0, end after the last non-empty line.
+
+    Arguments:
+      lines = list of the lines of the yaml text, without newlines.
+      block = tuple of keys from the top of the file, e.g. ("likelihood",
+              "des_y3.combo_3x2pt"); () = the top level.
+      path  = the file the lines belong to, for the error message.
+
+    Raises:
+      KeyError when the file has no such block.
     """
     if 0 == len(block):
         end = len(lines)
         while 0 < end and "" == lines[end - 1].strip():
             end -= 1
         return -1, -1, 0, end
+    # The stack holds the (indentation, key) path from the top of the file
+    # to the current key line: a key at indentation d closes every open key
+    # at indentation d or deeper (they are popped), then opens its own. The
+    # keys of the stack, read from the bottom, name the current block.
     stack = []
     header = None
     for index, indent, key in _key_lines(lines):
@@ -286,6 +301,15 @@ def apply_settings(
     recommendations (lines that start with "RECOMMENDED"), and logged with
     the report header; the yaml is not written.
 
+    Arguments:
+      path       = yaml file to edit.
+      block      = tuple of keys from the top, e.g. ("likelihood",
+                   "des_y3.combo_3x2pt"); () = the top level (a class yaml).
+      values     = {key: chosen value} for that block.
+      selection  = name of the selection, for the comment and the log.
+      change_log = tab-separated log to append to, or None (no log).
+      write      = True writes the yaml; False only reports the changes.
+
     Returns:
       list of (key, old value text or None when absent, new value text),
       only the keys whose value changed.
@@ -321,6 +345,8 @@ def apply_settings(
         if key in current and current[key] == values[key]:
             continue
         start, _, child, end = _find_block(lines, block, path)
+        # the key line at the child indentation: group 1 = the indentation,
+        # group 3 = the value text, group 4 = an end-of-line comment (kept)
         line_pattern = re.compile(r"^( {%d})%s:(\s*)([^#]*?)(\s+#.*)?$" % (child, re.escape(key)))
         position = None
         for index in range(start + 1, end):
@@ -538,6 +564,8 @@ def apply_defaults(
         excluded=excluded,
     )
     # Step 3: the writes
+    # the positional arguments of apply_settings, here and below: path,
+    # block, values, selection, change_log, write
     made = []
     for path in class_paths:
         changes = apply_settings(path, (), values, selection, change_log, write)
@@ -598,6 +626,7 @@ def apply_working(
         subset = {}
         for key in present:
             subset[key] = values[key]
+        # write = True: the working copies are always written
         changes = apply_settings(path, block, subset, selection, change_log, True)
         for key, old, new in changes:
             made.append((_record_path(path), "/".join(block), key, old, new))
@@ -606,7 +635,7 @@ def apply_working(
 
     run = os.environ.get("COCOA_TEST_RUN", "")
     if "" != run:
-        # RUN = <project>/chains/mpi_accuracy/<run>
+        # RUN = <project>/chains/data_vector_tests/<run>
         project = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(run))))
         for relative in WORKING_BENCHMARKS:
             path = os.path.join(run, "tests", relative)
@@ -831,6 +860,8 @@ def apply_report(
       report     = the report file.
       change_log = tab-separated log of the writes (the yaml_changes.tsv columns),
                    or None.
+      project    = project folder of a compare_yamls report, where its rows
+                   are translated; None = the project of this script.
 
     Returns:
       (made, refused): made = list of (file, block, key, old text, new

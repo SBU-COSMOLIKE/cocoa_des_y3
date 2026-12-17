@@ -1,7 +1,9 @@
 """Scan nonlimber_accuracyboost on the N-random-models points.
 
 nonlimber_accuracyboost sets the density of the radial chi grid of the
-non-Limber spectra (NL_Nchi = 511 m + 1 nodes). The candidates 1, 2 and 4
+non-Limber spectra: NL_Nchi = 511 m + 1 nodes, with m = accuracyboost x
+nonlimber_accuracyboost rounded up to a power of two (cosmolike
+set_nl_nchi). The candidates 1, 2 and 4
 and the reference 8 (finer reference 16) differ only in that key, at the
 example's MCMC settings, and are scored with
 delta chi2 = (d - d_ref)^T C^-1 (d - d_ref). --bank focused (25 focused
@@ -94,6 +96,12 @@ def vector_at(
     init_nonlimber_accuracy_boost redraws the table nonce, so the vector
     comes from rebuilt tables, as at a new MCMC step.
 
+    Arguments:
+      ci          = the project's compiled interface.
+      read_vector = zero-argument function returning the masked theory
+                    vector.
+      boost       = float, the nonlimber_accuracyboost to install.
+
     Returns:
       float64 array (n_data,), masked entries 0.
     """
@@ -106,6 +114,11 @@ def check_leftover_state(
     read_vector,  # zero-argument function returning the masked theory vector
 ):
     """Evaluate boost 1, then the reference, then 1 again (A/B/A).
+
+    Arguments:
+      ci          = the project's compiled interface.
+      read_vector = zero-argument function returning the masked theory
+                    vector.
 
     Returns:
       the record line of the check.
@@ -153,6 +166,23 @@ def scan_point(
     effect spreads over all of them; the first point runs one untimed pass
     first, so first-time allocations stay out of the times.
 
+    Arguments:
+      model       = the Cobaya model of the example.
+      ci          = the project's compiled interface.
+      read_vector = zero-argument function returning the masked theory
+                    vector.
+
+      point       = dict {sampled parameter name: value}.
+      boosts      = list of the evaluated boosts, in table order.
+      production  = float, the likelihood's own nonlimber_accuracyboost.
+      stored      = {boost: vector of this point read from the reference
+                    store, or None (computed here)}.
+
+      rotation    = index into boosts of the first timed value.
+      threads     = OpenMP threads of the timed calls.
+      first       = True at the first point of this process: run the A/B/A
+                    check and one untimed warm-up pass.
+
     Returns:
       (vectors, seconds, abba): {boost: float64 (n_data,)}; {boost: time
       of one data-vector computation [s], NaN when stored}; the A/B/A
@@ -177,6 +207,8 @@ def scan_point(
     vectors = {}
     seconds = {}
     for step in range(len(boosts)):
+        # the modulo wraps the index: rotation 2 of 5 boosts times the
+        # boosts in the order 2, 3, 4, 0, 1
         boost = boosts[(rotation + step) % len(boosts)]
         if stored[boost] is not None:
             vectors[boost] = np.array(stored[boost], dtype="float64")
@@ -207,7 +239,14 @@ def select_boost(
     boosts,  # the evaluated values, the column order of deltas
     lower_bound,  # the smallest candidate allowed
 ):
-    """Return the first candidate >= lower_bound passing at every point, or None."""
+    """Return the first candidate >= lower_bound passing at every point, or None.
+
+    Arguments:
+      deltas      = (n_points, n_boosts) delta chi2 against the reference.
+      boosts      = list of the evaluated boosts, the column order of
+                    deltas.
+      lower_bound = float, the smallest candidate allowed.
+    """
     for candidate in CANDIDATES:
         if candidate < lower_bound:
             continue
@@ -271,6 +310,10 @@ def mcmc_lower_bound(
     The bound is the MCMC setting of the focused record in output_dir.
     Without that record, or when it selected nothing, the bound is the
     example's own value, and the returned text says so.
+
+    Arguments:
+      output_dir    = folder of the records.
+      example_value = float, the example's nonlimber_accuracyboost.
     """
     path = os.path.join(output_dir, RECORD_NAMES["focused"])
     if os.path.isfile(path):
@@ -295,6 +338,15 @@ def reference_key(
     The key parts are those of the settings scan's reference: the resolved
     likelihood block (every class default filled) with the reference
     boost, the CAMB extra_args, the points and the physics digest.
+
+    Arguments:
+      store  = the reference-store context of reference_store.open_store.
+      inputs = the return value of scan.load_scan_inputs.
+      boost  = REFERENCE or FINER.
+
+    Returns:
+      the store key of reference_store.reference_key (a dict; its
+      "reason" says whether a stored entry matches).
     """
     from copy import deepcopy
     from cobaya.input import update_info
@@ -331,7 +383,20 @@ def write_record(
     footer,  # list of lines after the table
     record,  # path of the record
 ):
-    """Print the table and write the record (the file is rewritten)."""
+    """Print the table and write the record (the file is rewritten).
+
+    Arguments:
+      header  = list of header lines; each is written after "# ".
+      boosts  = list of the evaluated boosts, the row order.
+      deltas  = (n_points, n_boosts) delta chi2 against the reference.
+      seconds = (n_points, n_boosts) time per evaluation [s], NaN for a
+                stored boost.
+      held    = (n_points,) boolean, True for a held point.
+      bank    = "focused" or "broad"; the broad table splits the points
+                into held and drawn.
+      footer  = list of lines after the table; each is written after "# ".
+      record  = path of the record.
+    """
     groups = [(bank, np.ones(len(held), dtype=bool))]
     if "broad" == bank:
         groups = [("held", held), ("drawn", np.logical_not(held))]
@@ -365,6 +430,8 @@ def write_record(
         milliseconds = 1000.0 * seconds[:, position]
         time_text = "stored, not timed"
         if not np.isnan(milliseconds).all():
+            # standard error of the mean: the sample standard deviation
+            # (ddof=1 divides by n - 1) over sqrt(n)
             error = float(np.std(milliseconds, ddof=1)) / np.sqrt(len(milliseconds))
             time_text = f"{np.mean(milliseconds):.1f} +- {error:.1f}"
         lines.append(f"| {boost:g} | {role} | {' | '.join(cells)} | "
@@ -390,11 +457,28 @@ def summarize(
 ):
     """Score, select, store the references and write the record (rank 0).
 
+    Arguments:
+      gathered  = list with one (results, failure, A/B/A line, CAMB
+                  settings) per process; failure = None or the error text
+                  of the process.
+      inputs    = the return value of scan.load_scan_inputs.
+      boosts    = list of the evaluated boosts.
+      precision = (n_data, n_data) masked inverse covariance C^-1.
+      store_use = (store, keys, stored): the store context, the store key
+                  and the stored entry (or None) of each reference.
+      context   = dict of the header facts: camb_physics, recorded,
+                  production, tolerance_line, space, threads, size and
+                  record.
+
     Returns:
       the exit status: 1 when the focused sample selects nothing, else 0.
 
     Raises:
       RuntimeError when a process failed or a point has no result.
+
+    Side effects:
+      saves the references this run computed into the reference store;
+      writes and prints the record.
     """
     from shared_test_units import reference_store
 
@@ -425,6 +509,7 @@ def summarize(
         vectors, times = results[index]
         for position in range(len(boosts)):
             difference = vectors[boosts[position]] - vectors[REFERENCE]
+            # @ is the matrix product: d^T C^-1 d, one number
             deltas[index, position] = float(difference @ precision @ difference)
             seconds[index, position] = times[boosts[position]]
     # Step 2: the references computed in this run enter the store.
@@ -533,6 +618,15 @@ def dry_run(
 
     Every value, FINER included, is timed after one untimed pass, so the
     times compare as in the scan. Nothing is written.
+
+    Arguments:
+      model       = the Cobaya model of the example.
+      ci          = the project's compiled interface.
+      read_vector = zero-argument function returning the masked theory
+                    vector.
+      point       = dict {sampled parameter name: value}, the first point
+                    of the sample.
+      production  = float, the likelihood's own nonlimber_accuracyboost.
     """
     start = time.perf_counter()
     ci.init_nonlimber_accuracy_boost(nonlimber_boost=production)
@@ -652,6 +746,8 @@ def main():
             print(f"reference store, boost {boost:g}: {keys[boost]['reason']}",
                   flush=True)
     if communicator is not None:
+        # bcast sends rank 0's dict to every process; on the other ranks it
+        # replaces their own dict, which holds None for every boost
         stored = communicator.bcast(stored, root=0)
 
     # Step 3: the model and the settings every row shares.
@@ -710,7 +806,9 @@ def main():
             )
             return 0
 
-        # Step 4: this process's points: rank, rank + size, ...
+        # Step 4: this process's points: rank, rank + size, ... Every MPI
+        # process runs this same code; the stride hands each point to
+        # exactly one process.
         try:
             for index in range(rank, len(points), size):
                 start = time.perf_counter()
@@ -758,7 +856,9 @@ def main():
             traceback.print_exc()
             failure = f"rank {rank}: {type(error).__name__}: {error}"
 
-    # Step 5: rank 0 scores, selects and writes the record.
+    # Step 5: rank 0 scores, selects and writes the record. gather is a
+    # collective call: every process sends its tuple, rank 0 receives the
+    # list of all of them (in rank order) and the others receive None.
     gathered = [(local, failure, abba_line, camb_physics)]
     if communicator is not None:
         gathered = communicator.gather(gathered[0], root=0)

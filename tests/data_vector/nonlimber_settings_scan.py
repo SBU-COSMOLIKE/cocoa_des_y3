@@ -328,6 +328,11 @@ def install_record(
 ):
     """Copy a broad scan record onto the published one and compare the choices.
 
+    Arguments:
+      source = path of a broad scan record (for example in a run folder).
+      target = path of the record it replaces (by default the committed
+               one).
+
     Returns:
       0; a changed choice (or a replaced record that named none) is
       printed on a line that starts with "CHANGED".
@@ -367,7 +372,7 @@ def recorded_selection(
       the text after SELECTION_PREFIXES[bank] (for example
       "lmax_nonlimber 225, nonlimber_tolerance_gs 0.0001,
       nonlimber_tolerance_gg 0.0001"), or None when the file is missing
-      or names no selection (a record of an older version of this script).
+      or has no line that starts with SELECTION_PREFIXES[bank].
     """
     prefix = SELECTION_PREFIXES[bank]
     if not os.path.isfile(path):
@@ -432,6 +437,18 @@ def apply_selection(
          only report those changes;
       3. with write=True, copy source onto target (a record that is not
          the default is not published).
+
+    Arguments:
+      source     = path of a focused record (for example in a run folder).
+      target     = path of the published focused record.
+      project    = project folder whose yamls are written.
+      change_log = path of the tab-separated log of every yaml change, or
+                   None (no log).
+      write      = True writes the yamls and publishes source; False only
+                   reports the lines that would change.
+      yamls      = folder of the working copies of a test run, written in
+                   place of the project's yamls; None writes the
+                   project's yamls.
 
     Returns:
       0; a changed default prints a line that starts with "CHANGED", a
@@ -1521,15 +1538,26 @@ def scan_local_points(
     OpenMP team of the compiled library and the N_eff CAMB computed with.
 
     Arguments:
-      model, ci, read_vector, precision, settings, reference_index,
-      production, threads = as in scan_point.
-      points       = all stored points; this process takes every size-th one
-                     starting at rank.
-      rank, size   = the MPI rank and the number of processes.
-      camb_physics = dict of checked CAMB settings; the applied N_eff is added
-                     to it.
-      stored       = the stored reference entry of the sample (its row i is the
-                     reference vector of point i), or None.
+      model           = the Cobaya model of the example.
+      ci              = the project's compiled interface.
+      read_vector     = zero-argument function returning the masked theory
+                        vector.
+      precision       = (n, n) masked inverse covariance.
+
+      points          = all stored points; this process takes every size-th
+                        one starting at rank.
+      settings        = the list of build_settings.
+      reference_index = position of the reference in settings.
+      production      = the likelihood's own setting.
+      stored          = the stored reference entry of the sample (its row i
+                        is the reference vector of point i), or None.
+
+      threads         = OpenMP threads of the timed calls.
+      rank            = this process's MPI rank (0 without MPI).
+      size            = the number of MPI processes (1 without MPI).
+
+      camb_physics    = dict of checked CAMB settings; the applied N_eff is
+                        added to it.
 
     Returns:
       {point index: (deltas, seconds, reference vector)} for this
@@ -1823,7 +1851,8 @@ def summarize_scan(
     for line in stability_lines:
         footer.append(line)
     if "focused" == bank:
-        # 1 when the selection fell back to step 5 (no row passes)
+        # 1 when no row passes and choose_setting selected the eligible
+        # row with the smallest median instead (the warning above)
         status = int(selection["chosen"] not in selection["passing"])
     write_record(
         header=header,

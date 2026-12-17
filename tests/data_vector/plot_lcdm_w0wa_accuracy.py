@@ -74,6 +74,10 @@ def fisher_contours(
     Omega_m-10^9 A_s plane); the w0wa row reads the committed 3x2pt bank
     (test_w0wa_accuracy.contours: its bounded covariance and center).
 
+    Arguments:
+      row    = 0 for the LCDM record, 1 for the w0wa record.
+      tokens = (x name, y name) of the plane, as in --pairs.
+
     Returns:
       {'68': [x, y] pairs, '95': [x, y] pairs}.
     """
@@ -88,14 +92,28 @@ def fisher_contours(
     summary = json.loads((TESTS / 'fisher_reference/lcdm_forecast/3x2pt.json').read_text())
     plane = resolve_pairs(names=summary['names'], spec=spec)[0]
     indices = list(plane['columns'])
+    # Marginalizing over the other parameters of the summary: invert the
+    # whole precision matrix first, then keep the 2x2 sub-block of the
+    # plane. The sub-block of the precision, inverted, would instead give
+    # the conditional covariance (the other parameters held fixed), which
+    # is smaller. np.ix_(indices, indices) selects those rows and those
+    # columns together.
     covariance = np.linalg.inv(np.array(summary['precision']))[np.ix_(indices, indices)]
     center = np.array(summary['center'])[indices]
+    # The ellipse of probability p of a 2D Gaussian: the points x with
+    # (x - c)^T C^-1 (x - c) = r^2, where r^2 = chi2.ppf(p, df=2) is the
+    # chi-squared quantile with 2 degrees of freedom (2.28 at 68%, 5.99 at
+    # 95%). With the Cholesky factor L (C = L L^T), x = c + r L u maps the
+    # unit circle u onto that ellipse.
     root = np.linalg.cholesky(covariance)
+    # 257 angles from 0 to 2 pi, both ends included, close the curve
     angle = np.linspace(0, 2 * np.pi, 257)
     circle = np.array([np.cos(angle), np.sin(angle)])
     result = {}
     for probability in ('68', '95'):
         radius = np.sqrt(chi2.ppf(float(probability) / 100, df=2))
+        # center[:, None] is a (2, 1) column, added to each of the 257
+        # columns of r L u (2, 257); .T gives one [x, y] row per angle
         result[probability] = (center[:, None] + radius * root @ circle).T.tolist()
     return result
 
@@ -156,6 +174,10 @@ def draw(
         score_arrays.extend((focused_scores, broad_scores))
 
     all_scores = np.concatenate(score_arrays)
+    # one range for both rows: it holds the scores and the 0.2 line, with
+    # a factor 3 of margin; the floor 1e-12 keeps it positive on the log
+    # axis, and a score below the floor is drawn at the floor (np.maximum
+    # below)
     floor = max(min(float(all_scores.min()), 0.2) / 3, 1.e-12)
     ceiling = max(float(all_scores.max()), 0.2) * 3
     # the shared delta chi2 color scale of the accuracy figures
@@ -229,11 +251,17 @@ def draw(
             axes[row, column].set_xlabel(plane['labels'][0], fontsize=24)
         for axis in axes[row]:
             axis.tick_params(axis='both', labelsize=19)
+        # bbox_to_anchor places the legend's lower center at (0.5, 1.06) in
+        # the score panel's axis coordinates ((0, 0) its lower left corner,
+        # (1, 1) its upper right one), just above the panel; canvas.draw()
+        # gives the pixel sizes the overlap test reads
         legend = axes[row, 0].legend(loc='lower center', bbox_to_anchor=(.5, 1.06),
                                      frameon=False, fontsize=12, ncol=3)
         fig.canvas.draw()
         if legend.get_window_extent().overlaps(axes[row, 0].get_window_extent()):
             raise ValueError('Legend overlaps the score panel')
+    # every scatter shares norm and cmap, so the last one stands for all;
+    # ax=axes[:, 1:] takes the room of the bar from the plane panels
     fig.colorbar(colored, ax=axes[:, 1:], label=r'$\Delta\chi^2$', extend='both')
     output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output, dpi=180)

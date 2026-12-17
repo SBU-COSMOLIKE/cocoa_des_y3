@@ -3,8 +3,9 @@
 # run_hybrid_emulator.sh: the hybrid-emulator test of the des_y3
 # end-to-end test run (README section "Hybrid-emulator accuracy test").
 # It compares the EMUL2 emulator against CAMB at the
-# hybrid-emulator-test points of cosmic shear and 3x2pt, and publishes
-# the records into the run's copy of tests/. Its stage:
+# hybrid-emulator-test points of cosmic shear and 3x2pt, and writes the
+# records of each probe into the run folder, RUN/e5_<probe>/. It copies
+# nothing into tests/: publish_run.sh does that after the run. Its stage:
 #   7  hybrid-emulator test: EMUL2 against CAMB
 #
 # Sourced by run_end_to_end.sh, which first sets up everything the steps
@@ -25,7 +26,28 @@ fi
 # STAGE 7: HYBRID-EMULATOR TEST ------------------------------------------------
 # ------------------------------------------------------------------------------
 # EMUL2 against CAMB at the hybrid-emulator-test points of each probe,
-# on the working copies; the text records go to the run's figures/e5_<probe>/.
+# on the working copies.
+#
+# --output DIR: compare_emulator_camb.py writes its records into DIR
+# (summary.txt, points.txt, distances.txt, local/ and fisher/). DIR must
+# be below the project's chains/ folder, and the run folder is:
+#   PROBE = shear -> projects/des_y3/chains/data_vector_tests/<run>/e5_shear/
+#   PROBE = 3x2pt -> projects/des_y3/chains/data_vector_tests/<run>/e5_3x2pt/
+# No later step of the run reads these folders. publish_run.sh copies
+# their text records (.txt, .tsv, .yaml, .json) into
+# tests/data_vector/figures/e5_<probe>/ when the user publishes the run.
+#
+# --advisory: report the error of every point, but do not fail on it.
+# Without it, the script exits with status 1 when a point has
+# delta_chi2 >= --limit (1 by default). With it, the status is 1 only
+# when the calculation is incomplete, for example a setup error or a
+# point where CAMB gives no finite result. So the warning below means
+# "the test did not finish", not "the emulator is not accurate enough";
+# the errors are in the step log and in RUN/e5_<probe>/:
+#   one point at delta_chi2 = 1.7, every point computed
+#     with --advisory -> status 0; without it -> status 1
+#   CAMB gives no finite result at one point
+#     with --advisory -> status 1 and "TEST FAILED: emulator_<probe>"
 
 if begin_stage 7 "hybrid-emulator test: EMUL2 against CAMB"; then
 

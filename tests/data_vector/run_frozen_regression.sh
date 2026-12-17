@@ -43,6 +43,24 @@ if begin_stage 3 "fiducial checks"; then
 
   STEP_THREADS="${THREADS:?}"
 
+  # The pytest options of this part. tests/conftest.py defines
+  # --mpi-classes and --mpi-fastpt; shared_test_units/harness.py of
+  # cosmolike_core defines --install-records and --high.
+  #   - --mpi-classes: each MPI rank runs only its share of the selected
+  #     checks; checks that share one setup go to the same rank. Rank 0
+  #     prints the share of each rank ("Fiducial tests per rank: [...]").
+  #   - -o addopts=: replace the addopts line of tests/pytest.ini
+  #     (-v -s -p no:cacheprovider) by nothing, so only the options
+  #     written here apply. For each passing check, pytest prints:
+  #     without it -> the check's name, its report and PASSED (-v -s)
+  #     with it    -> one dot (-q)
+  #   - --install-records: the checks that save their printed values
+  #     (photo-z conventions, FAST-PT sweeps, HMCode2020 against EE2
+  #     tables) write the published copy; in a run, that is the run's
+  #     copy of tests/. For the record of the FAST-PT sweeps:
+  #     with it    -> RUN/tests/data_vector/figures/fastpt_grid_comparison.json
+  #     without it -> RUN/test_records/fastpt_grid_comparison.json
+  #     plot_fastpt (stage 9) reads the first one.
   run_step fiducial_pytest "${RANKS:?}" -m pytest \
     --mpi-classes \
     -o addopts= \
@@ -53,11 +71,28 @@ if begin_stage 3 "fiducial checks"; then
     --install-records || warning "TEST FAILED: fiducial_pytest"
 
   # Either sweep updates the record behind the same figure on resume.
+  # Both sweeps write their part of fastpt_grid_comparison.json, and
+  # plot_fastpt (stage 9) draws fastpt_grid_comparison.png from it. When
+  # a sweep runs again, the figure must be drawn again too: the line
+  # "plot_fastpt 0" makes stage 9 run plot_fastpt again.
+  #
+  # ! inverts a status. { A || B; } joins two tests into one command
+  # (the ; before } is required), so && applies to the whole group; bash
+  # would read A && B || C as (A && B) || C. The test is true when
+  # plot_fastpt finished and at least one sweep did not. With the last
+  # line of each step in progress.txt:
+  #   plot_fastpt 1, fastpt_default 1, fastpt_high 0 -> "plot_fastpt 0"
+  #   plot_fastpt 1, fastpt_default 1, fastpt_high 1 -> nothing appended
+  #   no line for plot_fastpt                        -> nothing appended
+  #                                                     (stage 9 runs it)
   if step_done plot_fastpt && { ! step_done fastpt_default || ! step_done fastpt_high; }; then
     echo "plot_fastpt 0" >> "${PROGRESS:?}" || { error "WRITE ${PROGRESS}"; return 1; }
   fi
 
   # the default-settings FAST-PT sweep shares its point comparisons across ranks
+  # --mpi-fastpt: the ranks split the FAST-PT probes and points among
+  # them. Only one of --mpi-classes, --mpi-fastpt and --mpi-nmodels may
+  # be given (tests/conftest.py).
   run_step fastpt_default "${RANKS:?}" -m pytest \
     --mpi-fastpt \
     -o addopts= \

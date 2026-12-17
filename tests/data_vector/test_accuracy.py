@@ -1,64 +1,71 @@
-"""Fiducial numerical-accuracy checks A0–A6 and 50-point check AX99.
+"""Fiducial accuracy checks A0–A12, N-random-models check AX99, native quadrature.
 
-For a frozen cosmology, nuisance point and survey precision P, compare
-two predictions using delta chi2 = (v_pushed - v_ordinary).T @ P @
-(v_pushed - v_ordinary). Each worker runs the same physical model in a
-separate process. It captures the theory vector at full precision, including
-the NLA or TATT prescription used by that check. The frozen observed-data
-score is used only to verify that the captured vector reproduces the worker's
-likelihood. It does not enter the prediction distance.
+Each check scores two predictions of the same point with
+delta chi2 = (v_pushed - v_ordinary)^T P (v_pushed - v_ordinary), where
+P is the inverse covariance of the masked data vector (the survey
+precision). Each fiducial check runs its model in a separate worker
+process, which captures the theory vector at full precision, including
+the NLA or TATT prescription of that check. The frozen observed-data
+score only verifies that the captured vector reproduces the worker's
+likelihood; it does not enter the prediction distance.
 
 A0 changes one entry of ACCURACY_KNOBS at a time for the 3x2pt NLA
-configuration. A1/A2 evaluate cosmic shear, A3/A4 evaluate 2x2pt and A5/A6
-evaluate 3x2pt. In each pair the first uses NLA and the second uses TATT.
-These checks report their fiducial prediction distances. The numerical
-settings are defined by HIGH_ACCURACY_LIKELIHOOD and HIGH_ACCURACY_CAMB_EXTRA_ARGS.
+configuration. A1/A2 evaluate cosmic shear, A3/A4 2x2pt and A5/A6
+3x2pt; A7-A12 repeat the six on the DES Y1 examples (example7 and
+example8), each against its own synthetic data vectors. In each pair
+the first uses NLA and the second TATT. The pushed settings are
+HIGH_ACCURACY_LIKELIHOOD and HIGH_ACCURACY_CAMB_EXTRA_ARGS.
 
-AX99 compares ordinary predictions with the saved pushed calculation on its
-historical bank of 50 named points. It reports distances throughout that bank.
-The native stress study retains ten named extreme points from the bank and
-compares level seven to a set of local and global quadrature settings.
-These broad-prior results give postprocessing guidance.
+AX99 is the N-random-models check: it evaluates the MCMC setting at the
+50 broad and held points of tests/nmodels_points_example2.npz and the 25
+focused points of tests/nmodels_focused_example2.npz, against the stored
+pushed vectors of tests/frozen/.
 
-The ordinary accuracy check uses 25 complete Fisher-focused draws per probe.
-The same draws select the MCMC native setting (the integration_accuracy
-level and probe multipliers the class yamls ship): the first candidate,
-in node-count order, with delta chi2 < 0.2 at every focused point. From
-the Cocoa directory, per probe P (shear or 3x2pt):
+The native integration checks compare quadrature settings with level 7
+(probe multipliers 2; the finer reference has multipliers 4):
+  - at the 25 focused points of each probe, drawn from its CPL Fisher
+    benchmark (test_focused_native_accuracy, --select-focused-native).
+    The MCMC native setting (the integration_accuracy level and probe
+    multipliers the class yamls ship) is the first candidate, in
+    node-count order, with delta chi2 < 0.2 at every focused point;
+  - at the 25 broad points of fisher_reference/3x2pt/prior_25_joint.txt
+    (TestNativeIntegrationAccuracy, --native-mpi): the postprocessing
+    setting.
+The references come from the project's reference store,
+tests/data_vector/references/ (shared_test_units.reference_store), when
+an entry with the same key exists; otherwise they are computed and
+written into it (--recompute-references computes them again). Rules and
+results: tests/data_vector/README.md.
 
-    python projects/des_y3/tests/data_vector/test_accuracy.py \\
-        --select-focused-native --probe P --output NEW_FOLDER
-    python projects/des_y3/tests/data_vector/test_accuracy.py \\
-        --apply-focused-native NEW_FOLDER --probe P [--change-log FILE] \\
-        [--write-yamls]
+The A checks, AX99 and the native scan are advisory: they print delta
+chi2 and do not fail on its size. test_focused_native_accuracy fails
+when the MCMC quadrature differs from level 7 by delta chi2 of 0.2 or
+more at a focused point. Any check fails when a point table or a stored
+reference no longer matches its pin. The message names the point and
+the setting.
 
-The second command reports the yaml lines the selection changes in the
-class yamls and in every example or benchmark yaml that pins the keys
-(lines that start with "RECOMMENDED"; nothing is written). With
---write-yamls it writes them and publishes the records into
-tests/data_vector/figures/.
+Run the tests from the Cocoa/ folder (start_cocoa.sh sourced). A
+high-accuracy evaluation takes minutes, not seconds, so the file is far
+slower than the rest of the suite; the native integration scan takes
+hours, and pytest skips it unless COCOA_TEST_NATIVE_SCAN=1:
 
-The level-7 references of the focused selection (and of the pytest check
-test_focused_native_accuracy), and the finer reference of the native scan
-(--native-mpi), come from the project's reference store,
-tests/data_vector/references/ (shared_test_units.reference_store), when an
-entry with the same key exists; otherwise they are computed and written
-into it. --recompute-references (with --select-focused-native or
---native-mpi) computes them again. --check-reference-store recomputes the
-first row of one stored reference and compares it with the store
-(--dry-run: checks the stored files only, no model).
+    python -m pytest -s ./projects/des_y3/tests/data_vector/test_accuracy.py
 
-Test the cost of a refinement separately with the timing thread count
-(five OpenMP threads, or every core of a machine with fewer than five;
-shared_test_units.common.TIMING_OMP_THREADS) and single-threaded BLAS,
-from the Cocoa directory:
+To run the rest of the suite without this file:
+
+    python -m pytest ./projects/des_y3/tests --ignore \\
+        ./projects/des_y3/tests/data_vector/test_accuracy.py
+
+The cost search times a refinement with the timing thread count (five
+OpenMP threads, or every core of a machine with fewer than five;
+shared_test_units.common.TIMING_OMP_THREADS) and single-threaded BLAS:
 
     OMP_NUM_THREADS=5 COCOA_NATIVE_COST_SEARCH=1 \\
         python -m pytest -s \\
         projects/des_y3/tests/data_vector/test_accuracy.py -k native_cost_search
 
-The cost search uses 25 focused and 25 broad joint cosmology and nuisance
-rows. If level zero and unit local factors cover both groups, it stops.
+It uses 25 focused and 25 broad joint cosmology and nuisance rows. If
+level zero and unit local factors cover both groups, it stops.
 Otherwise it measures the relevant shear, galaxy–shear and clustering
 factors separately, then tries combined local factors and a global
 refinement as needed. Each stage ranks passing choices by their measured
@@ -66,27 +73,75 @@ mean native time on ten changing points. The focused rows set the ordinary
 accuracy requirement. Results for the broader prior are saved separately
 under chains/native_integration.
 
-A high-accuracy evaluation takes minutes, not seconds: the whole file
-is far slower than the rest of the suite. To run only this file (from
-the Cocoa/ folder, cocoa environment active, start_cocoa.sh sourced):
+Started as a script, the first argument selects one mode (the end-to-end
+scripts run_numerical_accuracy.sh and check_end_to_end.sh run them in
+order); probe P is shear or 3x2pt:
 
-    python -m pytest ./projects/des_y3/tests/data_vector/test_accuracy.py
+    python projects/des_y3/tests/data_vector/test_accuracy.py MODE ...
 
-and to run the rest of the suite without it:
+    --native-mpi --native-output NEW_FOLDER [--recompute-references]
+        the native integration scan on MPI ranks (TestNativeIntegrationAccuracy);
+    --install-native SCAN_FOLDER [--figures FOLDER]
+        copy a scan's records into tests/data_vector/figures and print
+        whether the postprocessing setting changed;
+    --redraw-native TABLE_FOLDER
+        redraw the native figure from saved tables, without a model;
+    --select-focused-native --probe P --output NEW_FOLDER [--mpi] \\
+        [--recompute-references]
+        select the MCMC native setting of P on its 25 focused points
+        (--mpi splits the rows of every trial over MPI ranks);
+    --apply-focused-native NEW_FOLDER --probe P [--change-log FILE] \\
+        [--write-yamls]
+        report the yaml lines the selection changes in the class yamls
+        and in every example or benchmark yaml that pins the keys (lines
+        that start with "RECOMMENDED"; nothing is written); --write-yamls
+        writes them and publishes the records into
+        tests/data_vector/figures/;
+    --cost-seed NATIVE_3X2PT_NLA_RECORD
+        print the seed of the native point with the largest 3x2pt NLA
+        delta chi2 at level 0 (cost_diagnostic_seed);
+    --check-reference-store [--dry-run]
+        recompute the first row of one stored reference and compare it
+        with the store (--dry-run checks the stored files only, no model);
+    diagnose [--mpi] [--cost-point largest | --seed N] ...
+        the cost diagnostic (shared_test_units/accuracy_diagnostic.py);
+        --cost-point largest picks the broad point with the largest MCMC
+        delta chi2 of the N-random-models record.
 
-    python -m pytest ./projects/des_y3/tests --ignore \\
-        ./projects/des_y3/tests/data_vector/test_accuracy.py
+A mode on MPI ranks starts with mpirun (README.md of this folder gives
+the Linux binding options):
+
+    mpirun -n 2 python -m mpi4py \\
+        projects/des_y3/tests/data_vector/test_accuracy.py \\
+        --native-mpi --native-output NEW_FOLDER
 """
 
 import os
 import sys
 
+# The MPI modes split their work over MPI ranks with mpi4py.
+# COBAYA_NOMPI=1 makes Cobaya behave as if it ran in one process: each
+# rank builds and evaluates its own model, and Cobaya's own MPI handling
+# (meant for its samplers) never runs. Cobaya reads the variable when it
+# is imported, so it is set here, before any import that loads Cobaya.
+# COCOA_NATIVE_MPI=1 tells the shared native suite
+# (shared_test_units/native_integration.py) to use MPI.COMM_WORLD.
 if "--native-mpi" in sys.argv:
     os.environ["COBAYA_NOMPI"] = "1"
     os.environ["COCOA_NATIVE_MPI"] = "1"
+# sys.argv[1:2] is a list holding the first argument, or an empty list
+# when there is none (a slice never raises IndexError). The two modes may
+# run on MPI ranks (with --mpi); on one process the variable is harmless.
 if sys.argv[1:2] in (["diagnose"], ["--select-focused-native"]):
     os.environ["COBAYA_NOMPI"] = "1"
 
+# A mode without MPI support, started by mpirun on R ranks, would run R
+# identical copies that write the same files; stop such a launch. An MPI
+# launcher puts the number of ranks into the environment before Python
+# starts, so no mpi4py import is needed to read it: OMPI_COMM_WORLD_SIZE
+# (Open MPI), PMI_SIZE (MPICH and Intel MPI), PMIX_SIZE (PMIx launchers,
+# such as Slurm's srun) and MV2_COMM_WORLD_SIZE (MVAPICH2). The check runs
+# only when the file is started as a script; pytest imports it.
 if "__main__" == __name__:
     launched_ranks = 1
     for key in ("OMPI_COMM_WORLD_SIZE", "PMI_SIZE", "PMIX_SIZE", "MV2_COMM_WORLD_SIZE"):
@@ -401,7 +456,14 @@ def _open_reference_store(
 
 
 def plot_native_integration(directory):
-    """Redraw the native quadrature figure from saved survey results."""
+    """Redraw the native quadrature figure from saved survey results.
+
+    Arguments:
+      directory = folder of the saved per-likelihood tables.
+
+    Side effects:
+      writes the figure into directory.
+    """
     from shared_test_units.figures import plot_native_integration as draw
 
     draw(
@@ -438,6 +500,15 @@ def _native_reference(
     Fisher summary (reference.json, bounded_covariance.txt) that defines
     their region; tests/fisher_region.py draw writes the draws and their
     pins into tests/fisher_reference/pins.json.
+
+    Arguments:
+      example = the frozen example of the probe, example1 (shear) or
+                example2 (3x2pt).
+
+    Returns:
+      (directory, pin): fisher_reference/ for shear, fisher_reference/
+      3x2pt/ for 3x2pt (the run's copy in a run of run_end_to_end.sh),
+      and the pin of its focused_nuisance_25.npz.
     """
     # the run's copy in a run of run_end_to_end.sh (its benchmark yamls
     # follow the run's selections), else the committed folder
@@ -467,6 +538,13 @@ def _native_selected_setting(
     The table has one row per candidate: the controls first (one column
     per name of the header line), the last column the selected flag (1
     for the postprocessing choice).
+
+    Arguments:
+      path = the selection table.
+
+    Returns:
+      the controls of the selected row as a tuple of floats, or None
+      when the file is missing or does not select exactly one row.
     """
     import numpy as np
 
@@ -496,6 +574,12 @@ def install_native(
     the installed selection table is its record (the cost diagnostic
     reads it with --native-selection; the README conclusion of "The
     17-setting scan" quotes it).
+
+    Arguments:
+      directory = folder of a completed native scan (--native-output).
+      published = folder of the published records (default:
+                  NATIVE_PUBLISHED, tests/data_vector/figures or its copy
+                  in a test run).
 
     Returns:
       0. A changed setting is printed on a line that starts with
@@ -557,6 +641,10 @@ def test_focused_native_accuracy(
     Each probe uses its own CPL Fisher calibration. NLA and TATT compare the
     same cosmologies and nuisances, with the extra TATT coefficients fixed at
     the project's test values.
+
+    Arguments:
+      family = a key of NATIVE_FAMILIES; pytest runs the function once
+               per entry of the parametrize list above.
     """
     directory, table_hash = _native_reference(NATIVE_FAMILIES[family]["example"])
     projection_suites.check_focused_native_accuracy(
@@ -741,6 +829,18 @@ def select_focused_native(
     key matches, and are written into it otherwise
     (recompute_references=True computes them again).
 
+    With MPI, rank 0 walks the candidates and the other ranks evaluate
+    the rows rank 0 sends them.
+
+    Arguments:
+      probe                = shear or 3x2pt; the NLA and TATT families
+                             of that probe are selected together.
+      output               = new folder that receives the records.
+      recompute_references = True computes the stored level-7 references
+                             again and rewrites their store entries.
+      mpi_comm             = MPI communicator whose ranks share the rows
+                             of every trial, or None for one process.
+
     Returns:
       0. The records go to output (focused_native_selection_<probe>.txt,
       focused_<family>.txt); apply_focused_native reports the selection
@@ -762,6 +862,11 @@ def select_focused_native(
             store = _open_reference_store(recompute=recompute_references)
         except Exception as caught:
             error = str(caught)
+    # Only rank 0 reads the table and opens the store. If it failed alone,
+    # the other ranks would wait forever for its first request. bcast is
+    # a collective call: every rank calls it, and every rank receives
+    # rank 0's value of error (None on success), so all ranks stop
+    # together with the same message.
     if mpi_comm is not None:
         error = mpi_comm.bcast(error, root=0)
     if error is not None:
@@ -811,6 +916,23 @@ def apply_focused_native(
          their values);
       3. copy the selection record and the per-family records into
          figures (the README links figures/focused_<family>.txt).
+
+    Arguments:
+      directory  = folder of a completed selection
+                   (--select-focused-native --output).
+      probe      = shear or 3x2pt.
+      project    = project folder whose yamls are written; None means
+                   this project.
+      figures    = folder of the published records; None means
+                   <project>/tests/data_vector/figures.
+      change_log = tab-separated file that logs every yaml change (or
+                   recommendation), or None.
+      write      = True writes the yamls and publishes the records;
+                   False only reports the changes.
+      yamls      = folder of the working copies of a test run (RUN/yamls)
+                   to write instead, or None; the records then go into
+                   the run's copy of the figures folder, never into
+                   tests/.
 
     Returns:
       0. A changed default is printed on a line that starts with
@@ -904,7 +1026,11 @@ def apply_focused_native(
 def test_native_cost_search(
     probe,  # survey data vector, evaluated under NLA and TATT
 ):
-    """Measure only settings required to find ordinary and broad-prior accuracy."""
+    """Measure only settings required to find ordinary and broad-prior accuracy.
+
+    Arguments:
+      probe = shear or 3x2pt; pytest runs the function once per value.
+    """
     families = {}
     for ia in ("nla", "tatt"):
         family = f"{probe}_{ia}"
@@ -972,7 +1098,21 @@ COST_POINT_RULES = ("largest",)
 
 
 def validate_cost_scores(scores, points, center):
-    """Require finite distances for the same ordered model rows as the point bank."""
+    """Require finite distances for the same ordered model rows as the point bank.
+
+    Arguments:
+      scores = (n_points, 3) array of the broad score record: Omega_m,
+               the largest amplitude ratio (A_s/A_s,fid)(b_i/b_i,fid)^2
+               over the lens bins i, and the delta chi2 of the MCMC
+               settings, one row per point.
+      points = the broad points in bank order (nmodels_draw).
+      center = the fiducial of example2 (nmodels_current_info), from
+               which the amplitude ratios are computed.
+
+    Raises:
+      ValueError when the shape differs, a value is not finite, a delta
+      chi2 is negative, or a row does not match its point's coordinates.
+    """
     if scores.shape != (len(points), 3):
         raise ValueError(f"Expected {len(points)} broad rows and 3 columns, "
                          f"got {scores.shape}. Rerun Stage 4.")
@@ -1037,6 +1177,10 @@ if "__main__" == __name__:
                             help="compute the finer references again and rewrite "
                                  "their reference-store entries")
         args = parser.parse_args()
+        # One instance of the test class, for one method. The test method
+        # reads native_output and recompute_references from its instance,
+        # the way this script passes the options; a set native_output also
+        # lifts the skip that pytest applies to the hours-long scan.
         test = TestNativeIntegrationAccuracy("test_native_integration_accuracy")
         test.native_output = args.native_output
         test.recompute_references = args.recompute_references
@@ -1060,6 +1204,8 @@ if "__main__" == __name__:
             seed, row, value, record = cost_point_seed(rule=rule)
             print(f"cost-diagnostic point: --cost-point {rule} is seed {seed} (broad "
                   f"row {row}, MCMC delta chi2 {value:.3g} in {record})", flush=True)
+            # the slice assignment replaces the two entries
+            # "--cost-point RULE" of argv, in place, by "--seed SEED"
             argv[position:position + 2] = ["--seed", str(seed)]
         main(u=u, argv=argv)
     elif sys.argv[1:2] == ["--redraw-native"]:

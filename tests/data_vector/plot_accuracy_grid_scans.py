@@ -51,6 +51,7 @@ matplotlib.rcParams['savefig.format'] = 'pdf'
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCAN_DIR = os.path.join(PROJECT_DIR, "chains", "accuracy_grid_scan")
 FIGURE_NAME = "accuracy_grid_scans.png"
+# the delta chi2 limit of the MCMC accuracy rule, drawn as the gray line
 LIMIT = 0.2
 
 # The panels, top to bottom: (effect, right-hand panel label)
@@ -79,6 +80,9 @@ def read_record(path):
 
     The table rows start with "| "; the third column holds
     "max / median / count". Returns None when the file is missing.
+
+    Arguments:
+      path = path of a record <effect>_<probe>_<bank>.txt.
     """
     if not os.path.isfile(path):
         return None
@@ -87,6 +91,7 @@ def read_record(path):
         for line in handle:
             if not line.startswith("| ") or line.startswith("| setting"):
                 continue
+            # the text between the "|" separators, without the spaces
             cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
             rows.append((cells[0], cells[1], float(cells[2].split("/")[0])))
     return rows
@@ -97,6 +102,9 @@ def panel_points(rows):
 
     The candidates keep their own delta chi2; the reference takes the
     finer-reference row, its distance to the finer reference.
+
+    Arguments:
+      rows = list of (setting, role, largest delta chi2) of read_record.
     """
     labels = []
     values = []
@@ -141,7 +149,10 @@ def main():
     if 0 == drawn:
         raise FileNotFoundError(f"{args.input} holds no record of accuracy_grid_scan.py")
 
-    # Step 2: one shared y range over every panel, with the limit inside
+    # Step 2: one shared y range over every panel, with the limit inside.
+    # The comprehension collects every positive y value of every line of
+    # every panel (a zero cannot sit on a log axis); the factor 3 leaves
+    # about half a decade of margin below and above.
     values = [v for _, _, lines in panels for line in lines for v in line[3] if 0 < v]
     low = min(min(values), LIMIT) / 3.0
     high = max(max(values), LIMIT) * 3.0
@@ -154,10 +165,12 @@ def main():
         ticks = []
         for probe, bank, labels, values in lines:
             name, color, width, marker = PROBES[probe]
+            # the line with the most settings sets the tick labels
             ticks = labels if len(labels) > len(ticks) else ticks
             x = np.arange(len(values))
             # a zero distance cannot sit on a log axis: drawn at the bottom
             y = np.maximum(np.array(values), low)
+            # filled markers for the focused points, open for the broad ones
             axis.plot(x, y, color=color, linewidth=width, linestyle=BANKS[bank][1],
                       marker=marker, markersize=9, zorder=3,
                       markerfacecolor=color if "focused" == bank else "white")
@@ -174,7 +187,10 @@ def main():
     fig.supylabel(r"largest $\Delta\chi^2$", fontsize=SIZES["label"])
 
     # Step 4: one legend above the top panel (outside every axis, so it
-    # cannot touch a data line)
+    # cannot touch a data line): bbox_to_anchor places the legend's lower
+    # center at (0.5, 1.02) in the top panel's axis coordinates, where
+    # (0, 0) is the lower left corner of the panel and (1, 1) the upper
+    # right one
     handles = []
     for probe, (name, color, width, marker) in PROBES.items():
         for bank, (label, style) in BANKS.items():

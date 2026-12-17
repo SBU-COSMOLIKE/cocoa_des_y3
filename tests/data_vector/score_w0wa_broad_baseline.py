@@ -70,6 +70,25 @@ def score(
     and writes base_broad_results.json (into <work_root>/<probe>/, or
     beside results.json with install=True). dry_run=True stops after the
     checks and the reference lookup and writes nothing.
+
+    Arguments:
+      probe       = "shear" or "3x2pt".
+      output_root = Path of the folder of <probe>/results.json.
+      work_root   = Path of the folder of the evaluation file, and of the
+                    record without install.
+      install     = True writes the record beside results.json.
+      dry_run     = True stops after the checks and the reference lookup.
+      mpi_comm    = MPI communicator, or None for one process.
+
+    Returns:
+      nothing.
+
+    Raises:
+      ValueError when results.json, the preflight receipt or the stored
+      broad reference does not match the current computation.
+
+    Side effects:
+      writes base_broad.npz and the record (rank 0 only); prints a summary.
     """
     root = mpi_comm is None or 0 == mpi_comm.Get_rank()
     info, like = accuracy.configuration(probe)
@@ -127,10 +146,16 @@ def score(
         work=work,
         mpi_comm=mpi_comm,
     )
+    # every rank took part in the evaluation; only rank 0 scores and
+    # writes the record
     if not root:
         return
     # reference_result checks the stored precision, mask and row count
-    # against the baseline before it lends them to the stored vectors
+    # against the baseline before it lends them to the stored vectors. Its
+    # positional arguments: the stored broad entry; measured = None (the
+    # reference is read from the store, not computed here); the anchor
+    # (baseline), whose precision and mask it takes; the store; root =
+    # True (only rank 0 reaches this line).
     reference = accuracy.reference_result(stored, None, baseline, store, True)
     distance = accuracy.distances(baseline, reference)
     selected_distance = np.asarray(selected["broad"]["selected"]["delta_chi2"])
@@ -185,6 +210,8 @@ if __name__ == "__main__":
     if arguments.mpi:
         from mpi4py import MPI
         mpi_comm = MPI.COMM_WORLD
+    # the launchers of Open MPI, MPICH, PMIx and MVAPICH set one of these;
+    # without --mpi every process would repeat the whole run
     launched = 1
     for key in ('OMPI_COMM_WORLD_SIZE', 'PMI_SIZE', 'PMIX_SIZE', 'MV2_COMM_WORLD_SIZE'):
         launched = max(launched, int(os.environ.get(key, '1')))

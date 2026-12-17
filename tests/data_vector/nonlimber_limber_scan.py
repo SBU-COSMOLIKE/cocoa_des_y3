@@ -374,6 +374,16 @@ def write_record(
 ):
     """Print the per-point table and the summary, and write the record.
 
+    Arguments:
+      header = list of header lines; each is written after "# ".
+      deltas = {likelihood key: (n_points,) delta chi2 of Limber against
+               the baseline}.
+      held   = (n_points,) boolean, True for a held point.
+      bank   = "focused" or "broad"; the broad summary splits the points
+               into drawn and held.
+      footer = list of lines after the tables; each is written after "# ".
+      record = path of the record.
+
     Returns:
       nothing; the record file is rewritten.
     """
@@ -438,6 +448,14 @@ def summarize(
     context,  # dict of the header facts: recorded, shipped, space, ...
 ):
     """Collect the scores, decide and write the record (rank 0).
+
+    Arguments:
+      gathered = list with one (results, failure) per process; results =
+                 {point index: {likelihood key: delta chi2}}, failure =
+                 None or the error text of the process.
+      inputs   = the return value of scan.load_scan_inputs.
+      context  = dict of the header facts: camb_physics, recorded,
+                 shipped, space, threads, size and record.
 
     Returns:
       0.

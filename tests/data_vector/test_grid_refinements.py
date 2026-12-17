@@ -9,6 +9,11 @@ global accuracyboost (pk_z, pk_k, lensing_efficiency, fastpt). The checks:
   3. on frozen shear and 3x2pt TATT r = 1, 8, 1 (A/B/A) gives two
      identical vectors and a different one between.
 
+Why: the grid checks raise one grid at a time with these keys, so each
+key must act on its own grid, on top of the boost, and leave no state
+behind. A failure names the key, the boost and the node count or the
+vector that differs.
+
 Run from the Cocoa/ folder with start_cocoa.sh sourced:
 
     python -m pytest -s -v projects/des_y3/tests/data_vector/test_grid_refinements.py
@@ -53,6 +58,19 @@ def _pk_counts(
 
     set_pk_grids reads only these attributes and the logger, so it runs on
     a plain namespace standing in for the likelihood object.
+
+    Arguments:
+      boost        = accuracyboost.
+      z_refinement = pk_z_refinement (a positive integer is valid).
+      k_refinement = pk_k_refinement (a positive integer is valid).
+
+    Returns:
+      (number of z nodes, number of k nodes) of the internal P(k, z) grid.
+
+    Raises:
+      cobaya's LoggedError when a refinement is not a positive integer;
+      AssertionError when the CAMB z grid or the z spacing differs from
+      the expected one.
     """
     from cobaya.log import get_logger
     from cobaya.likelihoods.des_y3._cosmolike_prototype_base import (
@@ -75,6 +93,9 @@ def _pk_counts(
     np.testing.assert_array_equal(like.z_interp_2D_camb, camb)
 
     redshifts = like.z_interp_2D
+    # m = the boost rounded up to a power of two (at most 16), times the
+    # z refinement, as set_pk_grids computes it; join = index of z = 5,
+    # where the dense block (dz = 1/(35 m)) ends
     m = int(min(2**np.ceil(np.log2(max(1.0, boost))), 16)) * z_refinement
     join = 175 * m
     assert redshifts[0] == 0.0 and redshifts[join] == 5.0
@@ -88,7 +109,15 @@ def _pk_counts(
     (1.0, 1, 210), (2.0, 1, 419), (3.0, 1, 837), (2.0, 2, 837),
 ])
 def test_python_pk_z_grid_transition(boost, refinement, expected):
-    """The internal z grid reaches 5 at its join while CAMB stays at 140 nodes."""
+    """The internal z grid reaches 5 at its join while CAMB stays at 140 nodes.
+
+    Arguments:
+      boost      = accuracyboost.
+      refinement = pk_z_refinement.
+      expected   = the number of internal z nodes.
+
+    pytest runs the function once per tuple of the parametrize list.
+    """
     assert _pk_counts(boost, refinement, 1)[0] == expected
 
 
@@ -96,7 +125,12 @@ def _set_boost(
     ci,  # the compiled interface
     boost,  # accuracyboost
 ):
-    """Call init_accuracy_boost with level 0 and unit probe multipliers."""
+    """Call init_accuracy_boost with level 0 and unit probe multipliers.
+
+    Arguments:
+      ci    = the compiled interface.
+      boost = accuracyboost.
+    """
     ci.init_accuracy_boost(
         accuracy_boost=boost,
         integration_accuracy=0,
@@ -112,7 +146,20 @@ def _c_counts(
     refinement,  # both C refinements
     setter_first,  # True calls the refinement setters before the boost
 ):
-    """Return (N_a, FAST-PT output nodes) of a fresh setup."""
+    """Return (N_a, FAST-PT output nodes) of a fresh setup.
+
+    Arguments:
+      ci           = the compiled interface.
+      boost        = accuracyboost.
+      refinement   = the value of both C refinements (lensing efficiency
+                     and FAST-PT).
+      setter_first = True calls the refinement setters before the boost,
+                     False after it; both orders must give the same nodes.
+
+    Returns:
+      (N_a, FAST-PT nodes): the scale-factor nodes of the
+      lensing-efficiency table and the FAST-PT output nodes.
+    """
     ci.initial_setup()
     if setter_first:
         ci.init_lensing_efficiency_refinement(refinement=refinement)
@@ -163,7 +210,12 @@ def test_boost_still_raises_every_grid():
 @pytest.mark.parametrize("key", ["pk_z_refinement", "pk_k_refinement"])
 @pytest.mark.parametrize("value", [0, -1, 1.5])
 def test_python_refinement_rejects_invalid(key, value):
-    """A P(k, z) refinement that is not a positive integer stops set_pk_grids."""
+    """A P(k, z) refinement that is not a positive integer stops set_pk_grids.
+
+    Arguments:
+      key   = pk_z_refinement or pk_k_refinement, the key set to value.
+      value = an invalid refinement (0, -1 or 1.5).
+    """
     from cobaya.log import LoggedError
 
     settings = {"pk_z_refinement": 1, "pk_k_refinement": 1}
@@ -176,10 +228,19 @@ def test_python_refinement_rejects_invalid(key, value):
                                     "init_lensing_efficiency_refinement"])
 @pytest.mark.parametrize("value", [0, 17])
 def test_c_refinement_rejects_invalid(setter, value):
-    """A C refinement outside 1-16 stops the process with a message naming the setter."""
+    """A C refinement outside 1-16 stops the process with a message naming the setter.
+
+    Arguments:
+      setter = name of the interface setter under test.
+      value  = an invalid refinement (0 or 17).
+    """
     u.require_cocoa_environment()
     ci = _interface(u)
-    # the setter calls exit(1), so it runs in a separate interpreter
+    # The setter calls exit(1), so it runs in a separate interpreter:
+    # python -c CODE runs the code string. The child imports
+    # shared_test_units.worker_process before the compiled library, as
+    # every worker does, then the interface from the folder of this
+    # process's ci, and calls the setter with the invalid value.
     core_dir = (
         Path(__file__).resolve().parents[4]
         / "external_modules/code/cosmolike_core"
@@ -200,7 +261,18 @@ def test_c_refinement_rejects_invalid(setter, value):
 
 @pytest.mark.parametrize("example", ["example1", "example2"])
 def test_refinements_leave_no_state(example):
-    """Run the scan's A/B/A check on the frozen shear and 3x2pt TATT models."""
+    """Run the scan's A/B/A check on the frozen shear and 3x2pt TATT models.
+
+    For each effect of accuracy_grid_scan.EFFECTS: A = the likelihood's
+    own setting, B = the effect's reference setting, then A again. B must
+    change the vector; pk_z and pk_k insert nodes on their own axis of the
+    P(k, z) grid only, the C effects leave that grid as it is. The second
+    A must give back the first vector bit for bit and the original grids.
+
+    Arguments:
+      example = "example1" (cosmic shear) or "example2" (3x2pt), the
+                frozen example; pytest runs the function once per entry.
+    """
     from data_vector import accuracy_grid_scan as grid
 
     u.require_cocoa_environment()
@@ -216,6 +288,9 @@ def test_refinements_leave_no_state(example):
         distances = like.z_interp_1D.copy()
         redshifts = like.z_interp_2D.copy()
         logk = like.log10k_interp_2D.copy()
+        # the frozen grids (accuracyboost 1, r = 1): 140 CAMB z nodes and
+        # 210 internal z nodes with z = 5 at index 175; below z = 3 both
+        # step by 1/35, so their first 106 nodes (z = 0 to 3) coincide
         assert len(camb) == 140
         assert len(redshifts) == 210
         assert redshifts[175] == 5.0
