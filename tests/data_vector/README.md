@@ -227,6 +227,11 @@ copies.
 
 # Running the tests <a name="run_tests"></a>
 
+One script, [run_end_to_end.sh](run_end_to_end.sh), runs every check of
+this guide in a fixed order and writes all its results into one run
+folder. Each section's "Running" subsection gives the commands of its own
+steps, for a user who wants to rerun one part by hand.
+
 Use Bash in the main `cocoa/Cocoa/` directory with the Cocoa Conda
 environment activated.
 
@@ -258,31 +263,39 @@ outside Slurm. Ranks × `OMP_NUM_THREADS` = cores used.
         OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
         NUMEXPR_NUM_THREADS=1
 
-**Step :three:**: Run the data-vector tests.
+**Step :three:**: Check the scripts and saved inputs before a long run.
+[check_end_to_end.sh](check_end_to_end.sh) checks that every run script
+parses and every Python script of the run starts, runs the no-model mode
+of the steps that have one, and redraws the plots from the committed
+records.
 
 ```bash
-python -m pytest -s -v projects/des_y3/tests/data_vector
+source projects/des_y3/tests/data_vector/check_end_to_end.sh
 ```
 
-The pytest options do the following:
-
-- `-s`: show the diagnostics that a check prints;
-- `-v`: print the name and status of each test.
-
-Step :three: runs the pytest tests of this folder, including the long
-accuracy checks: the N-random-models check and the EMUL2 against CAMB
-comparison. The broad native integration scan takes hours, so it runs
-only with `COCOA_TEST_NATIVE_SCAN=1` (Step four of the section
-[Running the native integration check](#native_integration_running)). The ΛCDM vs w0wa scoring
-runs, the non-Limber settings scan and the FoM checks are standalone
-commands that pytest does not collect; each section's running
-subsection gives them. The end-to-end script
-[run_end_to_end.sh](run_end_to_end.sh) runs both kinds in a fixed
-order. Source it from `Cocoa/` after the exports of Step :two::
+**Step :four:**: Run every check.
 
 ```bash
 source projects/des_y3/tests/data_vector/run_end_to_end.sh
 ```
+
+The options:
+
+- `--resume DIR`: continue the run folder `DIR`, running only its
+  unfinished steps;
+- `--with-fisher`: compute the Fisher summaries (stage 1) and the FoM
+  screens (stage 8) again;
+- `--recompute-references`: recompute the stored reference vectors;
+- `LAST_STAGE=N` (an environment variable): skip every stage numbered
+  above `N`.
+
+The run writes only into `projects/des_y3/chains/data_vector_tests/<run>/`:
+one log per step in `logs/`, the state of each step in `progress.txt`, the
+working copies of the yamls in `yamls/`, the run's copy of the published
+records in `tests/` and one line per step in `summary.txt`. A failed test is recorded and the run goes on; a failed
+setup step stops it. On a cluster, the section
+[FAQ: How do I run the tests on a cluster?](#hpc_mpi_accuracy) submits
+the run as one Slurm job; check its [memory](#memory_estimate) first.
 
 With `--with-fisher`, [the additional summaries](run_fisher_summaries.sh)
 cover shear with both alignment models and 3×2pt with NLA. The N-models
@@ -290,21 +303,72 @@ summary already covers 3×2pt with TATT. The 2×2pt accuracy check uses its
 own mask and the 3×2pt settings. [The grid checks](accuracy_grid_scan.py)
 vary the redshift, wavenumber, lensing efficiency and FAST-PT grids.
 
-The runner makes the run folder, runs the first checks, then sources four part
-scripts that hold only their own steps:
+## What the end-to-end run does <a name="run_stages"></a>
 
-- [run_numerical_accuracy.sh](run_numerical_accuracy.sh): the numerical accuracy checks in ΛCDM and w0waCDM. Among its steps are the joint refinement of `lmax_nonlimber` and the integration level (`nonlimber_joint_refinement.py`), the radial grid density scan (`nonlimber_boost_scan.py`) and the score of the w0waCDM columns of Table 1 (`score_w0wa_table1_post.py`); each can also run by hand with the commands of its section;
-- [run_frozen_regression.sh](run_frozen_regression.sh): the frozen-snapshot regression and the likelihood figures;
-- [run_hybrid_emulator.sh](run_hybrid_emulator.sh): the hybrid-emulator test;
-- [run_fom_convergence.sh](run_fom_convergence.sh): the FoM convergence screens (only with `--with-fisher`).
+The run is ten stages. `run_end_to_end.sh` holds stage 0 and sources four
+part scripts for the others: [run_numerical_accuracy.sh](run_numerical_accuracy.sh)
+(stages 1, 2, 4, 5 and 6), [run_frozen_regression.sh](run_frozen_regression.sh)
+(stage 3), [run_hybrid_emulator.sh](run_hybrid_emulator.sh) (stage 7) and
+[run_fom_convergence.sh](run_fom_convergence.sh) (stage 8). Stage 9, the
+figures, runs at the end of the part each figure belongs to.
 
-[check_end_to_end.sh](check_end_to_end.sh) checks the scripts and saved inputs, and [publish_run.sh](publish_run.sh) copies the records of
-a finished run into `tests/`. For DES Y3, the galaxy–galaxy lensing check compares the Limber and
-non-Limber predictions at the 25 focused and 50 broad and held points.
+- **Stage 0, checks**: the workers, the baseline yamls, the unit tests and
+  the w0wa replays (`generate_frozen_reference.py`, the shared unit tests,
+  `test_w0wa_accuracy.py`).
+- **Stage 1, samples**: the test points, drawn from the Fisher summaries
+  (`fisher_region.py`, `generate_frozen_reference.py`; the section
+  [Cosmologies and nuisance parameters](#native_integration_points)).
+- **Stage 2, selections**: the MCMC and postprocessing settings, in this
+  order: the non-Limber MCMC setting (`nonlimber_settings_scan.py`), the
+  native integration (`test_accuracy.py`), the non-Limber postprocessing
+  setting (`nonlimber_settings_scan.py` again), Limber at every multipole
+  (`nonlimber_limber_scan.py`) and its TATT variant for galaxy–galaxy
+  lensing (`galaxy_shear_limber_scan.py`), the radial grid density
+  (`nonlimber_boost_scan.py`), the galaxy-bias engines (`test_nonlimber.py`),
+  the grid checks (`accuracy_grid_scan.py`) and the joint refinement of
+  `lmax_nonlimber` and the integration level
+  (`nonlimber_joint_refinement.py`). Sections:
+  [Native integration](#native_integration_accuracy),
+  [non-Limber checks](#nonlimber_checks).
+- **Stage 3, fiducial checks**: the frozen snapshots, FAST-PT, the photo-z
+  conventions, the scale cuts and HMCode2020 against EE2 (pytest of this
+  folder, `generate_photoz_convention_figure.py`,
+  `test_scale_cut_diagnostics.py`, `test_matter_power.py`; the section
+  [Frozen regression and likelihood checks](#frozen_regression)).
+- **Stage 4**: the [N-random-models check](#nmodels_check)
+  (`generate_frozen_reference.py`, `test_accuracy.py`).
+- **Stage 5**: the [complete-model cost diagnostic](#accuracy_cost)
+  (`test_accuracy.py`, `cost_diagnostic_table.py`).
+- **Stage 6**: [ΛCDM against w0waCDM](#lcdm_w0wa_accuracy), the
+  CosmoLike postprocessing and the w0waCDM columns of Table 1
+  (`test_w0wa_accuracy.py`, `score_w0wa_broad_baseline.py`,
+  `score_w0wa_table1_post.py`).
+- **Stage 7**: the [hybrid-emulator test](#hybrid-emulator-accuracy-test),
+  EMUL2 against CAMB (`compare_emulator_camb.py`).
+- **Stage 8**: the [FoM convergence](#fom-convergence) screens, only with
+  `--with-fisher` (`check_fom_convergence.py`).
+- **Stage 9**: the figures (the `plot_*.py` scripts).
 
-The appendix section
-[FAQ: How do I run the tests on a cluster?](#hpc_mpi_accuracy) submits it as one
-SLURM job.
+After a run, [publish_run.sh](publish_run.sh) copies its records into
+`tests/` (developers, [Publishing a run's records](#publish_run)), and
+[update_readme_results.py](update_readme_results.py) writes every table
+and figure of this guide from them ([Updating every figure and table of
+this README](#readme_update)).
+
+## Running only the pytest checks <a name="run_pytest"></a>
+
+pytest collects the `test_*.py` files of this folder, including the long
+N-random-models check and the EMUL2 against CAMB comparison:
+
+```bash
+python -m pytest -s -v projects/des_y3/tests/data_vector
+```
+
+`-s` shows the diagnostics a check prints and `-v` prints the name and
+status of each test. The scans of stages 2, 5 and 6 are scripts, not
+pytest tests, so this command does not select settings; the broad native
+integration scan runs only with `COCOA_TEST_NATIVE_SCAN=1` (the section
+[Running the native integration check](#native_integration_running)).
 
 # Numerical accuracy <a name="numerical_accuracy"></a>
 
