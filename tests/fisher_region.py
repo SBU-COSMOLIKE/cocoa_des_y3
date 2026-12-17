@@ -235,11 +235,6 @@ def summarize(fisher, probe, install):
         next_draw("nmodels")
 
 
-# The contour levels of the N-models figure and the number of points of
-# each closed contour (the first point repeats as the last).
-CONTOUR_LEVELS = (0.95, 0.68)
-CONTOUR_POINTS = 257
-
 
 def next_draw(tables):
     """Show the next command only when the caller runs the steps by hand."""
@@ -250,40 +245,18 @@ def next_draw(tables):
 
 
 def write_focused_contours(summary_path, output):
-    """Write the Omega_m-10^9 A_s contours of an N-models Fisher summary.
-
-    The contours are the two-dimensional marginal Gaussian levels of the
-    summary: C = P^-1 with P the conditional precision of the sampled
-    coordinates, its (omegam, As_1e9) block M = L L^T (Cholesky), and the
-    level p drawn as center + r L (cos t, sin t), r^2 = the chi2 quantile
-    of p with two degrees of freedom, t uniform in [0, 2 pi]. The
-    N-models figure draws them (EXAMPLES nmodels_focused_fisher).
-
-    Arguments:
-      summary_path = the summary json (write_nmodels_fisher_summary).
-      output       = the contour json to write.
-
-    Returns:
-      nothing; output is written as compact json with a final newline.
-    """
+    """Save the marginal contours using the metric recorded in the summary."""
     import json
-
-    import numpy as np
-    from scipy.stats import chi2
+    from shared_test_units.figures import summary_ellipses
 
     summary = json.loads(Path(summary_path).read_text())
     names = summary["names"]
-    covariance = np.linalg.inv(np.array(summary["precision"]))
-    pair = [names.index("omegam"), names.index("As_1e9")]
-    cholesky = np.linalg.cholesky(covariance[np.ix_(pair, pair)])
-    center = np.array(summary["center"])[pair]
-    angle = np.linspace(0.0, 2.0*np.pi, CONTOUR_POINTS)
-    circle = np.vstack([np.cos(angle), np.sin(angle)])
-    levels = []
-    for probability in CONTOUR_LEVELS:
-        radius = np.sqrt(chi2.ppf(probability, 2))
-        points = center + radius*(cholesky @ circle).T
-        levels.append([points.tolist()])
+    levels = summary_ellipses(
+        path=summary_path,
+        pair=("omegam", "As_1e9"),
+    )
+    if levels is None:
+        raise ValueError(f"{summary_path}: missing matter density or primordial amplitude")
     count = len(names)
     record = {
         "names": names,
