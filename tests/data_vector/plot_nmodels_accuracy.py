@@ -2,7 +2,7 @@ r"""Redraw N-models accuracy from the saved broad and focused results.
 
 From Cocoa/ with the Cocoa environment active:
     python projects/des_y3/tests/data_vector/plot_nmodels_accuracy.py \
-        --plot-nmodels example2 \
+        --example example2 \
         --output projects/des_y3/chains/plot_nmodels/nmodels75.png
 """
 

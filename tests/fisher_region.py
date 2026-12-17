@@ -156,6 +156,7 @@ SIGMA8_WINDOW = (0.6, 1.0)
 sys.path.insert(0, str(TESTS))
 import cocoa_test_utils as u  # noqa: E402  (puts cosmolike_core on the path)
 from shared_test_units.worker_process import run_worker
+from shared_test_units.baseline_yamls import chains_root
 
 # The saved Fisher references: in a run of run_end_to_end.sh its copy in
 # RUN/tests/ (u.test_output), which the draws and publish write; else the
@@ -1018,8 +1019,11 @@ def main():
     if "fom" == args.kind:
         parser.error("--kind fom belongs to publish; compute takes e5, nmodels or w0wa.")
     output = args.output.resolve()
-    if not output.is_relative_to(PROJECT / "chains"):
+    chains = chains_root(PROJECT)
+    if chains not in output.parents:
         parser.error("compute writes below the project chains/ folder only.")
+    # Keep the benchmark name relative to the project even on a scratch disk.
+    output = PROJECT / "chains" / output.relative_to(chains)
     if output.exists() and any(output.iterdir()):
         parser.error(f"{output} is not empty; choose a new output folder.")
     arguments = ["--probe", args.probe, "--output", str(output)]

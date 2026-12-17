@@ -466,6 +466,7 @@ def run(probe, output, ladder, derivative_provider, precision_reader, native,
         compute_matter_emulator_fisher, _fom_accuracy_table, _read_fom_target_shifts,
         sample_matter_emulator_fisher, declared_amplitude_bias_cuts,
     )
+    from shared_test_units.baseline_yamls import chains_root
 
     directory, info, center, prior = configuration(probe, folder, mcmc)
     _, mcmc = matched_paths(probe, folder, mcmc)
@@ -473,7 +474,7 @@ def run(probe, output, ladder, derivative_provider, precision_reader, native,
         fom_pairs = info.get('fom_pairs')
     declared_steps = info.get('fisher_steps')
     output = Path(output).resolve()
-    if not output.is_relative_to(PROJECT / 'chains'):
+    if chains_root(PROJECT) not in output.parents:
         raise ValueError('Fisher output must stay below the project chains directory')
     rank = 0 if mpi_comm is None else mpi_comm.Get_rank()
     def setup():

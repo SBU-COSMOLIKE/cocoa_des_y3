@@ -7,7 +7,7 @@ From Cocoa/ with the Cocoa environment active:
         --check-baseline-yamls
     python projects/des_y3/tests/check_frozen_inputs.py \
         --report-baseline-yamls --report-output \
-        projects/des_y3/chains/baseline_yamls/report.txt
+        projects/des_y3/chains/baseline_yamls/report.tsv
 """
 
 import os
