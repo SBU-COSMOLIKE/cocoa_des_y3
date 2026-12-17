@@ -839,7 +839,7 @@ them, and each use takes its values from one place:
 - **Importance sampling of a finished chain:** the postprocessing settings of
   [Finding the MCMC and postprocessing settings](tests/data_vector/README.md#native_setting_scan).
 - **Fisher derivatives:** the Fisher column of
-  [Table 17 of the data-vector test guide](tests/data_vector/README.md#fom-convergence),
+  [Table 18 of the data-vector test guide](tests/data_vector/README.md#fom-convergence),
   with both non-Limber early exits off.
 - **Covariance:** [Tables 3, 4 and 6 of the covariance test guide](tests/covariance/README.md#convergence)
   show how much the forecast changes when the covariance uses more
