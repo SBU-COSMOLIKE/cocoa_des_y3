@@ -69,7 +69,7 @@ def test_cost_scores_match_both_coordinates():
 @pytest.mark.parametrize("probe", ["shear", "3x2pt"])
 def test_table1_keeps_the_selected_native_row(probe, tmp_path):
     """Combine an actual grid-only selection with the high CAMB transfer range."""
-    import test_w0wa_accuracy as accuracy
+    from test_w0wa_accuracy import accuracy_driver as accuracy
     from score_w0wa_table1_post import table1_setting
 
     info, like = accuracy.configuration(probe=probe)

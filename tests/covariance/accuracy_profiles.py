@@ -16,7 +16,7 @@ from shared_test_units import covariance_fom_and_checks as common
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-from projects.des_y3.tests.data_vector import test_w0wa_accuracy as accuracy
+from projects.des_y3.tests.data_vector.test_w0wa_accuracy import accuracy_driver as accuracy
 
 
 CAMB_ERROR = "Verify the 3x2pt CAMB model, neutrinos and lensing"

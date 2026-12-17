@@ -28,25 +28,11 @@ from matplotlib import pyplot as plt
 from matplotlib.colors import LogNorm
 import numpy as np
 
-from test_w0wa_accuracy import (
-    IA_PAIR,
-    REFERENCE,
-    TESTS,
-    contours,
-    figure_helpers,
-    lcdm_record,
-    record_planes,
-    record_point_values,
-    saved_record_contours,
-)
+from test_w0wa_accuracy import accuracy_driver as accuracy
+from shared_test_units import plot_accuracy_and_points as common
 
 
 HERE = Path(__file__).resolve().parent
-
-
-
-import test_w0wa_accuracy as accuracy
-from shared_test_units import plot_accuracy_and_points as common
 
 
 def fisher_contours(row, tokens):
@@ -73,16 +59,16 @@ def draw(
       coordinate is not finite, a plane does not resolve, or the legend
       covers the score panel.
     """
-    _, pair_coordinates = figure_helpers()
+    _, pair_coordinates = accuracy.figure_helpers()
     # figure_helpers put cosmolike_core on the path
     from shared_test_units.figures import DELTA_CHI2_COLOR_RANGE
-    records = [lcdm_record(), json.loads(w0wa_path.read_text())]
+    records = [accuracy.lcdm_record(), json.loads(w0wa_path.read_text())]
     if records[1]['model_label'] != 'w0wa 3x2pt':
         raise ValueError('The second record must be the w0wa 3×2pt result')
-    planes = record_planes(records, pairs)
+    planes = accuracy.record_planes(records, pairs)
     if pairs is None:
         # the default planes, then the intrinsic-alignment plane
-        planes += record_planes(records, ':'.join(IA_PAIR))
+        planes += accuracy.record_planes(records, ':'.join(accuracy.IA_PAIR))
     score_arrays = []
     for row, record in enumerate(records):
         focused = record['points']['focused']
@@ -97,7 +83,7 @@ def draw(
             raise ValueError('Each model needs one score per plotted point')
         names = list(focused[0])
         for group in (focused, broad):
-            group_values = record_point_values(group, names)
+            group_values = accuracy.record_point_values(group, names)
             for plane in planes:
                 plane_of_record = plane['per_record'][row]
                 x, y = pair_coordinates(pair=plane_of_record, values=group_values)
@@ -127,8 +113,8 @@ def draw(
         broad = record['points']['broad']
         selected = record['selected']
         names = list(focused[0])
-        broad_values = record_point_values(broad, names)
-        focused_values = record_point_values(focused, names)
+        broad_values = accuracy.record_point_values(broad, names)
+        focused_values = accuracy.record_point_values(focused, names)
         # x of the first plane: the horizontal coordinate of the score panel
         first = planes[0]['per_record'][row]
         broad_x, _ = pair_coordinates(pair=first, values=broad_values)
@@ -153,7 +139,7 @@ def draw(
             focused_x, np.maximum(focused_scores, floor),
             c=focused_scores, norm=norm, cmap='viridis', marker='^',
             label='Fisher-focused (MCMC)')
-        saved = saved_record_contours(record)
+        saved = accuracy.saved_record_contours(record)
         for column, plane in enumerate(planes, start=1):
             entry = plane['per_record'][row]
             for values, scores, marker in ((broad_values, broad_scores, 'o'),
@@ -206,7 +192,7 @@ def draw(
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--w0wa-record', type=Path,
-                        default=accuracy.accuracy_driver.records_for(
+                        default=accuracy.records_for(
                             '3x2pt', 'results.json') / '3x2pt/results.json')
     parser.add_argument('--output', type=Path,
                         default=HERE.parents[1] / 'chains/plot_lcdm_w0wa_accuracy/lcdm_w0wa_accuracy.png')

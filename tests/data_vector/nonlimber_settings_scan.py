@@ -1,5 +1,13 @@
 """Scan the non-Limber early exit and multipole cap on the N-random-models points.
 
+How to read this file
+---------------------
+Start with the candidate settings and NONLIMBER_DEFAULTS below.
+The configured RealSettingsScan at the end of this file supplies
+those DES Y3 inputs to the shared scan. Follow its main method in
+shared_test_units/nonlimber_scans.py to see how the two point samples
+are checked and the setting is chosen.
+
 What is scanned. Below a multipole cap, lmax_nonlimber, cosmolike computes
 the galaxy clustering spectrum C_l^gg (and, where adopt_limber_gs is 0, the
 galaxy-galaxy lensing spectrum C_l^gs) with the exact non-Limber projection;
