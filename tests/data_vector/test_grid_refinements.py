@@ -69,13 +69,11 @@ def test_refinements_leave_no_state(example):
         distances = like.z_interp_1D.copy()
         redshifts = like.z_interp_2D.copy()
         logk = like.log10k_interp_2D.copy()
-        # the frozen grids (accuracyboost 1, r = 1): 140 CAMB z nodes and
-        # 210 internal z nodes with z = 5 at index 175; below z = 3 both
-        # step by 1/35, so their first 106 nodes (z = 0 to 3) coincide
-        assert len(camb) == 140
-        assert len(redshifts) == 210
+        # At unit boost and refinement the two grids match at every
+        # redshift, including the high-redshift tail above z = 5.
+        assert len(camb) == 210
         assert redshifts[175] == 5.0
-        np.testing.assert_allclose(redshifts[:106], camb[:106])
+        np.testing.assert_array_equal(redshifts, camb)
 
         for effect, spec in grid.EFFECTS.items():
             production = grid.production_setting(effect=effect, like=like)
