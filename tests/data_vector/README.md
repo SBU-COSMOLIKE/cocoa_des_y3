@@ -656,7 +656,7 @@ mkdir -p projects/des_y3/chains/plot_nmodels
 
 ```bash
 python projects/des_y3/tests/data_vector/plot_nmodels_accuracy.py \
-  --plot-nmodels example2 \
+  --example example2 \
   --output projects/des_y3/chains/plot_nmodels/accuracy_nmodels75_example2.png
 ```
 
