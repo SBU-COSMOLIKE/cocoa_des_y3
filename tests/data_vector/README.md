@@ -1660,12 +1660,10 @@ configuration and covers every 3×2pt example, the DES Y1
 | $`\ell_{\max}=600`$, both exits off (stability) | 50 broad and held | 6.5×10⁻⁴ |
 
 **Table 12.** Joint refinement: maximum $`\Delta\chi^2`$.
-[Record](nonlimber_cap_reference.json) · [Vectors and precision](nonlimber_cap_reference.npz)
 
 | Setting, against level 7 at cap 400 | 50 broad | 3 boundary |
 | --- | ---: | ---: |
-| Level 3, cap 225, exits 0.0001 | 0.10 | 0.17 |
-| Level raised only (cap 225, exits 0.0001) | $`5.4\times10^{-4}`$ | $`3.2\times10^{-3}`$ |
+| No committed joint-refinement record yet: the end-to-end run writes it once it has a joint-refinement step | – | – |
 
 **How to read Tables 11 and 12.** The MCMC row must stay below 0.2 at
 every focused point. The postprocessing row is the first setting of
