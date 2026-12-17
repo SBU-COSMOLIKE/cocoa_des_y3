@@ -239,7 +239,7 @@ LCDM_START_KEYS = (
 )
 # CAMB controls of the same LCDM examples (theory.camb.extra_args), the CAMB
 # part of the first candidate; also checked by verify_lcdm_start().
-LCDM_CAMB = {'AccuracyBoost': 1.05, 'k_per_logint': 10, 'kmax': 10}
+LCDM_CAMB = {'AccuracyBoost': 1.05, 'lAccuracyBoost': 1.0, 'k_per_logint': 10, 'kmax': 10}
 # The native reference pair of this project's test_accuracy.py, written as
 # (integration_accuracy, then the ss, gs and gg multipliers). The CosmoLike
 # postprocessing scan (--cosmolike-postprocessing) scores its candidates
@@ -294,6 +294,7 @@ REFERENCE_JOBS = (
 )
 
 sys.path.insert(0, str(COCOA / 'external_modules/code/cosmolike_core'))
+from shared_test_units.common import CAMB_ANGULAR_ULTRA
 from shared_test_units.w0wa_scoring import W0waAccuracyDriver
 
 
@@ -307,6 +308,7 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
 
     BROAD_SEED_REPLACEMENTS = False
     DATA_NAME = 'des_y3'
+    PRE_CAMB_KMAX = 10.0
     LMAX_BY_PROBE = {'shear': 50000, '3x2pt': 50000}
     EXTRA_READBACK_KEYS = ('pk_z_refinement', 'pk_k_refinement',
                            'fastpt_refinement', 'lensing_efficiency_refinement')
@@ -339,64 +341,6 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
     TESTS = TESTS
     THREE_POINT_ROOT = THREE_POINT_ROOT
     WORK = WORK
-
-    def candidates(self, info, like, probe, lcdm_path=None):
-        """Build the candidate ladder and the finer reference setting.
-
-        Each candidate is a pair of dicts: the likelihood options and the CAMB
-        extra_args. The ladder starts at the LCDM example setting and raises
-        the controls cumulatively, so every candidate is at least as strict as
-        the one before it:
-          base            the LCDM example's controls (lcdm_start_controls),
-                          LCDM_CAMB, lmax by probe;
-          zero_early_exit (3x2pt only) non-Limber early exit off;
-          cap400          (3x2pt only) non-Limber multipole cap 400;
-          kmax10          CosmoLike kmax_boltzmann 10;
-          camb2           CAMB AccuracyBoost 2, k_per_logint 50, kmax 50;
-          high            CosmoLike boosts, integration level, lmax, kmax raised.
-        "high" is the last candidate and the stability reference. "finer"
-        raises kmax, the per-probe integration accuracy and CAMB once more; every
-        candidate is scored against it.
-
-        Arguments:
-          info      = Cobaya input from configuration().
-          like      = likelihood name from configuration().
-          probe     = 'shear' or '3x2pt'.
-          lcdm_path = the --lcdm-example yaml, or None (lcdm_example()).
-
-        Returns:
-          (ladder, finer): ladder = list of (name, setting) pairs in the order
-          above, setting = {'likelihood': dict, 'camb': dict}; finer = the
-          reference setting.
-        """
-        base = {'likelihood': deepcopy(info['likelihood'][like]),
-                'camb': deepcopy(info['theory']['camb']['extra_args'])}
-        base['likelihood'].update(self.lcdm_start_controls(probe, lcdm_path))
-        base['likelihood']['lmax'] = 50000
-        base['camb'].update(self.LCDM_CAMB)
-        ladder = [('base', deepcopy(base))]
-        if '3x2pt' == probe:
-            base['likelihood']['nonlimber_tolerance_gg'] = 0.0
-            base['likelihood']['nonlimber_tolerance_gs'] = 0.0
-            ladder.append(('zero_early_exit', deepcopy(base)))
-            base['likelihood']['lmax_nonlimber'] = 400
-            ladder.append(('cap400', deepcopy(base)))
-        base['likelihood']['kmax_boltzmann'] = 10.0
-        ladder.append(('kmax10', deepcopy(base)))
-        base['camb'].update(AccuracyBoost=2, k_per_logint=50, kmax=50)
-        ladder.append(('camb2', deepcopy(base)))
-        base['likelihood'].update(accuracyboost=3, internal_accuracyboost=2,
-                                  integration_accuracy=10, lmax=200000,
-                                  kmax_boltzmann=40)
-        for key in ('ss', 'gs', 'gg'):
-            base['likelihood']['integration_accuracy_' + key] = 1.0
-        ladder.append(('high', deepcopy(base)))
-        finer = deepcopy(base)
-        finer['likelihood']['kmax_boltzmann'] = 60.0
-        for key in ('ss', 'gs', 'gg'):
-            finer['likelihood']['integration_accuracy_' + key] = 2.0
-        finer['camb'].update(AccuracyBoost=3, k_per_logint=70, kmax=70)
-        return ladder, finer
 
     def grid_node_readback(self, like, ci, np):
         """Check every refinable DES grid against its requested node count.
@@ -470,8 +414,9 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
             'finer': 'finer',
             'omp_threads': 5,
         }
+        finer = {'camb': {'lAccuracyBoost': CAMB_ANGULAR_ULTRA}}
         check = {
-            'settings_sha256': self.canonical({}),
+            'settings_sha256': self.canonical(finer),
             'method': self.PREFLIGHT_METHOD,
             'repeat_change_revisit_bitwise': True,
             'cross_thread_bitwise': True,
@@ -493,6 +438,7 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
                 'grid_nodes': {'pk_z': 210, 'pk_k': 1500,
                                'fastpt': 1100, 'lensing_efficiency': 256},
                 'camb_calls': {'camb': theories, 'camb.transfers': theories},
+                'CAMB': {'lAccuracyBoost': CAMB_ANGULAR_ULTRA},
             }
         path = tmp_path / 'preflight.json'
 
@@ -511,7 +457,7 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
                 receipt_path=path,
                 source=source,
                 ladder=[],
-                finer={},
+                finer=finer,
             )
 
         assert problem(check) is None

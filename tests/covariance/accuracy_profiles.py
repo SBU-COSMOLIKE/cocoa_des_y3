@@ -49,6 +49,10 @@ def profiles():
         probe="3x2pt",
     )
     high = dict(ladder)["high"]
+    output_root = path.parents[1] / "data_vector" / "w0wa_accuracy"
+    high["camb"]["lAccuracyBoost"] = common.archived_angular(
+        output_root=output_root, probe="3x2pt", table1=False,
+    )
     high["likelihood"].update(pin["likelihood"])
     high["camb"].update(pin["camb"])
     if accuracy.canonical(high) != pin["source_setting_sha256"]:
