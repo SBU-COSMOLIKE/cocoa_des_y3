@@ -18,7 +18,7 @@ flowchart TD
   B --> D["--zcolumn zcenter: *_zcenter.nz and a *_zcenter.dataset"]
   C --> E["photoz_zmid_convention: 0, in every likelihood yaml"]
   D --> F["photoz_zmid_convention: 1"]
-  C --> G["tests/frozen/data: the tests' copy, written by generate_frozen_reference.py"]
+  C --> G["tests/frozen/data: the tests' frozen copy"]
 ```
 
 # Table of contents
