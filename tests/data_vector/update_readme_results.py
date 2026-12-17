@@ -70,7 +70,7 @@ FIGURES = (
            (f"{DATA_VECTOR}/test_accuracy.py", "diagnose", "--replot", "{folder}"),
            inputs=("figures/accuracy_diagnostic",)),
     Figure("accuracy_nmodels75_example2_seed137.png",
-           ("projects/des_y3/tests/generate_frozen_reference.py",
+           (f"{DATA_VECTOR}/plot_nmodels_accuracy.py",
             "--plot-nmodels", "example2", "--output", "{figure}")),
     Figure("figures/lcdm_w0wa_space.png",
            (f"{DATA_VECTOR}/plot_lcdm_w0wa_space.py", "--output", "{figure}",

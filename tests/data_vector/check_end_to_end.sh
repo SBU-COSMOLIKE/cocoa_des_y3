@@ -197,7 +197,7 @@ done
 # ------------------------------------------------------------------------------
 
 # stage 0: the baseline yamls, the unit tests, the w0wa replays
-check "${PYTHON:?}" "${TESTS_DIR:?}/generate_frozen_reference.py" \
+check "${PYTHON:?}" "${TESTS_DIR:?}/check_frozen_inputs.py" \
   --check-baseline-yamls \
   --report-output "${CHECK_DIR:?}/baseline_report.tsv"
 
@@ -249,7 +249,7 @@ check env COCOA_TEST_RUN="${CHECK_DIR:?}" \
   --install
 
 check env COCOA_TEST_RUN="${CHECK_DIR:?}" \
-  "${PYTHON:?}" "${TESTS_DIR:?}/generate_frozen_reference.py" \
+  "${PYTHON:?}" "${TESTS_DIR:?}/check_frozen_inputs.py" \
   --replay-focused-draws example2
 
 # stage 2: the unit tests of the scan reports, the Limber decision and the

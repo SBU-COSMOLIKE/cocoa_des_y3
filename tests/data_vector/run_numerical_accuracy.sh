@@ -31,6 +31,7 @@ fi
 
 # the scripts the steps of this part run
 GENERATE="${TESTS_DIR:?}/generate_frozen_reference.py"
+CHECK_FROZEN="${TESTS_DIR:?}/check_frozen_inputs.py"
 REGION="${TESTS_DIR:?}/fisher_region.py"
 ACCURACY="${DATA_VECTOR_DIR:?}/test_accuracy.py"
 NONLIMBER="${DATA_VECTOR_DIR:?}/test_nonlimber.py"
@@ -135,7 +136,7 @@ if begin_stage 1 "samples"; then
     --install || { error "STEP FAILED: focused_draws"; return 1; }
 
   # the frozen N-models state must follow from the new focused draws
-  run_step nmodels_replay 1 "${GENERATE:?}" \
+  run_step nmodels_replay 1 "${CHECK_FROZEN:?}" \
     --replay-focused-draws example2 \
     || { error "STEP FAILED: nmodels_replay"; return 1; }
 
@@ -641,7 +642,7 @@ fi
 # ------------------------------------------------------------------------------
 # Forget the variables of this part; the shared ones belong to
 # run_end_to_end.sh, which forgets them at its end.
-unset -v GENERATE REGION ACCURACY NONLIMBER SCAN LIMBER BOOST GRID
+unset -v CHECK_FROZEN GENERATE REGION ACCURACY NONLIMBER SCAN LIMBER BOOST GRID
 unset -v W0WA_SCRIPT
 unset -v TIMING_THREADS CORES COST_RANKS LAUNCHER_TEXT JOINT_MISSING
 unset -v LIMBER_OUT BIAS GRID_OUT COST_POINT SELECTION EXAMPLE

@@ -110,8 +110,11 @@ def test_output(
 
 # The frozen state (tests/frozen/, pinned by manifest_sha256.json): in a
 # test run its copy in RUN/tests/, where the N-models vectors are written.
-FROZEN_DIR = test_output("frozen")
-MANIFEST_FILE = test_output("manifest_sha256.json")
+# Resolve the run's copy without creating folders when a check only
+# reads inputs. The writers create directories when they save files.
+_RUN_TESTS = _cct_baseline.run_tests_dir() or TESTS_DIR
+FROZEN_DIR = os.path.join(_RUN_TESTS, "frozen")
+MANIFEST_FILE = os.path.join(_RUN_TESTS, "manifest_sha256.json")
 REFERENCE_FILE = os.path.join(FROZEN_DIR, "reference_chi2.json")
 
 # ---- the project data ------------------------------------------------------
@@ -259,7 +262,7 @@ NMODELS_CURRENT_PRIOR = True
 # may change while the points stay the same.
 # In a test run the run's copy of the pin file (test_input): the focused
 # redraw of the run writes its pins there.
-FOCUSED_PINS_FILE = test_output("fisher_reference/pins.json")
+FOCUSED_PINS_FILE = os.path.join(_RUN_TESTS, "fisher_reference", "pins.json")
 
 
 def read_focused_pins(

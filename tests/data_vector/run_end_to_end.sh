@@ -431,8 +431,8 @@ run_step () {
   # set -- WORDS replaces the arguments "$@" by WORDS. Here WORDS ends
   # with the old "$@", so worker_process.py goes in front of them; each rank
   # starts worker_process.py, which then runs the original script or module:
-  #   before: generate_frozen_reference.py --check-baseline-yamls ...
-  #   after:  worker_process.py generate_frozen_reference.py
+  #   before: check_frozen_inputs.py --check-baseline-yamls ...
+  #   after:  worker_process.py check_frozen_inputs.py
   #           --check-baseline-yamls ...
   #   before: -m pytest -o addopts= ...
   #   after:  worker_process.py -m pytest -o addopts= ...
@@ -792,7 +792,7 @@ if begin_stage 0 "checks"; then
 
   # a missing yaml or pinned key stops the run; differences from the
   # user's examples are only reported
-  run_step baseline_yamls 1 "${TESTS_DIR:?}/generate_frozen_reference.py" \
+  run_step baseline_yamls 1 "${TESTS_DIR:?}/check_frozen_inputs.py" \
     --check-baseline-yamls \
     --report-output "${RUN_DIR:?}/baseline_report.tsv" \
     || { error "STEP FAILED: baseline_yamls"; return 1; }
