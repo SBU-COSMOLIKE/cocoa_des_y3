@@ -120,7 +120,7 @@ TABLES = (
           {"nmodels_record": "data_vector/accuracy_nmodels75_example2_seed137.txt"}),
     Table("w0wa_controls", w0wa_fom.table_w0wa_controls),
     Table("w0wa_selected", w0wa_fom.table_w0wa_selected,
-          {"candidate_table": 8, "candidate_labels": None}),
+          {"candidate_table": 7, "candidate_labels": None}),
     Table("cosmolike_postprocessing", w0wa_fom.table_cosmolike_postprocessing),
     Table("nonlimber_defaults", nonlimber.table_nonlimber_defaults,
           {"likelihoods": LIKELIHOODS, "heading": "DES Y3 default"}),
