@@ -101,7 +101,7 @@ fiducials and should not be quoted as a survey forecast.
 The [profile reader](accuracy_profiles.py) starts with the
 [3×2pt MCMC configuration](../baseline_yamls/mcmc/EXAMPLE_MCMC4.yaml)
 and reads the [pinned postprocessing input](postprocessing_input.json),
-verified against the data-vector Table 1 output and its selected-setting hash.
+verified against Table 1 of the data-vector guide and its selected-setting hash.
 The source record is not needed at runtime. Midpoint is an
 intermediate numerical experiment. It has no separate data-vector accuracy
 measurement.
@@ -109,6 +109,7 @@ The reader requires `des_y3_real.dataset` and the DES Y3 3×2pt mask.
 The DES Y1 examples inherit the project's data-vector numerical choices;
 this covariance test evaluates the DES Y3 measurements only.
 
+<!-- results: profile_settings -->
 **Table 1.** The three inputs share the production survey, noise and
 [base integration settings](../../covariance/default.yaml). Only the
 Gaussian radial rule changes among the quadrature rules. The two boosts
@@ -159,6 +160,7 @@ them alone tells us little about the error from integrating over halo
 mass. Two more calculations repeat Postprocessing with only
 `integration_accuracy_halo` changed.
 
+<!-- results: halo_settings -->
 **Table 2.** The halo check reuses the Postprocessing matrix from Table 1
 and adds two finer integration rules.
 
@@ -225,10 +227,45 @@ different ellipse shapes. The JSON record also gives each marginalized
 error and the two variance ratios along the principal directions of
 change. A ratio of one means unchanged variance in that direction.
 
+<!-- results: profile_fom_changes -->
+**Table 3.** Signed changes of the three FoMs from the first profile of
+each row to the second, and the change of a marginalized parameter
+error, $`100(\sigma_B/\sigma_A-1)`$, that is largest in magnitude, with
+its sign and parameter. The
+variance ratios of each pair are in `convergence.json`.
+
+| Change | FoM $`(w_0,w_a)`$ | FoM $`(10^9A_s,\Omega_m)`$, dark energy free | FoM $`(10^9A_s,\Omega_m)`$, ΛCDM | Largest error change (parameter) |
+| --- | ---: | ---: | ---: | ---: |
+| MCMC → Midpoint | −5.8×10⁻³% | −7.6×10⁻³% | −7.3×10⁻³% | +7.7×10⁻³% (`omegab`) |
+| MCMC → Postprocessing | −5.9×10⁻³% | −7.9×10⁻³% | −7.5×10⁻³% | +7.4×10⁻³% (`omegab`) |
+| Midpoint → Postprocessing | −1.1×10⁻⁴% | −2.7×10⁻⁴% | −2.1×10⁻⁴% | −3.4×10⁻⁴% (`DES_A2_2`) |
+
+<!-- results: halo_fom_changes -->
+**Table 4.** The same changes for the halo refinements of Table 2, at
+fixed Postprocessing settings.
+
+| Change | FoM $`(w_0,w_a)`$ | FoM $`(10^9A_s,\Omega_m)`$, dark energy free | FoM $`(10^9A_s,\Omega_m)`$, ΛCDM | Largest error change (parameter) |
+| --- | ---: | ---: | ---: | ---: |
+| Postprocessing → `halo_128` | −4.2×10⁻⁵% | −4.7×10⁻⁵% | +2.7×10⁻⁶% | +4.0×10⁻⁵% (`omegam`) |
+| `halo_128` → `halo_256` | +2.0×10⁻⁵% | +2.2×10⁻⁵% | −7.1×10⁻⁷% | −1.9×10⁻⁵% (`omegam`) |
+| Postprocessing → `halo_256` | −2.2×10⁻⁵% | −2.5×10⁻⁵% | +2.0×10⁻⁶% | +2.2×10⁻⁵% (`omegam`) |
+
+**How to read Tables 3 and 4.** Each row compares two covariances with
+the same derivatives, fiducials and survey, so a change comes from the
+numerical settings alone. The MCMC to Postprocessing row is the error of
+the MCMC covariance against the most refined profile; the Midpoint to
+Postprocessing row shows whether refining further still moves the
+forecast. In Table 4, the Postprocessing to `halo_256` row is the error
+of the production halo rule and the `halo_128` to `halo_256` row shows
+whether a further refinement still moves the forecast. A positive FoM
+change means a smaller forecast ellipse with the second covariance; a
+positive error change means a larger error.
+
 ### Would the same data pass a goodness-of-fit check?
 
-The run draws 10,000 Gaussian residuals from the retained Postprocessing
-covariance with seed 137. Each profile scores exactly the same residuals.
+The run draws Gaussian residuals from the retained Postprocessing
+covariance with a fixed seed (the count is in the header of Table 5,
+the seed in `convergence.json`). Each profile scores exactly the same residuals.
 For a residual $`r`$ and candidate covariance $`C`$, the statistic is
 
 ```math
@@ -236,8 +273,8 @@ For a residual $`r`$ and candidate covariance $`C`$, the statistic is
 ```
 
 The cosmology is known and held fixed. No parameter was fitted to the
-residuals, so the reference chi-square distribution has 533 degrees of
-freedom. The probability to exceed (PTE) is the fraction of that reference
+residuals, so the reference chi-square distribution has one degree of
+freedom per retained row. The probability to exceed (PTE) is the fraction of that reference
 distribution above the observed statistic. Under the generating covariance
 the PTE is uniform. A covariance that understates scatter tends to give
 larger chi-square values and smaller PTEs.
@@ -246,6 +283,28 @@ The report counts how often the PTE falls below 0.05 or 0.01 and how
 often the same observation changes sides between two profiles. These
 fractions describe the mocks. They do not determine whether the code passes.
 
+<!-- results: goodness_of_fit -->
+**Table 5.** Goodness of fit of each covariance on the same mocks drawn
+from Postprocessing: the mean $`\chi^2`$, the shares of mocks with PTE
+below 0.05 and 0.01, and the largest share of mocks whose verdict at each
+threshold changes between two compared covariances.
+
+| Matrix (10,000 mocks, 533 degrees of freedom) | Mean $`\chi^2`$ | Share with PTE < 0.05 | Share with PTE < 0.01 |
+| --- | ---: | ---: | ---: |
+| MCMC | 533 | 0.050 | 8.8×10⁻³ |
+| Midpoint | 533 | 0.050 | 8.8×10⁻³ |
+| Postprocessing | 533 | 0.050 | 8.8×10⁻³ |
+| `halo_128` | 533 | 0.050 | 8.8×10⁻³ |
+| `halo_256` | 533 | 0.050 | 8.8×10⁻³ |
+| Largest share of mocks that change verdict between a compared pair (the rows of Tables 3 and 4) | – | 1.0×10⁻⁴ | 0 |
+
+**How to read Table 5.** Under the generating covariance the mean
+$`\chi^2`$ equals the degrees of freedom and each share equals its
+threshold, within the noise of the mocks. A covariance that understates
+the scatter raises the mean $`\chi^2`$ and the shares; one that
+overstates it lowers them. The last row counts the mocks that pass with
+one covariance and fail with another.
+
 To look for cancellation, replace just G, SSC or cNG in Postprocessing by
 the corresponding term from MCMC or Midpoint. For each halo refinement,
 replace SSC and cNG separately. The Gaussian term is already identical.
@@ -253,9 +312,31 @@ Each comparison reuses the saved arrays, derivatives and noise. If a
 mixed total is indefinite, the record explains why that diagnostic is
 unavailable. All five computed totals must still pass the matrix checks.
 
+<!-- results: component_swaps -->
+**Table 6.** Signed FoM changes when one component of Postprocessing is
+replaced by the same component of another matrix.
+
+| Postprocessing with one component replaced | FoM $`(w_0,w_a)`$ | FoM $`(10^9A_s,\Omega_m)`$, dark energy free | FoM $`(10^9A_s,\Omega_m)`$, ΛCDM |
+| --- | ---: | ---: | ---: |
+| G from MCMC | +3.4×10⁻³% | +5.9×10⁻³% | +7.1×10⁻³% |
+| SSC from MCMC | +1.5×10⁻³% | +1.4×10⁻³% | +3.1×10⁻⁴% |
+| cNG from MCMC | +9.6×10⁻⁴% | +6.4×10⁻⁴% | +8.7×10⁻⁵% |
+| G from Midpoint | −3.6×10⁻⁵% | +8.8×10⁻⁵% | +1.5×10⁻⁴% |
+| SSC from Midpoint | +8.3×10⁻⁵% | +1.0×10⁻⁴% | +5.0×10⁻⁵% |
+| cNG from Midpoint | +6.3×10⁻⁵% | +8.4×10⁻⁵% | +7.5×10⁻⁶% |
+| SSC from `halo_128` | −4.2×10⁻⁵% | −4.7×10⁻⁵% | +2.7×10⁻⁶% |
+| cNG from `halo_128` | +6.3×10⁻⁷% | +8.0×10⁻⁷% | −3.6×10⁻⁸% |
+| SSC from `halo_256` | −2.4×10⁻⁵% | −2.8×10⁻⁵% | +1.8×10⁻⁶% |
+| cNG from `halo_256` | +2.4×10⁻⁶% | +2.8×10⁻⁶% | +1.4×10⁻⁷% |
+
+**How to read Table 6.** Compare each replacement with the change of the
+whole matrix in Table 3 or 4. A component change much larger than the
+whole-matrix change shows that the changes of the components cancel in
+the total.
+
 ## Which errors can the component tests catch? <a name="checks"></a>
 
-**Table 3.** The smaller cases make it possible to check a physical
+**Table 7.** The smaller cases make it possible to check a physical
 identity, change a single option or compute an independent answer.
 
 | If the result looks wrong | What the test compares | Test file |
@@ -286,7 +367,7 @@ The runner prints the folder under `projects/des_y3/chains/covariance_tests/`.
 It keeps the current calculation separate from the covariance installed in
 the likelihood.
 
-**Table 4.** Each run keeps its inputs, matrices and comparison reports together.
+**Table 8.** Each run keeps its inputs, matrices and comparison reports together.
 
 | Record inside the run | What to look for |
 | --- | --- |
@@ -306,6 +387,35 @@ of each saved matrix before reusing it.
 ```bash
 source projects/des_y3/tests/covariance/run_end_to_end.sh --resume RUN_FOLDER
 ```
+
+### Updating the tables of this README <a name="readme_update"></a>
+
+No result number of this README is typed by hand. Each result table
+follows a line `<!-- results: KEY -->` (invisible on GitHub) and is
+written from a run's records by
+[update_readme_results.py](update_readme_results.py). The text explains
+how to read each table and repeats none of the values a run measures,
+so it stays correct when a new run changes the tables.
+
+**Step :one:**: Write every table of the run into one file.
+
+```bash
+python projects/des_y3/tests/covariance/update_readme_results.py --run des_y3_covariance_JOB_ID.tar.gz
+```
+
+A tar is extracted into `projects/des_y3/chains/covariance_tests/JOB_ID/`
+(a folder there is used as it is). `README_results.md` in
+`projects/des_y3/chains/readme_results/JOB_ID/` holds every table under
+its key. A table that cannot be written is listed with the record it
+misses, and the script exits with status 1.
+
+**Step :two:**: Install the tables into this README.
+
+```bash
+python projects/des_y3/tests/covariance/update_readme_results.py --run projects/des_y3/chains/covariance_tests/JOB_ID --install
+```
+
+Review the change with `git diff` before you commit.
 
 ## Appendix · Running on a cluster <a name="cluster"></a>
 
