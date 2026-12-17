@@ -264,24 +264,22 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     self.theta_max_arcmin = ini.float("theta_max_arcmin")
 
     # ------------------------------------------------------------------------   
-    # z_interp_1D: the redshift grid of the comoving distances and of the
-    # growth table, in three uniform blocks (endpoint=False leaves out the
-    # upper end of a block): 0 <= z < 3 with 0.8 tmp nodes, 3 <= z < 50.1
-    # with 0.4 tmp nodes, and 1070 <= z <= 1100 with 0.1 tmp nodes, around
-    # the last-scattering redshift z ~ 1090 (the source of CMB lensing).
-    # tmp = 1000 + 250 accuracyboost, so boost 1 gives 1000, 500 and 125
-    # nodes; the max() calls set floors of 100, 100 and 50 nodes.
+    # Distance and growth need a uniform grid through the galaxy kernels.
+    # Scale the interval count with redshift to preserve the low-z spacing.
+    # The other two blocks cover the high-z tail and recombination.
     tmp=int(1000 + 250*self.accuracyboost)
+    intervals_per_three = max(100, int(0.80 * tmp))
+    dense_intervals = int(np.ceil(5.0 * intervals_per_three / 3.0))
     self.z_interp_1D = np.concatenate(
         (
             np.linspace(
                 0.0,
-                3.0,
-                max(100,int(0.80*tmp)),
+                5.0,
+                dense_intervals,
                 endpoint=False,
             ),
             np.linspace(
-                3.0,
+                5.0,
                 50.1,
                 max(100,int(0.40*tmp)),
                 endpoint=False,
