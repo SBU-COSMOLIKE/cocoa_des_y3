@@ -73,13 +73,6 @@ their presence here does not change the numerical conclusions in the guide.
 [PDF version](figures/nonlimber_bias225/bias_comparison.pdf)
 
 
-### DES Y3 focused and broad-prior non-Limber distances across caps, radial boosts and early-exit tolerances
-
-<img src="figures/nonlimber_settings_scan.png" width="700" alt="DES Y3 focused and broad-prior non-Limber distances across caps, radial boosts and early-exit tolerances">
-
-[PDF version](figures/nonlimber_settings_scan.pdf)
-
-
 ### DES Y3 shear E5 comparison: 25 broad and 25 focused rows against CAMB, with bounded Fisher contours
 
 <img src="figures/emulator_precision.png" width="700" alt="DES Y3 shear E5 comparison: 25 broad and 25 focused rows against CAMB, with bounded Fisher contours">
