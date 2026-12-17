@@ -20,10 +20,11 @@ Modes (run from the activated Cocoa/ folder):
              --tables e5,nmodels,w0wa selects tables (default e5,nmodels;
              the w0wa banks already hold 13 + 12 rows). The E5 draw
              builds a CAMB model for the sigma8 window (minutes); the
-             others run no model. Every new digest is written into the
-             pin file tests/fisher_reference/pins.json, which the readers
-             read. --output DIR writes the e5 and nmodels tables and their
-             pin file into DIR instead (no committed file changes).
+             others run no model. The tables and pins go to
+             chains/fisher_region/draw/ by default. --install writes the
+             committed tables and pins; --tables w0wa needs --install
+             because that bank route redraws in place. --output DIR selects
+             another folder for e5 and nmodels tables and pins.
 
   dry-run    check the cheap paths of summarize and draw without a model,
              into a new folder (seconds):
@@ -65,11 +66,13 @@ Modes (run from the activated Cocoa/ folder):
              committed contours (EXAMPLES nmodels_focused_fisher).
 
   matched-benchmark
-             write tests/fisher_reference/mcmc_w0wa/<probe>/benchmark.yaml,
+             write the matched w0wa benchmark yaml,
              the matched w0wa benchmark the w0wa Fisher and its bank read,
              from the w0wa MCMC example (seconds, no model):
                  python projects/<project>/tests/fisher_region.py \
                      matched-benchmark --probe 3x2pt
+             The default folder is chains/fisher_region/matched-benchmark/;
+             --install writes to tests/fisher_reference/mcmc_w0wa/<probe>/.
              compute --kind w0wa --install writes it first (matched_benchmark).
 
   joint-points
@@ -81,8 +84,10 @@ Modes (run from the activated Cocoa/ folder):
              table prior_25_joint.txt (whose header must name the sampled
              parameters of the folder's benchmark.yaml) and the digest of
              benchmark.yaml; draw then adds the focused table. An existing
-             file is never replaced. --output DIR writes DIR/<probe>/
-             joint_points.json instead (dry runs).
+             file is never replaced. The default is
+             chains/fisher_region/joint-points/<probe>/joint_points.json;
+             --install writes to tests/fisher_reference/ and --output DIR
+             selects another folder.
 
   publish    copy the small text records of a finished E5 comparison or
              FoM screen (compare_emulator_camb.py / check_fom_convergence.py
@@ -156,6 +161,8 @@ from shared_test_units.worker_process import run_worker
 # RUN/tests/ (u.test_output), which the draws and publish write; else the
 # committed folder.
 REFERENCE = Path(u.test_output("fisher_reference"))
+# Ordinary draws and generated benchmarks stay in the project's ignored chains.
+CHAINS = PROJECT / "chains" / "fisher_region"
 # The saved E5 reference folder of each probe.
 E5_FOLDERS = {
     "shear": REFERENCE,
@@ -278,8 +285,7 @@ def draw(tables, output=None, mpi_comm=None):
     Arguments:
       tables = list of "e5", "nmodels", "w0wa".
       output = None writes the committed tables and pins; a folder receives the e5
-               tables (one subfolder per probe), the nmodels table and their pin file
-               pins.json instead.
+               tables (one subfolder per probe), the nmodels table and pins.json.
     """
     os.chdir(ROOT)
     pins_file = u.FOCUSED_PINS_FILE
@@ -362,7 +368,7 @@ def write_joint_points(output=None):
 
     Arguments:
       output = None writes into each E5 folder; a folder receives
-               <probe>/joint_points.json instead (dry runs).
+               <probe>/joint_points.json instead.
 
     Returns:
       nothing; prints the path of every file written or kept.
@@ -510,7 +516,7 @@ def matched_benchmark(probe, output=None):
 
     Arguments:
       probe  = "shear" or "3x2pt".
-      output = the yaml to write; None writes
+      output = the yaml to write; None writes the committed benchmark at
                tests/fisher_reference/mcmc_w0wa/<probe>/benchmark.yaml.
 
     Returns:
@@ -936,7 +942,8 @@ def main():
     parser.add_argument("--launcher", default=None,
                         help='compute: MPI launcher, e.g. "mpirun -n 2 --bind-to none"')
     parser.add_argument("--install", action="store_true",
-                        help="copy the new summary into tests/fisher_reference/")
+                        help="draw, joint-points and matched-benchmark: write the "
+                             "committed files; compute/summarize: install summaries")
     parser.add_argument("--run", type=Path,
                         help="publish: the --output folder of a finished E5 or FoM "
                              "run; --kind run: a run folder of run_end_to_end.sh")
@@ -947,13 +954,23 @@ def main():
     if args.mpi and "draw" != args.mode:
         parser.error("--mpi belongs to draw; compute uses --launcher.")
 
+    output = None
+    if args.mode in ("draw", "joint-points", "matched-benchmark"):
+        if args.install and args.output is not None:
+            parser.error(f"{args.mode}: --install writes the committed files; "
+                         "drop --output.")
+        if not args.install:
+            output = CHAINS / args.mode
+            if "matched-benchmark" == args.mode:
+                output = output / args.probe / "benchmark.yaml"
+            if args.output is not None:
+                output = args.output
+            output = output.resolve()
+
     if "matched-benchmark" == args.mode:
-        matched_benchmark(args.probe, output=args.output)
+        matched_benchmark(args.probe, output=output)
         return
     if "joint-points" == args.mode:
-        output = None
-        if args.output is not None:
-            output = args.output.resolve()
         write_joint_points(output=output)
         return
     if "draw" == args.mode:
@@ -961,11 +978,9 @@ def main():
         for table in tables:
             if table not in ("e5", "nmodels", "w0wa"):
                 parser.error(f"Unknown table {table}; use e5, nmodels or w0wa.")
-        output = None
-        if args.output is not None:
-            if "w0wa" in tables:
-                parser.error("--output holds e5 and nmodels tables only.")
-            output = args.output.resolve()
+        if output is not None and "w0wa" in tables:
+            parser.error("The w0wa banks are redrawn in place: --tables w0wa "
+                         "needs --install.")
         comm = None
         if args.mpi:
             from mpi4py import MPI

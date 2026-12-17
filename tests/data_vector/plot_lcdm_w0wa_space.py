@@ -14,29 +14,9 @@ import sys
 SCRIPT = Path(__file__).resolve()
 sys.path.insert(0, str(SCRIPT.parents[4] / "external_modules/code/cosmolike_core"))
 
-import matplotlib
+from shared_test_units.plot_style import configure_plotting
 
-matplotlib.use("Agg")
-# Figure style of the whole notebook: the shared plotting functions never change
-# rcParams, so these lines set every font, tick and grid default.
-matplotlib.rcParams['mathtext.fontset'] = 'stix'
-matplotlib.rcParams['font.family'] = 'STIXGeneral'
-matplotlib.rcParams['mathtext.rm'] = 'Bitstream Vera Sans'
-matplotlib.rcParams['mathtext.it'] = 'Bitstream Vera Sans:italic'
-matplotlib.rcParams['mathtext.bf'] = 'Bitstream Vera Sans:bold'
-matplotlib.rcParams['xtick.bottom'] = True
-matplotlib.rcParams['xtick.top'] = False
-matplotlib.rcParams['ytick.right'] = False
-matplotlib.rcParams['axes.edgecolor'] = 'black'
-matplotlib.rcParams['axes.linewidth'] = '1.0'
-matplotlib.rcParams['axes.labelsize'] = 'medium'
-matplotlib.rcParams['axes.grid'] = True
-matplotlib.rcParams['grid.linewidth'] = '0.0'
-matplotlib.rcParams['grid.alpha'] = '0.18'
-matplotlib.rcParams['grid.color'] = 'lightgray'
-matplotlib.rcParams['legend.labelspacing'] = 0.77
-matplotlib.rcParams['savefig.bbox'] = 'tight'
-matplotlib.rcParams['savefig.format'] = 'pdf'
+configure_plotting()
 
 from argparse import ArgumentParser
 from shared_test_units import parameter_space_plot
@@ -61,7 +41,7 @@ def plot(output, pairs=None, fisher=W0WA_FISHER, lcdm_points=None, lcdm_contours
 if __name__ == "__main__":
     parser = ArgumentParser()
     parser.add_argument("--output", type=Path,
-                        default=Path(__file__).parent / "figures" / "lcdm_w0wa_space.png")
+                        default=TESTS.parent / "chains/plot_lcdm_w0wa_space/lcdm_w0wa_space.png")
     parser.add_argument("--pairs", default=None,
                         help="Parameter planes x:y,... (default omegam:As_1e9,w:wa)")
     parser.add_argument("--fisher", type=Path, default=W0WA_FISHER,

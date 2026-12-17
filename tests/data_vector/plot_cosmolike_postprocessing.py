@@ -21,10 +21,9 @@ row the scan selected.
 
     python projects/des_y3/tests/data_vector/plot_cosmolike_postprocessing.py \\
       [--records FOLDER] [--output FOLDER]
-
---records is the folder that holds <probe>/cosmolike_postprocessing.json
-(default w0wa_accuracy next to this script); the figures go to
---output/cosmolike_postprocessing_<probe>.png and .pdf (default: --records).
+The input defaults to the active run, the two complete scans in
+chains/test_w0wa_accuracy, or the published records. Figures go to
+chains/plot_cosmolike_postprocessing by default.
 """
 
 from pathlib import Path
@@ -33,43 +32,12 @@ import sys
 SCRIPT = Path(__file__).resolve()
 sys.path.insert(0, str(SCRIPT.parents[4] / "external_modules/code/cosmolike_core"))
 
-import matplotlib
+from shared_test_units.plot_style import configure_plotting
 
-matplotlib.use("Agg")
-# Figure style of the whole notebook: the shared plotting functions never change
-# rcParams, so these lines set every font, tick and grid default.
-matplotlib.rcParams['mathtext.fontset'] = 'stix'
-matplotlib.rcParams['font.family'] = 'STIXGeneral'
-matplotlib.rcParams['mathtext.rm'] = 'Bitstream Vera Sans'
-matplotlib.rcParams['mathtext.it'] = 'Bitstream Vera Sans:italic'
-matplotlib.rcParams['mathtext.bf'] = 'Bitstream Vera Sans:bold'
-matplotlib.rcParams['xtick.bottom'] = True
-matplotlib.rcParams['xtick.top'] = False
-matplotlib.rcParams['ytick.right'] = False
-matplotlib.rcParams['axes.edgecolor'] = 'black'
-matplotlib.rcParams['axes.linewidth'] = '1.0'
-matplotlib.rcParams['axes.labelsize'] = 'medium'
-matplotlib.rcParams['axes.grid'] = True
-matplotlib.rcParams['grid.linewidth'] = '0.0'
-matplotlib.rcParams['grid.alpha'] = '0.18'
-matplotlib.rcParams['grid.color'] = 'lightgray'
-matplotlib.rcParams['legend.labelspacing'] = 0.77
-matplotlib.rcParams['savefig.bbox'] = 'tight'
-matplotlib.rcParams['savefig.format'] = 'pdf'
+configure_plotting()
 
-from argparse import ArgumentParser
-from shared_test_units.postprocessing_plot import load, plot, plot_probe, tick_label
+from shared_test_units.postprocessing_plot import load, main, plot, plot_probe, tick_label
 
-RECORDS = Path(__file__).resolve().with_name("w0wa_accuracy")
 
-if "__main__" == __name__:
-    parser = ArgumentParser(description=__doc__.split("\n", 1)[0])
-    parser.add_argument("--records", type=Path, default=RECORDS,
-                        help="folder of <probe>/cosmolike_postprocessing.json "
-                             "(default w0wa_accuracy next to this script)")
-    parser.add_argument("--output", type=Path, default=None,
-                        help="folder of the figure (default: --records)")
-    args = parser.parse_args()
-    output = args.records if args.output is None else args.output
-    plot(args.records, output)
-    print(f"wrote {output}/cosmolike_postprocessing_<probe>.png and .pdf")
+if __name__ == "__main__":
+    main(SCRIPT)

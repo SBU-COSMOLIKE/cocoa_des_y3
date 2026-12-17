@@ -1,6 +1,6 @@
-"""Score the postprocessing setting of Table 1 as one setting.
+"""Score the combined w0wa postprocessing setting.
 
-The postprocessing column of Table 1 joins two scans: the CosmoLike keys of
+The combined setting joins two scans: the CosmoLike keys of
 the selected row of the CosmoLike postprocessing scan and the CAMB keys of
 the "high" candidate of the w0wa scan. It must be at least as strict as the
 LCDM postprocessing setting in every key. This script scores it at the 25
@@ -10,7 +10,7 @@ reference (it never recomputes a reference), and times the MCMC setting
 at the broad points for the time ratios (reported only). With --mpi,
 each broad point stays on one rank for both measurements.
 
-Output: w0wa_accuracy/<probe>/table1_postprocessing.txt.
+The default record is chains/score_w0wa_table1_post/<probe>/table1_postprocessing.txt.
 
 To run (from Cocoa/, start_cocoa.sh sourced, OMP_NUM_THREADS set):
 
@@ -23,20 +23,14 @@ nothing. --reuse-rows-from OLD_TABLE keeps the rows of unchanged broad
 points.
 """
 
-import argparse
 import json
-import os
-from pathlib import Path
-
-import numpy as np
 
 import test_w0wa_accuracy as accuracy
-
-
 from shared_test_units import w0wa_table1_post as common
 
+
 def table1_setting(probe, ladder, output_root):
-    """Return the Table 1 postprocessing setting of one probe.
+    """Return the combined postprocessing setting of one probe.
 
     Use the selected native controls with the CAMB settings and transfer
     range of "high". The chosen native boost determines kmax_boltzmann.
@@ -82,7 +76,7 @@ def row_explanation(row_label):
       row_label = selected CosmoLike postprocessing row label.
 
     Returns:
-      lines for the Table 1 record header.
+      lines for the combined-setting record header.
     """
     return [f"# CosmoLike keys: the selected row of cosmolike_postprocessing.json "
             f"({row_label})",
@@ -102,42 +96,13 @@ def measure_table(probe, points, evaluated, setting, baseline, work, mpi_comm):
                                 baseline, work, mpi_comm)
 
 
-def score(probe, output_root, work_root, dry_run, old_table=None, mpi_comm=None):
+def score(probe, output_root, work_root, dry_run, old_table=None, mpi_comm=None,
+          records_root=None):
     return common.score(accuracy, __file__, "des_y3", table1_setting,
                         row_explanation,
                         probe, output_root, work_root, dry_run, old_table,
-                        mpi_comm)
+                        mpi_comm, records_root=records_root)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--probe", choices=tuple(accuracy.PROBES), required=True)
-    parser.add_argument("--output", type=Path, default=accuracy.OUTPUT)
-    parser.add_argument("--work", type=Path, default=accuracy.WORK,
-                        help="Evaluation files under the run or chains/w0wa_accuracy")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="Build the setting and look up the references only")
-    parser.add_argument("--reuse-rows-from", type=Path, default=None,
-                        help="previous broad bank (prior_25.txt): keep the rows of the "
-                             "existing record whose point is unchanged")
-    parser.add_argument("--mpi", action="store_true",
-                        help="Share postprocessing points across MPI ranks")
-    arguments = parser.parse_args()
-    comm = None
-    # Without --mpi, a run under mpirun stops: the launchers of Open MPI,
-    # MPICH, PMIx and MVAPICH set one of the variables below, and any() is
-    # True when one of them counts more than one process.
-    if arguments.mpi:
-        from mpi4py import MPI
-        comm = MPI.COMM_WORLD
-    elif any(1 < int(os.environ.get(key, "1")) for key in (
-            "OMPI_COMM_WORLD_SIZE", "PMI_SIZE", "PMIX_SIZE", "MV2_COMM_WORLD_SIZE")):
-        parser.error("Use --mpi when launching the Table 1 check on multiple ranks")
-    score(
-        probe=arguments.probe,
-        output_root=arguments.output,
-        work_root=arguments.work,
-        dry_run=arguments.dry_run,
-        old_table=arguments.reuse_rows_from,
-        mpi_comm=comm,
-    )
+    common.main(accuracy=accuracy, score=score)

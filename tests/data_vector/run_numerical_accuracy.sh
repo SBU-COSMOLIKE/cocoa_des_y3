@@ -12,7 +12,7 @@
 #      study and grid checks
 #   4  the N-random-models check
 #   5  the complete-model cost search and its table
-#   6  LCDM against w0wa per probe, CosmoLike postprocessing, Table 1
+#   6  LCDM against w0wa per probe, CosmoLike and combined postprocessing
 #   9  the figures of these checks
 #
 # Sourced by run_end_to_end.sh, which first sets up everything the steps
@@ -517,7 +517,7 @@ fi
 # ------------------------------------------------------------------------------
 # Per probe: the w0wa check (preflight, timing, run), its setting written
 # into the working copy of the w0wa example, the CosmoLike postprocessing
-# scan, the LCDM baseline and the Table 1 column.
+# scan, the LCDM baseline and the combined postprocessing score.
 
 if begin_stage 6 "LCDM vs w0wa"; then
 
@@ -586,7 +586,7 @@ if begin_stage 6 "LCDM vs w0wa"; then
       --output "${RUN_W0WA_DIR:?}" \
       --install || { error "STEP FAILED: w0wa_lcdm_baseline_${PROBE}"; return 1; }
 
-    # the w0waCDM postprocessing column of Table 1 (timed)
+    # the combined w0waCDM postprocessing setting (timed)
     run_step "w0wa_table1_${PROBE:?}" "${RANKS:?}" \
       "${DATA_VECTOR_DIR:?}/score_w0wa_table1_post.py" \
       --mpi \

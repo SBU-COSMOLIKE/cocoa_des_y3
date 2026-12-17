@@ -148,10 +148,9 @@ measured); otherwise the scan computes the row and writes the entry.
 whether it was reused.
 
 Output: a text record with the settings of the run, the table and the
-choice; the same text is printed. The default record of each sample:
-tests/data_vector/nonlimber_settings_scan_focused.txt (focused) and
-tests/data_vector/nonlimber_settings_scan.txt (broad); --record PATH
-writes another file (for example in a run folder).
+choice; the same text is printed. The default records are in
+chains/nonlimber_settings_scan/; --record PATH writes another file
+(for example in a run folder).
 
 Publishing without a copy step (no scan, no model):
   - --apply-selection PATH: compares the MCMC setting of a focused record
@@ -302,7 +301,7 @@ RECORDED_LIKELIHOOD_KEYS = (
     "nonlimber_tolerance_gg",
 )
 
-# The published record of each test sample, next to this script.
+# Published records are separate from the default scan output.
 RECORD_FILES = {
     "focused": os.path.join(
         TESTS_DIR,
@@ -315,6 +314,9 @@ RECORD_FILES = {
         "nonlimber_settings_scan.txt",
     ),
 }
+SCAN_RECORD_DIR = os.path.join(
+    os.path.dirname(TESTS_DIR), "chains", "nonlimber_settings_scan",
+)
 # The record line that names the choice of each test sample.
 SELECTION_PREFIXES = {
     "focused": "# selected MCMC setting: ",
@@ -477,7 +479,8 @@ def write_record(
       header          = list of header lines (settings of the run).
       footer          = list of lines after the table.
 
-      record          = path of the record (default: RECORD_FILES[bank]).
+      record          = path of the record selected by --record or the
+                        default chains output.
 
     Returns:
       nothing. Side effect: record is rewritten.
@@ -559,7 +562,7 @@ def main():
     parser.add_argument(
         "--record",
         default=None,
-        help="record to write (default tests/data_vector/"
+        help="record to write (default chains/nonlimber_settings_scan/"
              "nonlimber_settings_scan_focused.txt for --bank focused, "
              "nonlimber_settings_scan.txt for --bank broad)",
     )
@@ -644,7 +647,9 @@ def main():
         parser.error("--recompute-references belongs to a scan")
     record = args.record
     if record is None:
-        record = RECORD_FILES[args.bank]
+        os.makedirs(SCAN_RECORD_DIR, exist_ok=True)
+        record = os.path.join(SCAN_RECORD_DIR,
+                              os.path.basename(RECORD_FILES[args.bank]))
     communicator = None
     rank = 0
     size = 1

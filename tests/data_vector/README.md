@@ -979,7 +979,7 @@ first, use `--dry-run` without `--output`.
 python projects/des_y3/tests/data_vector/test_accuracy.py diagnose \
   --cost-point largest \
   --native-selection projects/des_y3/tests/data_vector/figures/native_integration_selection.txt \
-  --output /tmp/des_accuracy_cost_base
+  --output projects/des_y3/chains/accuracy_cost_base
 ```
 
 **Step :three:**: Score the saved vectors again against the
@@ -990,27 +990,28 @@ record without rerunning the first control grid.
 
 ```bash
 python projects/des_y3/tests/data_vector/test_accuracy.py diagnose \
-  --cost-point largest --refine-from /tmp/des_accuracy_cost_base \
+  --cost-point largest --refine-from projects/des_y3/chains/accuracy_cost_base \
   --native-selection projects/des_y3/tests/data_vector/figures/native_integration_selection.txt \
-  --output /tmp/des_accuracy_cost_refined
+  --output projects/des_y3/chains/accuracy_cost_refined
 ```
 
-**Step :four:**: Redraw the published panels of Figure 2 without
+**Step :four:**: Redraw the measured panels of Figure 2 without
 evaluating any models. After an end-to-end run, the folder is
 `chains/data_vector_tests/JOB_ID/tests/data_vector/figures/accuracy_diagnostic`
 (replace the folder in the command below).
 
 ```bash
 python projects/des_y3/tests/data_vector/test_accuracy.py diagnose \
-  --replot projects/des_y3/tests/data_vector/figures/accuracy_diagnostic
+  --replot projects/des_y3/chains/accuracy_cost_refined
 ```
 
 The cost diagnostic itself also runs for another dark-energy model in
 the code. Pass `--config` (a CAMB benchmark YAML of the model),
 `--point` (a YAML file with the value of every sampled parameter) and
-`--timing-points` (a header line and ten rows inside the model's
-priors); start with `--dry-run`, then replace it with `--output <new
-folder>`. Check that the refined reference of that model has converged:
+`--timing-points` (a header and one row inside the model's priors)
+and `--native-selection` (the native integration record).
+Start with `--dry-run`, then replace it with `--output <new folder>`.
+Check that the refined reference of that model has converged:
 the frozen ΛCDM scores and the emulator training range apply only to
 the physics and parameters they were made for.
 

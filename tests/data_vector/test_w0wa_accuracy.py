@@ -118,7 +118,7 @@ against the committed banks (no model);
 --cosmolike-postprocessing runs the CosmoLike postprocessing scan at the
 broad points (cosmolike_post_settings; MPI allowed; it writes
 cosmolike_postprocessing.txt and .json and never a yaml). The records go to
-w0wa_accuracy/<probe>/ (--output); the evaluation files of --preflight,
+chains/test_w0wa_accuracy/<probe>/ (--output); the evaluation files of --preflight,
 --retime and --run go to chains/w0wa_accuracy/<probe>/ (--work).
 
 Model inputs: --pairs "x1:y1,x2:y2" names the parameter planes of the
@@ -153,16 +153,15 @@ COCOA = PROJECT.parents[1]
 # Fisher matrix, bounded covariance, the focused and broad point banks, and
 # reference.json with the hashes that bank() checks.
 REFERENCE = TESTS / 'fisher_reference' / 'mcmc_w0wa'
-# Default --output folder, next to this script; one subfolder per probe.
-# It holds only the records (results.json, the preflight
-# receipt, reference_stability.txt).
-OUTPUT = SCRIPT.with_name('w0wa_accuracy')
-# Default --work folder: the data-vector file of every evaluation job, which
-# the worker processes write and the driver reads back. These files are not
-# records; chains/ keeps them out of git. One subfolder per probe.
+# Published records are read-only inputs unless named explicitly.
+PUBLISHED = SCRIPT.with_name('w0wa_accuracy')
+OUTPUT = PROJECT / 'chains' / 'test_w0wa_accuracy'
+# Keep the temporary worker files separate from the records.
 WORK = PROJECT / 'chains' / 'w0wa_accuracy'
 if os.environ.get('COCOA_TEST_RUN'):
-    WORK = Path(os.environ['COCOA_TEST_RUN']).resolve() / 'w0wa_accuracy'
+    run = Path(os.environ['COCOA_TEST_RUN']).resolve()
+    WORK = run / 'w0wa_accuracy'
+    OUTPUT = run / 'tests/data_vector/w0wa_accuracy'
 # Probe name -> number n of its w0wa example, mcmc/EXAMPLE_MCMC<n>.yaml
 # (read from its baseline copy, test_yaml()).
 PROBES = {'shear': 3, '3x2pt': 4}
@@ -315,6 +314,7 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
     NATIVE_REFERENCE = NATIVE_REFERENCE
     OMEGA_AS_CONTOURS = OMEGA_AS_CONTOURS
     OUTPUT = OUTPUT
+    PUBLISHED = PUBLISHED
     POST_NONLIMBER_CAPS = POST_NONLIMBER_CAPS
     PREFLIGHT_METHOD = PREFLIGHT_METHOD
     PROBES = PROBES
@@ -566,69 +566,6 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
                 set(nodes) != {'pk_z', 'pk_k', 'fastpt', 'lensing_efficiency'} or
                 any(not isinstance(value, int) or value < 2 for value in nodes.values())):
             raise ValueError('Preflight grid node readback is incomplete')
-
-
-    def reused_reference(self, probe, like, label, setting, rows, old_rows, store, work,
-                         mpi_comm=None, root=True):
-        """Return a broad reference from the rows an older bank shares, plus the new rows.
-
-        With --reuse-rows-from, a broad bank in which some rows were replaced
-        takes the stored reference vectors of its kept rows from the entry of
-        the old bank. Steps:
-          1. evaluate the rows the old bank does not hold, split over the
-             ranks; their result gives the precision and mask of this run;
-          2. reference_store.reuse_rows looks up the old entry and returns its
-             vectors of the kept rows (an entry computed with other sources is
-             first checked by computing one old row again, evaluate_old_row);
-          3. without a usable entry, evaluate the kept rows too; with one,
-             require its precision digest and mask to equal those of step 1;
-          4. merge the vectors in the row order of this bank.
-
-        Arguments:
-          probe, like    = as in stored_references.
-          label          = the reference label ('broad_finer', 'post_reference',
-                           ...).
-          setting        = the reference setting.
-          rows           = the broad points of this run.
-          old_rows       = the broad points of the old bank.
-          store          = the store context.
-          work           = folder of the evaluation files.
-          mpi_comm, root = as in evaluate_all.
-
-        Returns:
-          {'vectors', 'precision', 'mask'} as evaluate() returns them.
-
-        Raises:
-          ValueError when the new rows give another precision or mask than the
-          stored entry.
-        """
-        return super().reused_reference(probe, like, label, setting, rows, old_rows, store, work, mpi_comm, root)
-
-    def reference_result(self, reference, measured, anchor, store, root):
-        """Return one reference as an evaluate() result, from the store or measured.
-
-        A stored reference has no precision and mask of its own: it takes those
-        of a candidate measured in the same run (anchor), after
-        reference_store.check_entry has compared the stored precision digest,
-        mask and row count with them. A measured reference is written into the
-        store by rank 0.
-
-        Arguments:
-          reference = one value of stored_references().
-          measured  = the evaluate() result of the reference, or None when it is
-                      stored.
-          anchor    = an evaluate() result of a candidate at the same rows.
-          store     = the store context.
-          root      = True on MPI rank 0 (the only rank that writes).
-
-        Returns:
-          {'vectors', 'precision', 'mask'} as distances() reads them.
-
-        Raises:
-          ValueError from reference_store.check_entry when the stored entry
-          does not belong to this run's data.
-        """
-        return super().reference_result(reference, measured, anchor, store, root)
 
 
     def validate_production(self, probe, info, like, record, mcmc=None):

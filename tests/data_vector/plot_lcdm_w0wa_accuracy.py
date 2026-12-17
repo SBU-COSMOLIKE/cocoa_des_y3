@@ -17,10 +17,13 @@ stored) are computed here from the committed Fisher summaries
 import argparse
 import json
 from pathlib import Path
+import sys
 
-import matplotlib
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]
+                       / "external_modules/code/cosmolike_core"))
+from shared_test_units.plot_style import configure_plotting
 
-matplotlib.use("Agg")
+configure_plotting()
 from matplotlib import pyplot as plt
 from matplotlib.colors import LogNorm
 import numpy as np
@@ -40,26 +43,6 @@ from test_w0wa_accuracy import (
 
 HERE = Path(__file__).resolve().parent
 
-# Figure style of the whole notebook: the shared plotting functions never change
-# rcParams, so these lines set every font, tick and grid default.
-matplotlib.rcParams['mathtext.fontset'] = 'stix'
-matplotlib.rcParams['font.family'] = 'STIXGeneral'
-matplotlib.rcParams['mathtext.rm'] = 'Bitstream Vera Sans'
-matplotlib.rcParams['mathtext.it'] = 'Bitstream Vera Sans:italic'
-matplotlib.rcParams['mathtext.bf'] = 'Bitstream Vera Sans:bold'
-matplotlib.rcParams['xtick.bottom'] = True
-matplotlib.rcParams['xtick.top'] = False
-matplotlib.rcParams['ytick.right'] = False
-matplotlib.rcParams['axes.edgecolor'] = 'black'
-matplotlib.rcParams['axes.linewidth'] = '1.0'
-matplotlib.rcParams['axes.labelsize'] = 'medium'
-matplotlib.rcParams['axes.grid'] = True
-matplotlib.rcParams['grid.linewidth'] = '0.0'
-matplotlib.rcParams['grid.alpha'] = '0.18'
-matplotlib.rcParams['grid.color'] = 'lightgray'
-matplotlib.rcParams['legend.labelspacing'] = 0.77
-matplotlib.rcParams['savefig.bbox'] = 'tight'
-matplotlib.rcParams['savefig.format'] = 'pdf'
 
 
 import test_w0wa_accuracy as accuracy
@@ -223,9 +206,10 @@ def draw(
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--w0wa-record', type=Path,
-                        default=HERE / 'w0wa_accuracy/3x2pt/results.json')
+                        default=accuracy.accuracy_driver.records_for(
+                            '3x2pt', 'results.json') / '3x2pt/results.json')
     parser.add_argument('--output', type=Path,
-                        default=HERE / 'w0wa_accuracy/3x2pt/lcdm_w0wa_accuracy.png')
+                        default=HERE.parents[1] / 'chains/plot_lcdm_w0wa_accuracy/lcdm_w0wa_accuracy.png')
     parser.add_argument('--pairs', default=None,
                         help='Parameter planes x:y,... (default omegam:As_1e9,w:wa, '
                              'planes the points of a record lack left out, then the '
