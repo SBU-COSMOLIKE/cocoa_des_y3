@@ -110,7 +110,7 @@ FIGURES = (
 )
 
 # Every result table of the README, in README order, by the key of its
-# marker line <!-- results: KEY -->. Table 16 (the joint refinement) has
+# marker line <!-- results: KEY -->. Table 14 (the joint refinement) has
 # no marker: no formatter reads the record of the joint-refinement step.
 TABLES = (
     Table("native_settings", native.table_native_settings),
@@ -127,10 +127,13 @@ TABLES = (
     Table("stencil_exits", w0wa_fom.table_stencil_exits),
     Table("nonlimber_settings_scan", nonlimber.table_settings_scan,
           {"focused_record": "data_vector/nonlimber_settings_scan_focused.txt"}),
+    Table("emul2_caps", w0wa_fom.table_emul2_caps),
     Table("emul2_distances", w0wa_fom.table_emul2_distances),
+    # The ladder-fixed rows list the settings every rung of the FoM ladder
+    # keeps; the power column gives the wavenumber range of each rung.
     Table("fisher_controls", w0wa_fom.table_fisher_controls,
-          {"likelihoods": LIKELIHOODS}),
-    Table("fom_ladder", w0wa_fom.table_fom_ladder),
+          {"likelihoods": LIKELIHOODS, "ladder_fixed": True}),
+    Table("fom_ladder", w0wa_fom.table_fom_ladder, {"power_column": True}),
     Table("photoz_conventions", grids.table_photoz_conventions),
     Table("hmcode2020_vs_ee2", grids.table_hmcode2020_vs_ee2),
     Table("fastpt_grid_accuracy", grids.table_fastpt_grid_accuracy),

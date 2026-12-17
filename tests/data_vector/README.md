@@ -177,7 +177,7 @@ this guide in a fixed order and writes all its results into one run
 folder. Each section's "Running" subsection gives the commands of its
 own steps, for a user who wants to rerun one part by hand. Run the
 commands of the shared test units README of Cosmolike Core, section
-"Running the end-to-end tests", with `COCOA_PROJECT=des_y3`. Table 25
+"Running the end-to-end tests", with `COCOA_PROJECT=des_y3`. Table 24
 of the appendix section [FAQ: What does each test file do?](#test_files)
 lists what each test file does. On a cluster, the appendix section
 [FAQ: How do I run the tests on a cluster?](#hpc_mpi_accuracy) submits
@@ -1155,28 +1155,28 @@ comparison.
 ## Analysis and emulator bounds <a name="emulator_training_range"></a>
 
 Each comparison keeps only points that satisfy the sampled priors, the
-analysis limits of Table 15 and the emulator support cuts (the
+analysis box of the shared section and the emulator support cuts (the
 parameter range in which the emulators were trained). Saved points and
-plots keep the ranges recorded when they were made. The two saved
-benchmarks, shear and 3×2pt
-([Benchmarks and the physics guard](#emulator_benchmarks)), also
-include the EMUL2 support caps of the last column of Table 15, so the
-Fisher matrix, its bounded samples, the contours and the focused points
-stay inside the emulator range. The other sampled parameters keep the
+plots keep the ranges recorded when they were made. A benchmark can
+include the EMUL2 support priors of Table 15 in its `prior` block; the
+two saved benchmarks, shear and 3×2pt
+([Benchmarks and the physics guard](#emulator_benchmarks)), include
+only `emulator_omegabh2_cap`. The other sampled parameters keep the
 project priors.
 
-**Table 15.** Analysis limits of the comparison points and the EMUL2
-support caps that the two saved benchmarks add.
+<!-- results: emul2_caps -->
+**Table 15.** The EMUL2 support priors that the hybrid-emulator test
+accepts in the `prior` block of a benchmark, and the bound each sets:
+the joint baryon-density cap ($`h = H_0/100`$), then the one-parameter
+caps, whose bounds the test adds to its box of allowed values. The test
+refuses a prior of the same name with another expression.
 
-| Parameter | Analysis limit | EMUL2 cap |
-| --- | --- | --- |
-| Total matter density | 0.2 < Ωm < 0.475 | – |
-| Scalar spectral index | 0.89 ≤ nₛ ≤ 1.04, within the example prior | nₛ ≤ 1.0625 (`emulator_ns_cap`) |
-| Primordial amplitude | 1 < 10⁹ Aₛ ≤ 3.5 | – |
-| Hubble constant | H₀ < 85 km/s/Mpc | – |
-| Present dark-energy equation of state in CPL | w₀ > −2 | w₀ ≥ −1.35 (`emulator_w_cap`) |
-| Early-time dark-energy equation of state | w₀ + wₐ < −0.4 | w₀ + wₐ ≤ −0.7 (`emulator_w0pwa_cap`) |
-| Physical baryon density | Ωb (H₀ / 100)² < 0.035 | – |
+| Prior | Bound |
+| --- | --- |
+| `emulator_omegabh2_cap` | $`\Omega_b h^2 < 0.035`$ |
+| `emulator_ns_cap` | $`n_s \le 1.0625`$ |
+| `emulator_w_cap` | $`w_0 \ge -1.35`$ |
+| `emulator_w0pwa_cap` | $`w_0 + w_a \le -0.7`$ |
 
 ## Saved comparison figures <a name="emulator_figures"></a>
 
@@ -1280,7 +1280,7 @@ README of Cosmolike Core, section "Checking a Fisher figure of merit",
 explains the three FoM targets, the noise model and this rule.
 
 **Result: which setting Fisher forecasts use.** Every Fisher forecast
-of this project uses the bold row of Table 19. The ladder of Table 19
+of this project uses the bold row of Table 18. The ladder of Table 18
 is a sequence of increasingly accurate settings, one per table row,
 starting from the ΛCDM example settings. Table 17 compares the bold row
 with the examples.
@@ -1288,7 +1288,9 @@ with the examples.
 <!-- results: fisher_controls -->
 **Table 17.** Controls of the ΛCDM examples (MCMC) and of the Fisher
 forecasts. Cosmic shear has no galaxy clustering, so its non-Limber
-early exits do not change its prediction.
+early exits do not change its prediction. The rows after the
+early-exit row list the settings that every row of the FoM ladder
+(Table 18) keeps at the MCMC value. Mpc⁻¹: the unit of a wavenumber.
 
 | Control | ΛCDM examples (MCMC) | Fisher |
 | --- | ---: | ---: |
@@ -1298,6 +1300,13 @@ early exits do not change its prediction.
 | CAMB `AccuracyBoost` | 1.05 | 2 |
 | CAMB `k_per_logint` | 10 | 50 |
 | Non-Limber early exit (`nonlimber_tolerance_gg`, `_gs`) | 3×2pt 0.001, 0.0002; shear 0.002, 0.01 | off (0, 0) |
+| CosmoLike `lmax_nonlimber` | 225 | 225 |
+| CosmoLike `integration_accuracy_ss` | 1 | 1 |
+| CosmoLike `integration_accuracy_gs` | 1 | 1 |
+| CosmoLike `integration_accuracy_gg` | 1 | 1 |
+| CosmoLike `lmax` | 50000 | 50000 |
+| CosmoLike `kmax_boltzmann` (Mpc⁻¹) | 5 | 5 |
+| CAMB `kmax` (Mpc⁻¹) | 10 | 10 |
 
 **How the Fisher setting differs from the examples.** The Fisher
 setting raises the CosmoLike and CAMB settings together (Table 17). It
@@ -1309,49 +1318,37 @@ finite-difference derivatives
 
 The first row of the ladder, the full Fisher baseline, uses the MCMC
 settings for CosmoLike and CAMB. Every derivative turns both early
-exits off, and every row of the ladder keeps the settings of
-Table 18.
-
-**Table 18.** The settings that every row of the FoM ladder
-keeps.
-
-| Setting | Value |
-| --- | ---: |
-| `lmax_nonlimber` | 225 |
-| `integration_accuracy_ss` | 1 |
-| `integration_accuracy_gs` | 1 |
-| `integration_accuracy_gg` | 1 |
-| `lmax` | 50000 |
-| `kmax_boltzmann` (Mpc⁻¹) | 5 |
-| CAMB `kmax`, the maximum transfer wavenumber (Mpc⁻¹) | 10 |
+exits off, and every row of the ladder keeps the settings that
+Table 17 lists after the early-exit row.
 
 The likelihood requests the matter power up to `accuracyboost` ×
-`kmax_boltzmann`, and the larger of this request and the CAMB `kmax`
-wins (the appendix section
-[FAQ: Which CAMB settings do the checks use?](#camb_baseline)). The
-effective limits are therefore 10, 10, 15 and 20 Mpc⁻¹ in the rows of
-Table 19.
+`kmax_boltzmann`, and the larger of this request and the CAMB `kmax`,
+the maximum transfer wavenumber, wins (the appendix section
+[FAQ: Which CAMB settings do the checks use?](#camb_baseline)).
+Table 18 gives the resulting limit of each row.
 [FoM driver](../check_fom_convergence.py)
 
 ## FoM changes along the ladder <a name="fom_ladder_results"></a>
 
 Each probe checks the three FoM targets of the shared section
-separately. In Table 19, the CAMB column gives `AccuracyBoost` /
-`k_per_logint`. The last two columns give the largest absolute
-estimated FoM change relative to the previous row, over the three
-targets.
+separately.
 
 <!-- results: fom_ladder -->
-**Table 19.** The FoM ladder. The bold row is the Fisher setting.
+**Table 18.** The FoM ladder. The bold row is the Fisher setting. The
+CAMB column gives `AccuracyBoost` / `k_per_logint`. The matter-power
+column gives the largest wavenumber of the matter power: the larger of
+`accuracyboost` × `kmax_boltzmann` and the CAMB `kmax`. The last two
+columns give the largest absolute estimated FoM change relative to the
+previous row, over the three targets.
 
-| CosmoLike `accuracyboost` | Integration level | CAMB | Shear, largest FoM change | 3×2pt, largest FoM change |
-| ---: | ---: | ---: | ---: | ---: |
-| 1 | 0 | 1.05/10 | — | — |
-| **2** | **4** | **2/50** | **0.30%** | **0.11%** |
-| 3 | 5 | 3/75 | 0.082% | 3.7×10⁻³% |
-| 4 | 6 | 4/100 | 9.5×10⁻³% | 2.8×10⁻³% |
+| CosmoLike `accuracyboost` | Integration level | CAMB | Matter power up to (Mpc⁻¹) | Shear, largest FoM change | 3×2pt, largest FoM change |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0 | 1.05/10 | 10 | — | — |
+| **2** | **4** | **2/50** | **10** | **0.30%** | **0.11%** |
+| 3 | 5 | 3/75 | 15 | 0.082% | 3.7×10⁻³% |
+| 4 | 6 | 4/100 | 20 | 9.5×10⁻³% | 2.8×10⁻³% |
 
-**How to read Table 19.** The bold row is the selected Fisher setting
+**How to read Table 18.** The bold row is the selected Fisher setting
 of both probes' records: the first row whose later rows change every
 estimated FoM by less than 1% for each of the three targets; Table 17
 lists its controls. A column here is the derivative of
@@ -1366,7 +1363,7 @@ columns it does not refine.
 
 Run the commands of the shared test units README of Cosmolike Core,
 section "Running the FoM checks", with `COCOA_PROJECT=des_y3`. They
-reproduce the records of Table 19 and run the stencil check of
+reproduce the records of Table 18 and run the stencil check of
 Table 12.
 
 # Frozen regression and likelihood checks <a name="frozen_regression"></a>
@@ -1395,9 +1392,9 @@ parameter changes, sector by sector, and requires every step to change
 the prediction and the reversed ladder to reach the same final vector
 bit for bit. The Cosmolike Core README explains the check in its
 section "The sector-ladder cache check". In DES Y3 the ladder runs on
-the two 3×2pt models of Table 20.
+the two 3×2pt models of Table 19.
 
-**Table 20.** The two 3×2pt models of the sector ladder.
+**Table 19.** The two 3×2pt models of the sector ladder.
 
 | 3×2pt model | Configuration |
 | --- | --- |
@@ -1453,13 +1450,13 @@ distributions $`n(z)`$ from tabulated files, which do not state where
 each tabulated value sits inside its bin or how to interpolate between
 rows. This check changes one convention at a time at the frozen
 cosmic-shear fiducial and measures how much each alternative moves the
-prediction; Table 21 lists the conventions. The interpolation
+prediction; Table 20 lists the conventions. The interpolation
 alternatives sit far below the survey precision; only the half-bin
 shift of the z-column reading matters. The Cosmolike Core README
 explains the shared mechanism in its section "Photo-z convention
 checks".
 
-**Table 21.** Redshift-distribution conventions: the default and the
+**Table 20.** Redshift-distribution conventions: the default and the
 tested alternatives.
 
 | Setting | DES Y3 default | Alternative tested |
@@ -1474,10 +1471,10 @@ bin. The sample-point alternative places each value at the listed
 redshift, half a bin width lower.
 
 The check evaluates the frozen cosmic-shear fiducial under the default,
-each alternative and the default again (Table 22).
+each alternative and the default again (Table 21).
 
 <!-- results: photoz_conventions -->
-**Table 22.** Fit χ² of the default convention and distance of each
+**Table 21.** Fit χ² of the default convention and distance of each
 alternative from it, at the frozen cosmic-shear fiducial.
 
 | Convention | Result |
@@ -1716,12 +1713,12 @@ HMCode prediction against the EE2 prediction on the selected mask. The
 Cosmolike Core README, section "Nonlinear matter power from HMCode2020
 and EuclidEmulator2", lists the three prescriptions. The feedback
 comparison includes two effects: the change of gravity-only
-prescription and the response to feedback. Table 23 gives the median
+prescription and the response to feedback. Table 22 gives the median
 and the range of each distance over the cosmologies, with the frozen
 survey mask.
 
 <!-- results: hmcode2020_vs_ee2 -->
-**Table 23.** Distance of each HMCode2020 prediction from EE2 over ten
+**Table 22.** Distance of each HMCode2020 prediction from EE2 over ten
 cosmologies.
 
 | Probe | Gravity-only HMCode2020 Δχ², median (range) | HMCode2020 with feedback Δχ², median (range) |
@@ -1772,14 +1769,14 @@ through galaxy–galaxy lensing alone.
 
 The saved comparison keeps the projection settings fixed and varies
 the TATT parameters over 30 points shared by both implementations. Each
-entry of Table 24 is the largest prediction distance from CFASTPT over
+entry of Table 23 is the largest prediction distance from CFASTPT over
 those points, with the frozen mask. The refined calculation doubles
 the two grid boosts of the Python FAST-PT block from 1 to 2:
 `accuracyboost`, the density of its output table, and
 `internal_accuracyboost`, the density of its convolution grid.
 
 <!-- results: fastpt_grid_accuracy -->
-**Table 24.** Largest distance from CFASTPT over 30 TATT points, at the
+**Table 23.** Largest distance from CFASTPT over 30 TATT points, at the
 MCMC CAMB and CosmoLike settings, with the default and the refined
 FAST-PT grids.
 
@@ -1796,7 +1793,7 @@ FAST-PT grids.
 **Figure 14.** CFASTPT against the default and the refined FAST-PT grids
 at 30 TATT points, at the MCMC and at the raised numerical settings.
 
-Table 24 lists the largest distance at the MCMC settings, with the
+Table 23 lists the largest distance at the MCMC settings, with the
 default and the refined FAST-PT grids; Figure 14 shows both the MCMC
 and the raised numerical settings. The test requires every recorded
 distance to stay below $`\Delta\chi^2 = 0.2`$. Figure 14 draws values recorded as zero at
@@ -1962,7 +1959,7 @@ native; w0waCDM and CPL; and the FoM.
 
 ## :interrobang: FAQ: What does each test file do? <a name="test_files"></a>
 
-**Table 25.** What each test file does.
+**Table 24.** What each test file does.
 
 | File | What it does |
 | --- | --- |
@@ -2020,7 +2017,7 @@ how to force a recompute.
 The MCMC settings are the CAMB settings of the baseline copies of the
 examples (`tests/baseline_yamls/EXAMPLE_EVALUATE1.yaml` for cosmic
 shear, `tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml` for 3×2pt), equal
-to the examples' pinned set and listed in Table 26.
+to the examples' pinned set and listed in Table 25.
 
 The refined side of the accuracy and N-random-models checks raises
 them to the CAMB values of Table 6 (the section
@@ -2029,7 +2026,7 @@ The refined likelihood requests matter power up to
 `accuracyboost × kmax_boltzmann` = 3 × 40 = 120 Mpc⁻¹. This product
 sets the effective CAMB transfer cutoff.
 
-**Table 26.** CAMB settings of the baseline copies of the examples (the MCMC settings).
+**Table 25.** CAMB settings of the baseline copies of the examples (the MCMC settings).
 
 | Setting | MCMC setting |
 | --- | ---: |
@@ -2049,9 +2046,9 @@ The shared checks (the Cosmolike Core README, section "Frozen references and the
 describe how the snapshot is protected. Each `frozen_config_*.py`
 stores a fully resolved Cobaya configuration and its evaluation
 point. The YAML copies let users compare the snapshot with the live
-examples. Table 27 lists the saved files.
+examples. Table 26 lists the saved files.
 
-**Table 27.** Saved files of the snapshot.
+**Table 26.** Saved files of the snapshot.
 
 | Saved files under `frozen/` | Purpose |
 | --- | --- |
