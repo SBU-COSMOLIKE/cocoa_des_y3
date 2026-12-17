@@ -1,10 +1,18 @@
-"""Resolve DES Y3 covariance trials from its pinned high ladder setting."""
+"""Resolve DES Y3 covariance trials from its pinned high ladder setting.
+
+The ordinary and postprocessing endpoints define the covariance
+accuracy ladder; separate halo trials refine mass integration.
+The shared profile reader applies these project controls. From
+Cocoa/, inspect them through the small profile test:
+
+  python -m pytest projects/des_y3/tests/covariance/test_fom_accuracy.py
+"""
 
 import json
 from pathlib import Path
 import sys
 
-from shared_test_units import covariance_profiles as common
+from shared_test_units import covariance_fom_and_checks as common
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))

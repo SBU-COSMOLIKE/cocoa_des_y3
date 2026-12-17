@@ -43,13 +43,15 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nonlimber_settings_scan as scan
 
-from shared_test_units.nonlimber_boost_scan_driver import (
+# Other survey scripts import these helpers from this file. Keeping the
+# names here lets those scripts use the same settings as this command.
+from shared_test_units.nonlimber_scans import (
     CANDIDATES,
     REFERENCE,
     FINER,
     FINER_BANKS,
-    RECORDED_KEYS,
-    RECORD_NAMES,
+    BOOST_RECORDED_KEYS as RECORDED_KEYS,
+    BOOST_RECORD_NAMES as RECORD_NAMES,
     MCMC_PREFIX,
     BoostScan,
 )
@@ -61,6 +63,7 @@ _driver = BoostScan(
     source_file=__file__,
     module_doc=__doc__,
 )
+# These method names expose the configured scan to project tests and plots.
 vector_at = _driver.vector_at
 check_leftover_state = _driver.check_leftover_state
 scan_point = _driver.scan_point

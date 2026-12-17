@@ -1,4 +1,11 @@
-"""Check the DES Y3 handoff from broad scores and native scans to later stages."""
+"""Check the DES Y3 handoff from broad scores and native scans to later stages.
+
+Later stages read stored rows, masks and numerical settings. These tests
+exercise that transfer without running a full survey scan.
+From an activated Cocoa directory run
+
+    python -m pytest -q projects/des_y3/tests/data_vector/test_run_records.py
+"""
 
 import json
 from pathlib import Path

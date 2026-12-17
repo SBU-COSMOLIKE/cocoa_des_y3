@@ -26,7 +26,7 @@ points.
 import json
 
 import test_w0wa_accuracy as accuracy
-from shared_test_units import w0wa_table1_post as common
+from shared_test_units import w0wa_scoring as common
 
 
 def table1_setting(probe, ladder, output_root):

@@ -19,7 +19,7 @@ from shared_test_units.plot_style import configure_plotting
 configure_plotting()
 
 from argparse import ArgumentParser
-from shared_test_units import parameter_space_plot
+from shared_test_units import plot_accuracy_and_points as parameter_space_plot
 
 TESTS = SCRIPT.parents[1]
 W0WA_FISHER = TESTS / "fisher_reference" / "mcmc_w0wa" / "3x2pt"
@@ -27,7 +27,7 @@ W0WA_FISHER = TESTS / "fisher_reference" / "mcmc_w0wa" / "3x2pt"
 
 def plot(output, pairs=None, fisher=W0WA_FISHER, lcdm_points=None, lcdm_contours=None):
     """Use the survey's Fisher and focused-point paths unless supplied by the run."""
-    parameter_space_plot.plot(
+    parameter_space_plot.plot_parameter_space(
         tests=TESTS,
         survey="DES Y3",
         output=output,

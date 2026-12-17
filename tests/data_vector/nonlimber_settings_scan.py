@@ -197,12 +197,7 @@ os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
 # itself, and each process builds its own model.
 os.environ["COBAYA_NOMPI"] = "1"
 
-import argparse
-from ctypes import CDLL
-import hashlib
 import sys
-import time
-import traceback
 
 # The tests folder is not a package; put it on the import path so the
 # project's harness (tests/cocoa_test_utils.py) imports from any folder.
@@ -210,29 +205,12 @@ TESTS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, TESTS_DIR)
 import cocoa_test_utils as u
 
-import numpy as np
-from shared_test_units.nonlimber_scan_common import (
-    apply_setting,
-    eligible_positions,
-    example_setting,
+# The reference and boost scans import this wrapper as "scan" and use
+# its ordering, number formatting and file hashes alongside the local settings.
+from shared_test_units.nonlimber_checks import (
     format_number,
     selection_order,
     sha256_of_file,
-)
-from shared_test_units.suites import (
-    nmodels_current_info,
-    nmodels_draw,
-    nmodels_focused_points,
-)
-# _interface imports the project's compiled interface; _masked_vector_fn
-# returns the function that reads the masked theory vector the likelihood
-# scores (the Fourier and gg-cross layouts included); _native_space says
-# whether that vector is in real or Fourier space. They are the functions
-# the N-random-models check uses.
-from shared_test_units.projection_suites import (
-    _interface,
-    _masked_vector_fn,
-    _native_space,
 )
 
 # ---- the scan ---------------------------------------------------------------
@@ -332,7 +310,7 @@ NONLIMBER_DEFAULTS = (
 )
 
 
-from shared_test_units.nonlimber_real_settings_driver import RealSettingsScan
+from shared_test_units.nonlimber_scans import RealSettingsScan
 
 
 _driver = RealSettingsScan(
@@ -348,11 +326,13 @@ _driver = RealSettingsScan(
     REQUIRED_CAMB_PHYSICS=REQUIRED_CAMB_PHYSICS,
     SHIPPED_KEYS=SHIPPED_KEYS,
     RECORDED_LIKELIHOOD_KEYS=RECORDED_LIKELIHOOD_KEYS,
-    SCAN_OUTPUT=None,
+    SCAN_OUTPUT=SCAN_RECORD_DIR,
     RECORD_FILES=RECORD_FILES,
     SELECTION_PREFIXES=SELECTION_PREFIXES,
     NONLIMBER_DEFAULTS=NONLIMBER_DEFAULTS,
+    default_bank="broad",
 )
+# These method names expose the configured scan to project tests and plots.
 recorded_selection = _driver.recorded_selection
 parse_selection = _driver.parse_selection
 apply_selection = _driver.apply_selection
@@ -371,480 +351,14 @@ scan_local_points = _driver.scan_local_points
 summarize_scan = _driver.summarize_scan
 
 
-def project_relative(path):
-    """Return a path relative to the project folder, for the record.
-
-    The record must not carry the user's local folders.
-
-    Arguments:
-      path = an absolute path inside the project.
-
-    Returns:
-      the path relative to projects/des_y3/.
-    """
-
-    return _driver.project_relative(
-        path=path,
-    )
-
-
-def load_scan_inputs(
-    bank,  # the test sample: "focused" or "broad"
-):
-    """Load the N-models example configuration and the points of one sample.
-
-    The configuration is the one the N-random-models check builds its
-    ordinary model from: the example yaml as its samplers run it
-    (NMODELS_CURRENT_PRIOR projects) or the frozen example configuration.
-    The points are the values of a pinned N-models point table: the 25
-    focused points (NMODELS_FOCUSED_POINT_TABLES, read and checked by
-    nmodels_focused_points) or the 50 broad points of the AX99 input
-    table (NMODELS_POINT_TABLES). The broad table's "held" flags mark
-    the points drawn with Omega_m, A_s and the lens biases at the fiducial
-    (all False when the project has none, and for the focused points).
-
-    Arguments:
-      bank = "focused" or "broad", the value of the --bank option.
-
-    Returns:
-      dict with
-        "example"        = the EXAMPLES key of the N-models check;
-        "info"           = the Cobaya input dictionary;
-        "likelihood"     = the likelihood name, e.g. "des_y3.combo_3x2pt";
-        "configuration"  = the configuration file, relative to the project;
-        "archive"        = the archive path, relative to the project;
-        "archive_sha256" = the archive's SHA-256 digest;
-        "bank"           = the test sample, "focused" or "broad";
-        "points"         = list of {sampled name: value} dictionaries, 25
-                           (focused) or 50 (broad);
-        "held"           = boolean array (n_points,), True for a held point.
-
-    Raises:
-      ValueError when bank is neither "focused" nor "broad";
-      FileNotFoundError when the archive is missing;
-      ValueError when the archive's arrays have inconsistent shapes.
-    """
-
-    return _driver.load_scan_inputs(
-        bank=bank,
-    )
-
-
-def read_shipped_values(likelihood_name):
-    """Read the cap and tolerances of the Lambda-CDM example under test.
-
-    Arguments:
-      likelihood_name = the Cobaya likelihood name, e.g. "des_y3.combo_3x2pt";
-                        its class yaml is likelihood/combo_3x2pt.yaml.
-
-    Returns:
-      (values, paths): {key: value} for SHIPPED_KEYS, and the class and
-      example yaml paths relative to the project.
-
-    Raises:
-      KeyError naming a key the class yaml does not declare.
-    """
-
-    return _driver.read_shipped_values(
-        likelihood_name=likelihood_name,
-    )
-
-
-def write_record(
-    header,  # list of header lines (settings of the run)
-    settings,  # the list of build_settings
-    in_use,  # list of (gg, gs) tolerances in use per setting, or None
-    deltas,  # (n_points, n_settings) delta chi2
-    seconds,  # (n_points, n_settings) time per evaluation [s]
-    held,  # (n_points,) boolean held flags
-    selection,  # the return value of choose_setting
-    reference_index,  # position of the reference in settings
-    footer,  # list of lines after the table (choice and verdict)
-    record,  # path of the record to write
-):
-    """Print the table and write it to record.
-
-    Arguments:
-      settings        = the list of build_settings.
-      in_use          = list of (gg, gs) tolerances in use per setting (they
-                        differ from the settings above accuracyboost 1), or
-                        None in Fourier space.
-      deltas          = (n_points, n_settings) delta chi2.
-      seconds         = (n_points, n_settings) time per evaluation [s].
-      held            = (n_points,) boolean held flags.
-      selection       = the dictionary choose_setting returns; its "chosen" and
-                        "passing" fill the last two columns.
-      reference_index = position of the reference in settings.
-
-      header          = list of header lines (settings of the run).
-      footer          = list of lines after the table.
-
-      record          = path of the record selected by --record or the
-                        default chains output.
-
-    Returns:
-      nothing. Side effect: record is rewritten.
-    """
-
-    return _driver.write_record(
-        header=header,
-        settings=settings,
-        in_use=in_use,
-        deltas=deltas,
-        seconds=seconds,
-        held=held,
-        selection=selection,
-        reference_index=reference_index,
-        footer=footer,
-        record=record,
-    )
-
-
-def install_record(
-    source,  # a record of a broad scan (for example in a run folder)
-    target,  # the record it replaces (by default the committed one)
-):
-    """Copy a broad scan record onto the published one and compare the choices.
-
-    Arguments:
-      source = path of a broad scan record (for example in a run folder).
-      target = path of the record it replaces (by default the committed
-               one).
-
-    Returns:
-      0; a changed choice (or a replaced record that named none) is
-      printed on a line that starts with "CHANGED".
-
-    Raises:
-      ValueError when source names no selected postprocessing setting.
-    """
-    import shutil
-
-    new = recorded_selection(path=source, bank="broad")
-    if new is None:
-        raise ValueError(f"{source} names no selected postprocessing setting")
-    old = recorded_selection(path=target, bank="broad")
-    if os.path.abspath(source) != os.path.abspath(target):
-        shutil.copyfile(source, target)
-        print(f"Installed {target}", flush=True)
-    if new == old:
-        print(f"Postprocessing setting unchanged: {new}", flush=True)
-        return 0
-    print(f"CHANGED: postprocessing setting {new}; replaced record: {old}. "
-          "The README non-Limber early-exit section quotes it.", flush=True)
-    return 0
-
-
-def main():
-    """Run the scan, choose the setting and write the record, or publish one.
-
-    Returns:
-      the process exit status: on the focused sample 0 when a setting
-      passes at every focused point, 1 otherwise; 0 on the broad sample
-      and for --apply-selection and --install-record.
-    """
-    parser = argparse.ArgumentParser(
-        description="Scan the non-Limber early exit and cap on the "
-                    "N-random-models points",
-    )
-    parser.add_argument(
-        "--mpi",
-        action="store_true",
-        help="split the points over the MPI processes of mpirun",
-    )
-    parser.add_argument(
-        "--bank",
-        choices=("broad", "focused"),
-        default="broad",
-        help="the test sample: the 50 broad (postprocessing setting) or the "
-             "25 focused N-models points (MCMC setting)",
-    )
-    parser.add_argument(
-        "--record",
-        default=None,
-        help="record to write (default chains/nonlimber_settings_scan/"
-             "nonlimber_settings_scan_focused.txt for --bank focused, "
-             "nonlimber_settings_scan.txt for --bank broad)",
-    )
-    parser.add_argument(
-        "--install-record",
-        metavar="PATH",
-        default=None,
-        help="no scan: copy the broad record PATH onto --record and print "
-             "whether the postprocessing choice changed",
-    )
-    parser.add_argument(
-        "--apply-selection",
-        metavar="PATH",
-        default=None,
-        help="no scan: report the yaml lines the MCMC setting of the focused "
-             "record PATH changes in the class yamls and every pinning yaml; "
-             "with --write-yamls write them and copy PATH onto --record "
-             "(default the published focused record)",
-    )
-    parser.add_argument(
-        "--change-log",
-        default=None,
-        help="--apply-selection: tab-separated log of every yaml change "
-             "(or recommendation)",
-    )
-    parser.add_argument(
-        "--write-yamls",
-        action="store_true",
-        help="--apply-selection: write the yamls and publish the record "
-             "(default: report the changes only)",
-    )
-    parser.add_argument(
-        "--project",
-        default=None,
-        help="--apply-selection: project folder to write (default this "
-             "project; a copy in dry runs)",
-    )
-    parser.add_argument(
-        "--yamls",
-        default=None,
-        metavar="WORKING_COPIES",
-        help="--apply-selection: write the working copies of a test run "
-             "(RUN/yamls) instead; nothing is published",
-    )
-    parser.add_argument(
-        "--recompute-references",
-        action="store_true",
-        help="scan: compute the reference rows again and rewrite their "
-             "reference-store entry",
-    )
-    args = parser.parse_args()
-    if args.install_record is not None and args.apply_selection is not None:
-        parser.error("--install-record and --apply-selection are separate steps")
-    if args.install_record is not None:
-        if "broad" != args.bank:
-            parser.error("--install-record publishes a broad record; a focused "
-                         "record is published by --apply-selection")
-        target = args.record
-        if target is None:
-            target = RECORD_FILES["broad"]
-        return install_record(source=args.install_record, target=target)
-    if args.apply_selection is not None:
-        project = args.project
-        if project is None:
-            project = os.path.dirname(TESTS_DIR)
-        target = args.record
-        if target is None:
-            target = os.path.join(project, os.path.relpath(RECORD_FILES["focused"],
-                                                           os.path.dirname(TESTS_DIR)))
-        if args.yamls is not None and (args.write_yamls or args.project is not None):
-            parser.error("--yamls writes only the working copies; drop "
-                         "--write-yamls and --project")
-        return apply_selection(source=args.apply_selection, target=target,
-                               project=project, change_log=args.change_log,
-                               write=args.write_yamls, yamls=args.yamls)
-    if (args.change_log is not None or args.project is not None or args.write_yamls
-            or args.yamls is not None):
-        parser.error("--change-log, --project, --write-yamls and --yamls belong "
-                     "to --apply-selection")
-    if args.recompute_references and (args.install_record is not None
-                                      or args.apply_selection is not None):
-        parser.error("--recompute-references belongs to a scan")
-    record = args.record
-    if record is None:
-        os.makedirs(SCAN_RECORD_DIR, exist_ok=True)
-        record = os.path.join(SCAN_RECORD_DIR,
-                              os.path.basename(RECORD_FILES[args.bank]))
-    communicator = None
-    rank = 0
-    size = 1
-    if args.mpi:
-        from mpi4py import MPI
-
-        communicator = MPI.COMM_WORLD
-        rank = communicator.Get_rank()
-        size = communicator.Get_size()
-    else:
-        # the launchers of Open MPI, MPICH, PMIx and MVAPICH set one of
-        # these variables; without --mpi every process would repeat the scan
-        launched = 1
-        for key in ("OMPI_COMM_WORLD_SIZE", "PMI_SIZE", "PMIX_SIZE",
-                    "MV2_COMM_WORLD_SIZE"):
-            launched = max(launched, int(os.environ.get(key, "1")))
-        if 1 < launched:
-            parser.error("use --mpi under mpirun, or every process repeats the scan")
-    threads = int(os.environ["OMP_NUM_THREADS"])
-
-    # every check below runs before the model is built; it also moves the
-    # process to ROOTDIR, the folder the yaml paths are relative to
-    prepare_environment()
-    inputs = load_scan_inputs(bank=args.bank)
-    camb_physics = check_camb_physics(
-        info=inputs["info"],
-        configuration=inputs["configuration"],
-    )
-    (
-        shipped,
-        class_yaml,
-    ) = read_shipped_values(likelihood_name=inputs["likelihood"])
-    points = inputs["points"]
-    # the stored reference rows: rank 0 opens the store and looks up the
-    # entry, then every process receives it
-    store = None
-    store_key = None
-    stored = None
-    if 0 == rank:
-        (
-            store,
-            store_key,
-            stored,
-        ) = reference_entry(
-            inputs=inputs,
-            recompute=args.recompute_references,
-        )
-    if communicator is not None:
-        stored = communicator.bcast(stored, root=0)
-
-    if 0 == rank:
-        print(
-            f"building the model of {inputs['example']} "
-            f"({inputs['configuration']}) in {size} process(es) ...",
-            flush=True,
-        )
-    local = {}
-    failure = None
-    with build_model(info=inputs["info"]) as model:
-        like = model.likelihood[inputs["likelihood"]]
-        sampled = set(model.parameterization.sampled_params())
-        if sampled != set(points[0]):
-            raise AssertionError(
-                "the stored points and the model sample different parameters:\n"
-                f"  only in the model: {sorted(sampled - set(points[0]))}\n"
-                f"  only in the points: {sorted(set(points[0]) - sampled)}\n"
-                "regenerate the archive with generate_frozen_reference.py "
-                "--nmodels",
-            )
-        recorded = {}
-        for key in RECORDED_LIKELIHOOD_KEYS:
-            if not hasattr(like, key):
-                raise AttributeError(
-                    f"the likelihood {inputs['likelihood']} has no {key}; "
-                    f"declare it in {class_yaml}",
-                )
-            recorded[key] = getattr(like, key)
-        production = {
-            "cap": int(recorded["lmax_nonlimber"]),
-            "gs_tol": float(recorded["nonlimber_tolerance_gs"]),
-            "gg_tol": float(recorded["nonlimber_tolerance_gg"]),
-        }
-        (
-            ci,
-            read_vector,
-            precision,
-            space,
-        ) = vector_reader(model=model)
-        (
-            settings,
-            reference_index,
-        ) = build_settings(space=space)
-        # stop before the hours of scanning when no row could be chosen;
-        # every MPI process raises here alike, so none waits in the gather
-        eligible_positions(
-            settings=settings,
-            example=example_setting(shipped=shipped),
-            bank=args.bank,
-        )
-        if stored is not None:
-            # a stored reference belongs to this run's precision, mask
-            # and points; check_entry stops every process alike otherwise
-            from shared_test_units import reference_store
-
-            reference_store.check_entry(
-                entry=stored,
-                precision=precision,
-                mask=reference_store.mask_from_precision(precision=precision),
-                count=len(points),
-            )
-
-        # the tolerances in use (divided by 1 + 2 (accuracyboost - 1) above
-        # accuracyboost 1), read back from cosmolike for every real-space
-        # setting
-        in_use = None
-        if "real" == space:
-            in_use = []
-            for setting in settings:
-                apply_setting(
-                    ci=ci,
-                    setting=setting,
-                )
-                effective = ci.get_nonlimber_tolerance()
-                in_use.append((float(effective[0]), float(effective[1])))
-
-        try:
-            local = scan_local_points(
-                model=model,
-                ci=ci,
-                read_vector=read_vector,
-                precision=precision,
-                points=points,
-                settings=settings,
-                reference_index=reference_index,
-                production=production,
-                threads=threads,
-                rank=rank,
-                size=size,
-                camb_physics=camb_physics,
-                stored=stored,
-            )
-        except Exception as error:
-            if communicator is None:
-                raise
-            # under MPI every process must reach the gather below, or the
-            # others wait forever; rank 0 raises the error after it
-            traceback.print_exc()
-            failure = f"rank {rank}: {type(error).__name__}: {error}"
-
-    if communicator is not None:
-        gathered = communicator.gather(
-            (local, failure, camb_physics),
-            root=0,
-        )
-    else:
-        gathered = [(local, failure, camb_physics)]
-    status = 0
-    summary_error = None
-    if 0 == rank:
-        try:
-            status = summarize_scan(
-                gathered=gathered,
-                inputs=inputs,
-                settings=settings,
-                reference_index=reference_index,
-                in_use=in_use,
-                recorded=recorded,
-                space=space,
-                shipped=shipped,
-                class_yaml=class_yaml,
-                threads=threads,
-                size=size,
-                camb_physics=camb_physics,
-                record=os.path.abspath(record),
-                reference_store_use=(store, store_key, stored, precision),
-            )
-        except Exception:
-            if communicator is None:
-                raise
-            # the other processes wait in the broadcast below; they leave
-            # with this error instead of waiting forever
-            traceback.print_exc()
-            summary_error = "rank 0 could not summarize the scan (traceback above)"
-    if communicator is not None:
-        # every process leaves with rank 0's verdict
-        (
-            status,
-            summary_error,
-        ) = communicator.bcast(
-            (status, summary_error),
-            root=0,
-        )
-        if summary_error is not None:
-            raise RuntimeError(summary_error)
-    return status
+# Keep the module-level helper names used by project scripts and tests. The
+# driver owns their implementations and the command-line scan.
+project_relative = _driver.project_relative
+load_scan_inputs = _driver.load_scan_inputs
+read_shipped_values = _driver.read_shipped_values
+write_record = _driver.write_record
+install_record = _driver.install_record
+main = _driver.main
 
 
 if __name__ == "__main__":

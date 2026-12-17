@@ -37,11 +37,10 @@ sys.path.insert(0, TESTS_DIR)
 import cocoa_test_utils as u  # noqa: F401  (sets the import path)
 
 from shared_test_units.readme_results import Figure, Table, main
-from shared_test_units import readme_tables_grids as grids
-from shared_test_units import readme_tables_native as native
-from shared_test_units import readme_tables_nonlimber as nonlimber
-from shared_test_units import readme_tables_w0wa_fom as w0wa_fom
-from shared_test_units import readme_tables_check_grids as check_grids
+from shared_test_units import readme_results as grids
+from shared_test_units import readme_tables_w0wa_native as native
+from shared_test_units import readme_tables_dv as nonlimber
+from shared_test_units import readme_tables_w0wa_native as w0wa_fom
 
 # The project's binding of the quadratic-bias study, in this folder (the
 # first entry of the import path when the driver runs as a script); its
@@ -108,7 +107,7 @@ FIGURES = (
            (f"{DATA_VECTOR}/test_matter_power.py", "--redraw", "{folder}"),
            inputs=("figures/nonlinear_example1.txt", "figures/nonlinear_example2.txt")),
     Figure("figures/fastpt_grid_comparison.png",
-           (f"{CORE}/shared_test_units/plot_fastpt_sweep.py",
+           (f"{CORE}/shared_test_units/plot_accuracy_and_points.py",
             "{tests}/data_vector/figures/fastpt_grid_comparison.json", "{figure}")),
     Figure("figures/ee2_modifications/ee2_modifications.png",
            (f"{DATA_VECTOR}/test_matter_power.py", "--redraw-ee2", "{folder}"),
@@ -132,7 +131,7 @@ TABLES = (
           {"likelihoods": LIKELIHOODS, "heading": "DES Y3 default"}),
     # The project's values of the settings that the shared tables of the
     # quadratic-bias study name by role (study cap, example's cap, ...).
-    Table("nonlimber_check_values", check_grids.table_project_values,
+    Table("nonlimber_check_values", nonlimber.table_project_values,
           {"study": nonlimber_bias.study,
            "example_cap": nonlimber_bias.selected_cap(),
            "scan_caps": nonlimber_bias.SCAN_REFERENCE_CAPS}),

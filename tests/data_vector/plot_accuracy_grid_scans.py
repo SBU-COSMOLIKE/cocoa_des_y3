@@ -30,7 +30,7 @@ from shared_test_units.plot_style import configure_plotting
 configure_plotting()
 
 import argparse
-from shared_test_units.accuracy_grid_plot import draw, panel_points, read_record
+from shared_test_units.plot_accuracy_and_points import draw_grid as draw, panel_points, read_record
 
 SCAN_DIR = SCRIPT.parents[2] / "chains" / "accuracy_grid_scan"
 

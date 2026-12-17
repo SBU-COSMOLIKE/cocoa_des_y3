@@ -104,7 +104,7 @@ order); probe P is shear or 3x2pt:
         recompute the first row of one stored reference and compare it
         with the store (--dry-run checks the stored files only, no model);
     diagnose [--mpi] [--cost-point largest | --seed N] ...
-        the cost diagnostic (shared_test_units/accuracy_diagnostic.py);
+        the cost diagnostic (shared_test_units/accuracy_and_grid.py);
         --cost-point largest picks the broad point with the largest MCMC
         delta chi2 of the N-random-models record.
 
@@ -159,22 +159,18 @@ if "__main__" == __name__:
 # this must run before any cobaya/cosmolike import in the process.
 os.environ["OMP_NUM_THREADS"] = os.environ.get("OMP_NUM_THREADS", "4")
 
-import unittest
 
 # The tests folder is not a package; put it on the import path so the
 # shared harness resolves no matter where pytest was launched from.
 sys.path.insert(0, os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 import cocoa_test_utils as u
-from shared_test_units import native_accuracy
-from shared_test_units.survey_settings import PINNED_EXCLUDED
-# cocoa_test_utils put the core folder on the import path, so the
-# shared package (largest_amplitude_ratio) resolves here
+from shared_test_units import accuracy_and_grid as native_accuracy
+from shared_test_units.survey_reporting import PINNED_EXCLUDED
 from shared_test_units.suites import nmodels_draw
 from shared_test_units import projection_suites
 import shared_test_units as cct
 import numpy as np
-import pytest
 
 # The shared factory (cosmolike_core/shared_test_units/suites.py) builds
 # the advisory class; assigning its return value to the usual

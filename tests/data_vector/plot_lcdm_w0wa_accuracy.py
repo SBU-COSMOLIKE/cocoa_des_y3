@@ -46,7 +46,7 @@ HERE = Path(__file__).resolve().parent
 
 
 import test_w0wa_accuracy as accuracy
-from shared_test_units import w0wa_plot_accuracy as common
+from shared_test_units import plot_accuracy_and_points as common
 
 
 def fisher_contours(row, tokens):

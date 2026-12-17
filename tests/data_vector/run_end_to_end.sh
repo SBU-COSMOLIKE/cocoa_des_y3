@@ -429,16 +429,16 @@ run_step () {
 
   # Capture the rank's CPUs before a script or pytest plug-in loads OpenMP.
   # set -- WORDS replaces the arguments "$@" by WORDS. Here WORDS ends
-  # with the old "$@", so rank_entry.py goes in front of them; each rank
-  # starts rank_entry.py, which then runs the original script or module:
+  # with the old "$@", so worker_process.py goes in front of them; each rank
+  # starts worker_process.py, which then runs the original script or module:
   #   before: generate_frozen_reference.py --check-baseline-yamls ...
-  #   after:  rank_entry.py generate_frozen_reference.py
+  #   after:  worker_process.py generate_frozen_reference.py
   #           --check-baseline-yamls ...
   #   before: -m pytest -o addopts= ...
-  #   after:  rank_entry.py -m pytest -o addopts= ...
-  # (rank_entry.py is ${CORE_DIR}/shared_test_units/rank_entry.py, and
+  #   after:  worker_process.py -m pytest -o addopts= ...
+  # (worker_process.py is ${CORE_DIR}/shared_test_units/worker_process.py, and
   # the script names carry their folders too.)
-  set -- "${CORE_DIR:?}/shared_test_units/rank_entry.py" "$@"
+  set -- "${CORE_DIR:?}/shared_test_units/worker_process.py" "$@"
 
   # 2. %q quotes each argument, including a nested MPI launcher.
   {
@@ -786,7 +786,7 @@ if begin_stage 0 "checks"; then
 
   # A resumed job may have a new allocation. Check it on every start.
   run_step worker_preflight "${RANKS:?}" \
-    "${CORE_DIR:?}/shared_test_units/worker_preflight.py" "${PROJECT_DIR:?}" \
+    "${CORE_DIR:?}/shared_test_units/worker_process.py" --preflight "${PROJECT_DIR:?}" \
     --ranks "${RANKS:?}" --threads "${STEP_THREADS:?}" --directory "${RUN_DIR:?}" \
     || { error "STEP FAILED: worker_preflight"; return 1; }
 
@@ -807,18 +807,14 @@ if begin_stage 0 "checks"; then
     -o addopts= \
     -q \
     -p no:cacheprovider \
-    "${CORE_DIR:?}/shared_test_units/tests/test_nonlimber_joint.py" \
-    "${CORE_DIR:?}/shared_test_units/tests/test_joint_inputs.py" \
-    "${CORE_DIR:?}/shared_test_units/tests/test_joint_sequence.py" \
-    "${CORE_DIR:?}/shared_test_units/tests/test_worker_launches.py" \
-    "${CORE_DIR:?}/shared_test_units/tests/test_matter_emulator_draws.py" \
+    "${CORE_DIR:?}/shared_test_units/tests/test_fisher_and_nonlimber.py" \
+    "${CORE_DIR:?}/shared_test_units/tests/test_workers_and_distribution.py" \
+    "${CORE_DIR:?}/shared_test_units/tests/test_emulator_and_native.py" \
     "${DATA_VECTOR_DIR:?}/test_fisher_inputs.py" \
     "${DATA_VECTOR_DIR:?}/test_run_records.py" \
     "${DATA_VECTOR_DIR:?}/test_grid_refinements.py::test_boost_still_raises_every_grid" \
     "${DATA_VECTOR_DIR:?}/test_w0wa_accuracy.py::test_evaluate_worker_environment" \
-    "${CORE_DIR:?}/shared_test_units/tests/test_previous_run.py" \
-    "${CORE_DIR:?}/shared_test_units/tests/test_w0wa_jobs.py" \
-    "${CORE_DIR:?}/shared_test_units/tests/test_reference_store.py" \
+    "${CORE_DIR:?}/shared_test_units/tests/test_reference_and_output.py" \
     || { error "STEP FAILED: unit_tests"; return 1; }
 
   # the stored w0wa points of each probe come out of the stored Fisher

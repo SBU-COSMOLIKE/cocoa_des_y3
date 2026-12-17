@@ -7,7 +7,7 @@ the shared module external_modules/code/cosmolike_core/shared_test_units/
 readme_results.py writes them from the run into README_results.md and,
 with --install, replaces each table that follows its marker line
 <!-- results: KEY --> in the README. The formatters are in
-shared_test_units/readme_tables_covariance.py.
+shared_test_units/readme_results.py.
 
 Run from the Cocoa/ folder with start_cocoa.sh sourced:
 
@@ -29,7 +29,7 @@ sys.path.insert(0, TESTS_DIR)
 import cocoa_test_utils as u  # noqa: F401  (sets the import path)
 
 from shared_test_units.readme_results import Table, main
-from shared_test_units import readme_tables_covariance as covariance
+from shared_test_units import readme_results as covariance
 
 PROJECT_DIR = os.path.dirname(TESTS_DIR)
 

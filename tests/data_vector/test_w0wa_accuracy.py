@@ -128,13 +128,10 @@ default omegam:As_1e9,w:wa, keeping the planes the points carry);
 EXAMPLE_MCMC1/2) whose fixed
 values define the LCDM timing rows and whose controls start the ladder.
 """
-import argparse
 from copy import deepcopy
-from hashlib import sha256
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
 
 # This driver uses MPI (--mpi). Cobaya in the driver and in every worker
@@ -289,9 +286,17 @@ REFERENCE_JOBS = (
 )
 
 sys.path.insert(0, str(COCOA / 'external_modules/code/cosmolike_core'))
-from shared_test_units.w0wa_accuracy_driver import W0waAccuracyDriver
+from shared_test_units.w0wa_scoring import W0waAccuracyDriver
+
 
 class ProjectW0waAccuracy(W0waAccuracyDriver):
+    """Bind the shared sampling and postprocessing checks to this survey.
+
+    The right side of each assignment below names a module constant.
+    The class exposes it on each instance so the shared driver can read
+    the project's settings without importing the project itself.
+    """
+
     BROAD_SEED_REPLACEMENTS = False
     DATA_NAME = 'des_y3'
     LMAX_BY_PROBE = {'shear': 50000, '3x2pt': 50000}
@@ -326,32 +331,6 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
     TESTS = TESTS
     THREE_POINT_ROOT = THREE_POINT_ROOT
     WORK = WORK
-
-    def configuration(self, probe, path=None):
-        """Read the w0wa example of one probe and check its physics choices.
-
-        Reads the baseline copy test_yaml('mcmc/EXAMPLE_MCMC<n>.yaml') (n
-        from PROBES), or path when given, removes the sampler and
-        output blocks, turns on Cobaya's timers (the workers read per-component
-        times from them) and fills the defaults with update_info. The physics
-        must be the one the selection is made for: one survey likelihood, CAMB
-        with HMCode2020 (mead2020) and N_eff = 3.046, no emulator, TATT (the
-        intrinsic-alignment model of the des_y3 w0wa examples, cases 3 and 4).
-
-        Arguments:
-          probe = 'shear' or '3x2pt'.
-          path  = another yaml of the same probe (the --yaml target of
-                  --apply-selection), or None for the baseline copy.
-
-        Returns:
-          (info, name): the full Cobaya input dict and the likelihood name.
-
-        Raises:
-          ValueError when the example has more than one likelihood, no CAMB, or
-          a different nonlinear model, N_eff, emulator or IA choice; KeyError
-          when a checked CAMB key is missing.
-        """
-        return super().configuration(probe, path)
 
     def candidates(self, info, like, probe, lcdm_path=None):
         """Build the candidate ladder and the finer reference setting.
@@ -411,108 +390,6 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
         finer['camb'].update(AccuracyBoost=3, k_per_logint=70, kmax=70)
         return ladder, finer
 
-    def lcdm_twin_values(self, probe, info, path=None):
-        """Return the fixed values that turn a w0wa point into its LCDM twin.
-
-        The LCDM timing rows are the focused w0wa rows with every coordinate
-        that the w0wa example samples and the LCDM example fixes set to the
-        LCDM value (for the des_y3 examples w = -1 and w0pwa = -1, that is
-        w0 = -1 and wa = 0). The names come from the two yamls, so another
-        dark-energy model needs only its own LCDM example (--lcdm-example).
-
-        Arguments:
-          probe = 'shear' or '3x2pt'.
-          info  = Cobaya input of the w0wa example (configuration()).
-          path  = the --lcdm-example yaml, or None (lcdm_example()).
-
-        Returns:
-          {name: value} of the coordinates to fix.
-
-        Raises:
-          ValueError when the LCDM example fixes none of the w0wa sampled names.
-        """
-        return super().lcdm_twin_values(probe, info, path)
-
-    def verify_lcdm_start(self, probe, path=None):
-        """Check that the LCDM example still holds the first candidate's controls.
-
-        The ladder starts at the LCDM example's CosmoLike controls
-        (lcdm_start_controls, read from the example) and at LCDM_CAMB, written
-        in this file. When the LCDM example (EXAMPLE_MCMC1 shear, EXAMPLE_MCMC2
-        3x2pt) changes its CAMB settings, the ladder no longer starts where the
-        LCDM examples run, so the script stops.
-
-        Arguments:
-          probe = 'shear' or '3x2pt'.
-          path  = the --lcdm-example yaml, or None (lcdm_example()).
-
-        Returns:
-          {'source': yaml path, 'native': CosmoLike controls with lmax,
-          'CAMB': LCDM_CAMB}, printed by --dry-run.
-
-        Raises:
-          ValueError naming the first control that differs.
-        """
-        return super().verify_lcdm_start(probe, path)
-
-    def bank(self, probe, info):
-        """Load the focused and broad points and prove they are the certified ones.
-
-        The points are read from the Fisher reference folder, never drawn here.
-        Before they are used, every input they depend on is checked: the
-        certification of the Fisher reference, the hashes of the MCMC prior and
-        physics, of the benchmark, Fisher matrix, covariance and convergence
-        record, the Fisher center, the prior of every row, and the 95% radius
-        of every focused row.
-
-        Both banks are then drawn again from their fixed seeds and must come
-        out identical, rejection counts included, so the stored files cannot
-        differ from the documented procedure.
-
-        Arguments:
-          probe = 'shear' or '3x2pt'.
-          info  = Cobaya input from configuration(); its params and prior blocks
-                  rebuild the MCMC prior.
-
-        Returns:
-          {'focused': 25 dicts {name: value}, 'broad': 25 dicts,
-           'metadata': the reference.json contents}.
-
-        Raises:
-          ValueError naming the failed check; AssertionError when a redrawn
-          bank differs from the stored rows.
-        """
-        return super().bank(probe, info)
-
-    def provenance(self, probe, info, ladder, finer):
-        """Fingerprint every file and setting that can change the numbers.
-
-        The record lists the SHA-256 digest of every source file of the
-        project, CosmoLike, Cobaya, CAMB and the des_y3 data, build products
-        and caches excluded (BUILD_SUFFIXES, .git, build/, __pycache__).
-
-        The project yamls go to a separate 'raw_sources' entry:
-        computation_identity() drops it, so editing a yaml comment does not
-        void the recorded times, while 'prior_physics_sha256' still catches a
-        change of priors or physics. The candidate hashes and the thread counts
-        complete the record.
-
-        Arguments:
-          probe  = 'shear' or '3x2pt'.
-          info   = Cobaya input (not read; kept for the call signature).
-          ladder = (name, setting) pairs from candidates().
-          finer  = the finer reference setting.
-
-        Returns:
-          {'raw_sources': {path: digest}, 'files': {path: digest},
-           'prior_physics_sha256', 'candidates', 'finer', 'omp_threads',
-           'blas_threads'}, paths relative to COCOA.
-
-        Raises:
-          ValueError when a source folder is missing or holds no files.
-        """
-        return super().provenance(probe, info, ladder, finer)
-
     def grid_node_readback(self, like, ci, np):
         """Check every refinable DES grid against its requested node count.
 
@@ -566,32 +443,6 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
                 set(nodes) != {'pk_z', 'pk_k', 'fastpt', 'lensing_efficiency'} or
                 any(not isinstance(value, int) or value < 2 for value in nodes.values())):
             raise ValueError('Preflight grid node readback is incomplete')
-
-
-    def validate_production(self, probe, info, like, record, mcmc=None):
-        """Check that the shipped example still runs the committed selection.
-
-        Compares every CosmoLike control of NATIVE_NUMERICAL and every CAMB key
-        of LCDM_CAMB in the example yaml with 'selected_controls' of the record,
-        and the prior and physics hash with the one the selection was scored on.
-
-        Arguments:
-          probe  = 'shear' or '3x2pt'.
-          info   = Cobaya input of the example, from configuration().
-          like   = likelihood name, from configuration().
-          record = the committed results.json contents.
-          mcmc   = the yaml of info (--yaml, for example the user's example), whose
-                   prior and physics hash is compared; None for the baseline copy
-                   (the default).
-
-        Returns:
-          nothing when everything matches.
-
-        Raises:
-          ValueError naming the first control, or the prior/physics hash, that
-          differs.
-        """
-        return super().validate_production(probe, info, like, record, mcmc)
 
     def test_preflight_receipt_threads(self, tmp_path):
         """Reject lost thread or call counts, even with matching physics.
@@ -671,26 +522,6 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
             broken['other_readback'][key] = value
             assert problem(broken)
 
-    def select(self, scores, broad_scores, base, cheap):
-        """Return the selected candidate by golden rule 1.
-
-        Arguments:
-          scores       = focused prediction distances of every candidate.
-          broad_scores = broad prediction distances of the base and of every
-                         candidate in cheap.
-          base         = name of the base candidate (see affordable).
-          cheap        = affordable candidates, in ladder order (see affordable).
-
-        Returns:
-          The last candidate in cheap whose median gain reaches GAIN_LIMIT, or
-          the base when none does. This script holds the example's only
-          selection, and the ladder starts at the LCDM setting, so the base is
-          the LCDM start whenever that setting passes; rule 1's shared budget
-          equals the per-candidate cost test, and the selected setting already
-          passed at every focused row.
-        """
-        return super().select(scores, broad_scores, base, cheap)
-
     def test_ladder_postprocessing_fallback(self):
         """The --run postprocessing walk: first passing candidate, else smallest largest."""
         import numpy as np
@@ -713,30 +544,6 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
         assert 'camb2' == name
         assert warning.startswith('WARNING') and 'smallest largest' in warning
         assert '0: 0.3' in warning
-
-    def lcdm_post_record_values(self, probe, records):
-        """Read the keys the LCDM postprocessing records select.
-
-          - the four integration keys: the selected row of the native
-            integration selection (one choice for every likelihood);
-          - 3x2pt only: lmax_nonlimber, nonlimber_tolerance_gg and
-            nonlimber_tolerance_gs from the non-Limber settings scan, and
-            nonlimber_accuracyboost from the radial-density scan. Cosmic
-            shear has no non-Limber term, so its floor has no non-Limber key.
-
-        Arguments:
-          probe   = 'shear' or '3x2pt'.
-          records = the three record paths, in the order of LCDM_POST_RECORDS
-                    (shear reads only the first).
-
-        Returns:
-          {key: value}: the integration level and lmax_nonlimber as ints,
-          every other value as a float.
-
-        Raises:
-          ValueError naming the record that is missing or cannot be read.
-        """
-        return super().lcdm_post_record_values(probe, records)
 
     def lcdm_post_floor(self, probe, path=None, records=None):
         """Read the LCDM postprocessing setting, the floor of the w0wa scan.
@@ -780,84 +587,6 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
             if key in ('lmax', 'pk_z_refinement'):
                 floor[key] = int(example[key])
         return floor
-
-    def cosmolike_post_settings(self, info, like, probe, finer):
-        """Build the settings of the CosmoLike postprocessing scan.
-
-        The scan repeats the native integration study of test_accuracy.py at
-        the broad w0wa points. Every setting starts from the MCMC setting of
-        the w0wa example (its resolved likelihood block and CAMB extra_args),
-        and CAMB computes the same thing in every row and in both references
-        (post_rung keeps kmax_boltzmann x accuracyboost).
-          - Grid rows: the 20 settings of the native scan
-            (NATIVE_EXTENDED_CANDIDATES). Each changes only the integration
-            level and the ss, gs and gg multipliers of the MCMC setting.
-          - Rungs, after the grid rows in this fixed order: accuracyboost 2,
-            accuracyboost of finer (3), internal_accuracyboost of finer (2),
-            lmax of finer (200000), then the three of finer together ("all
-            three"). Each rung keeps the MCMC integration setting.
-          - Combined rows: "all three" with each of the 20 grid settings, so a
-            tail that needs both a raised control and more integration nodes
-            is found.
-          - 3x2pt only, non-Limber rows: the non-Limber cap c of
-            POST_NONLIMBER_CAPS with both early exits off, alone on the MCMC
-            setting, then "all three" + that cap with each grid setting. A
-            cap below the MCMC cap is left out.
-        The rows above keep the MCMC non-Limber cap and early exits.
-          - Reference: every CosmoLike control of NATIVE_NUMERICAL at its
-            value in finer (boosts, lmax), the integration setting
-            NATIVE_REFERENCE and, for 3x2pt, the largest cap of
-            POST_NONLIMBER_CAPS with both early exits off.
-          - Finer reference: the reference with NATIVE_FINER, for the
-            stability report only.
-
-        Arguments:
-          info  = Cobaya input from configuration().
-          like  = likelihood name from configuration().
-          probe = 'shear' or '3x2pt'.
-          finer = the finer setting of the w0wa ladder (candidates()).
-
-        Returns:
-          {'keys': the four integration keys, 'grid': list of (level, m_ss,
-           m_gs, m_gg) in the native row order, 'candidates': one setting per
-           grid row, 'rungs': list of (label, setting) in the rung order,
-           'three': {key: value} of "all three", 'combined': list of (label,
-           setting), one per grid row in the native row order, 'caps': the
-           non-Limber caps of the scan (empty for shear), 'nonlimber': list
-           of (label, setting), one per cap, 'nonlimber_combined': list of
-           (label, setting), the grid rows of each cap in turn, 'mcmc',
-           'reference', 'finer_reference': settings {'likelihood': dict,
-           'camb': dict}, 'floor': the MCMC integration controls, level as
-           absolute value}.
-        """
-        return super().cosmolike_post_settings(info, like, probe, finer)
-
-    def cosmolike_post_scan(self, probe, like, scan, rows, store, work, mpi_comm=None, root=True,
-                            old_rows=None):
-        """Evaluate the CosmoLike postprocessing scan at the broad rows.
-
-        The two references come from the reference store when their key matches,
-        otherwise rank 0 writes them; every row of scan runs in one batch.
-
-        Arguments:
-          probe    = 'shear' or '3x2pt'.
-          like     = likelihood name, from configuration().
-          scan     = cosmolike_post_settings() with 'lcdm_floor'.
-          rows     = the broad points (bank()['broad']).
-          store    = the store context (reference_store.open_store).
-          old_rows = the broad points of an older bank (--reuse-rows-from), or
-                     None.
-
-          mpi_comm = MPI communicator, or None for serial execution.
-          root     = True on MPI rank 0 (the only rank that prints and writes).
-
-          work     = folder of the evaluation files.
-
-        Returns:
-          the record (see main): per-row distances and times, the choice of
-          cosmolike_post_choice and the reference stability.
-        """
-        return super().cosmolike_post_scan(probe, like, scan, rows, store, work, mpi_comm, root, old_rows)
 
     def test_cosmolike_post_choice(self):
         """The postprocessing choice: walk order, MCMC floor, smallest-largest fallback."""
@@ -1075,98 +804,6 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
                 'broad': {'selected': {'delta_chi2': scores[:50, 2].tolist()}},
                 'omega_as_contours': {'95': contours[0][0], '68': contours[1][0]}}
 
-    def control_label(self, record, label):
-        """Return a text label that lists the numerical controls of one setting.
-
-        Arguments:
-          record = a results.json record.
-          label  = 'selected' or 'post'; the controls are read from record[label +
-                   '_controls'].
-
-        Returns:
-          a three-line string: the label, the global CosmoLike and CAMB controls,
-          then the per-probe integration levels, the non-Limber cap and the two
-          early-exit tolerances. Records without controls (the saved LCDM
-          record) give label + ' (saved ordinary LCDM)'.
-        """
-        return super().control_label(record, label)
-
-    def record_planes(self, records, pairs=None):
-        """Resolve the --pairs planes on the points of every record.
-
-        Arguments:
-          records = list of record dicts (results.json or lcdm_record()).
-          pairs   = the --pairs text; None selects the default planes, keeping
-                    those every record's points can build.
-
-        Returns:
-          list, one entry per plane: {'tokens': (x, y), 'labels': (x label,
-          y label), 'per_record': [resolve_pairs entry of each record]}.
-
-        Raises:
-          ValueError when a given pairs text does not resolve on a record, or
-          no plane is left.
-        """
-        return super().record_planes(records, pairs)
-
-    def plot_records(self, paths, output, pairs=None):
-        """Draw the delta chi2 of each record against x and in each parameter plane.
-
-        One figure row per record. Left panel: delta chi2 of the broad points
-        (circles, MCMC setting; squares, postprocessing setting) and of the
-        focused points (triangles) against the horizontal coordinate x of the
-        first plane, log scale, with LIMIT as a dashed line. Then one panel
-        per plane of --pairs (record_planes; default (Omega_m, 10^9 A_s), the
-        only default plane the LCDM points carry): the same points colored by
-        delta chi2, with the 68% and 95% Fisher contours when the record holds
-        them for that plane. The legend sits above the left panel; the script
-        fails if it overlaps it.
-
-        Arguments:
-          paths  = list of results.json paths (read as they are on disk; one that
-                   differs from the last commit gets a warning); None = the saved
-                   LCDM record (lcdm_record()).
-          output = figure file to write.
-          pairs  = the --pairs text, or None for the default planes.
-
-        Returns:
-          nothing. Writes output.
-
-        Raises:
-          ValueError when a score is nonfinite or negative, the point counts differ, a plane does not resolve, or the
-          legend covers the data.
-        """
-        return super().plot_records(paths, output, pairs)
-
-    def contours(self, probe, metadata, plane=None):
-        """Return the 68% and 95% Fisher ellipses in one parameter plane.
-
-        Takes the 2 x 2 block C of the bounded Fisher covariance for the two
-        columns of the plane, mapped to the plotted coordinates as T C T^T
-        (resolve_pairs; T is the identity for two plain columns, so the block
-        is used as it is).
-
-        Taking the block of the covariance marginalizes over every other
-        parameter: for a Gaussian, the marginal covariance of two parameters
-        is their block of the full covariance. The inverse of the 2 x 2 block
-        of the Fisher matrix would instead fix the others.
-
-        With that matrix = L L^T (Cholesky), the points center + r L u, u on
-        the unit circle, form the ellipse of squared distance r^2; r^2 is the
-        chi2 quantile with two degrees of freedom (2.28 at 68%, 5.99 at 95%).
-
-        Arguments:
-          probe    = 'shear' or '3x2pt'.
-          metadata = reference.json contents (names and center).
-          plane    = one entry of resolve_pairs on metadata['names']; None selects
-                     (omegam, As_1e9).
-
-        Returns:
-          {'68': 257 [x, y] pairs, '95': 257 pairs}; the first and last pair
-          coincide, so the curve is closed.
-        """
-        return super().contours(probe, metadata, plane)
-
     def dry_run_floor(self, probe, lcdm_example):
         """List the project records that define the LCDM floor.
 
@@ -1180,9 +817,11 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
         return {'lcdm_postprocessing_floor_records': list(self.LCDM_POST_RECORDS)}
 
 
-
 accuracy_driver = ProjectW0waAccuracy()
 
+# Each name below is a method bound to this project's driver. Importers
+# use these functions for scoring, plots and covariance profiles without
+# constructing another model or repeating the selection code.
 digest = accuracy_driver.digest
 canonical = accuracy_driver.canonical
 dependencies = accuracy_driver.dependencies
@@ -1252,49 +891,82 @@ plot_records = accuracy_driver.plot_records
 record_contours = accuracy_driver.record_contours
 contours = accuracy_driver.contours
 main = accuracy_driver.main
+
+
+# pytest collects functions with a test_ prefix. These short functions
+# pass its fixtures to the same driver as the numerical command.
 def test_yaml(relative):
+    """Locate a baseline example or the working copy selected by this run."""
     return accuracy_driver.test_yaml(relative)
 
+
 def test_input(relative):
+    """Resolve a saved input relative to this survey’s test directory."""
     return accuracy_driver.test_input(relative)
 
+
 def test_evaluate_worker_environment(tmp_path):
+    """Check that worker requests preserve the rank environment and warm-up."""
     return accuracy_driver.test_evaluate_worker_environment(tmp_path)
 
+
 def test_preflight_receipt_threads(tmp_path):
+    """Reject a receipt that did not verify both native thread counts."""
     return accuracy_driver.test_preflight_receipt_threads(tmp_path)
 
+
 def test_paired_owners():
+    """Keep a baseline and its candidate costs on the same MPI rank."""
     return accuracy_driver.test_paired_owners()
 
+
 def test_local_paired_times(tmp_path):
+    """Check the saved timings against the points and settings of this run."""
     return accuracy_driver.test_local_paired_times(tmp_path)
 
+
 def test_ladder_postprocessing_fallback():
+    """When no candidate passes, prefer the smallest worst error."""
     return accuracy_driver.test_ladder_postprocessing_fallback()
 
+
 def test_cosmolike_post_choice():
+    """Check candidate order and the minimum quadrature settings."""
     return accuracy_driver.test_cosmolike_post_choice()
 
+
 def test_cosmolike_post_reselect(tmp_path):
+    """Verify that rescoring refuses a record for a different scan."""
     return accuracy_driver.test_cosmolike_post_reselect(tmp_path)
 
+
 def test_lcdm_post_record_values(tmp_path):
+    """Read exactly one selected row from each fixed-dark-energy record."""
     return accuracy_driver.test_lcdm_post_record_values(tmp_path)
 
+
 def test_lcdm_floor_problems():
+    """Catch settings below the fixed-dark-energy accuracy requirements."""
     return accuracy_driver.test_lcdm_floor_problems()
 
+
 def test_cosmolike_post_choice_combined():
+    """Check the choice when several numerical controls change together."""
     return accuracy_driver.test_cosmolike_post_choice_combined()
 
+
 def test_cosmolike_post_choice_nonlimber():
+    """Check the choice when the galaxy projection cap changes."""
     return accuracy_driver.test_cosmolike_post_choice_nonlimber()
 
+
 def test_cosmolike_post_settings_nonlimber_caps():
+    """Check which multipole caps enter the postprocessing comparison."""
     return accuracy_driver.test_cosmolike_post_settings_nonlimber_caps()
 
 
+# The two path readers also start with test_. They take a filename,
+# not a pytest fixture, so exclude only those names from collection.
 test_yaml.__test__ = False
 test_input.__test__ = False
 

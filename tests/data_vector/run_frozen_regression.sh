@@ -145,7 +145,7 @@ if begin_stage 9 "plots"; then
 
   # the FAST-PT figure, drawn from its record
   run_step plot_fastpt 1 \
-    "${CORE_DIR:?}/shared_test_units/plot_fastpt_sweep.py" \
+    "${CORE_DIR:?}/shared_test_units/plot_accuracy_and_points.py" \
     "${RUN_FIGURES_DIR:?}/fastpt_grid_comparison.json" \
     "${RUN_FIGURES_DIR:?}/fastpt_grid_comparison.png" \
     || warning "TEST FAILED: plot_fastpt"

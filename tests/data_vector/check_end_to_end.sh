@@ -188,11 +188,11 @@ check "${PYTHON:?}" "${TESTS_DIR:?}/generate_frozen_reference.py" \
   --check-baseline-yamls \
   --report-output "${CHECK_DIR:?}/baseline_report.tsv"
 
-UNITS="${CORE_DIR:?}/shared_test_units/tests/test_matter_emulator_draws.py"
+UNITS="${CORE_DIR:?}/shared_test_units/tests/test_emulator_and_native.py"
 
-STORE_UNITS="${CORE_DIR:?}/shared_test_units/tests/test_reference_store.py"
+STORE_UNITS="${CORE_DIR:?}/shared_test_units/tests/test_reference_and_output.py"
 
-GUARD_UNITS="${CORE_DIR:?}/shared_test_units/tests/test_interpreter_guard.py"
+GUARD_UNITS="${CORE_DIR:?}/shared_test_units/tests/test_workers_and_distribution.py"
 
 # env VAR=x COMMAND: COMMAND runs with VAR=x; -p no:cacheprovider: pytest
 # writes no cache folder
@@ -200,9 +200,7 @@ check env PYTHONPATH="${PWD}/${CORE_DIR:?}:${PYTHONPATH:-}" \
   "${PYTHON:?}" -m pytest \
   -q \
   -p no:cacheprovider \
-  "${CORE_DIR:?}/shared_test_units/tests/test_nonlimber_joint.py" \
-  "${CORE_DIR:?}/shared_test_units/tests/test_joint_inputs.py" \
-  "${CORE_DIR:?}/shared_test_units/tests/test_joint_sequence.py" \
+  "${CORE_DIR:?}/shared_test_units/tests/test_fisher_and_nonlimber.py" \
   "${UNITS:?}" "${STORE_UNITS:?}" "${GUARD_UNITS:?}"
 
 check "${PYTHON:?}" "${DATA_VECTOR_DIR:?}/test_accuracy.py" \
@@ -332,7 +330,7 @@ done
 # THE FIGURES FROM THE COMMITTED RECORDS ---------------------------------------
 # ------------------------------------------------------------------------------
 
-check "${PYTHON:?}" "${CORE_DIR:?}/shared_test_units/plot_fastpt_sweep.py" \
+check "${PYTHON:?}" "${CORE_DIR:?}/shared_test_units/plot_accuracy_and_points.py" \
   "${FIGURES_DIR:?}/fastpt_grid_comparison.json" \
   "${CHECK_DIR:?}/fastpt_grid_comparison.png"
 

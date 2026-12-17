@@ -36,7 +36,7 @@ from shared_test_units.plot_style import configure_plotting
 
 configure_plotting()
 
-from shared_test_units.postprocessing_plot import load, main, plot, plot_probe, tick_label
+from shared_test_units.plot_accuracy_and_points import load, main, plot, plot_probe, tick_label
 
 
 if __name__ == "__main__":

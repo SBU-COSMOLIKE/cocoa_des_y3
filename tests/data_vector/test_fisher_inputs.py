@@ -1,4 +1,11 @@
-"""Check the prior in the fixed-dark-energy Fisher examples."""
+"""Check the prior in the fixed-dark-energy Fisher examples.
+
+A Fisher matrix uses derivatives at a fixed parameter point. These checks
+verify the resolved input and its prior before evaluating derivatives.
+From an activated Cocoa directory run
+
+    python -m pytest -q projects/des_y3/tests/data_vector/test_fisher_inputs.py
+"""
 
 import json
 from pathlib import Path

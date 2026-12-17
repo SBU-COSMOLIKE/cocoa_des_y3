@@ -78,7 +78,7 @@ from pathlib import Path
 os.environ.setdefault("OMP_NUM_THREADS", "4")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import cocoa_test_utils as u
-from shared_test_units.emul2_suite import build_emul2_tests
+from shared_test_units.small_suites import build_emul2_tests
 
 def _load_interface():
     import cosmolike_des_y3_interface as ci

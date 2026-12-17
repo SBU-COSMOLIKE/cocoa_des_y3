@@ -44,7 +44,9 @@ from pathlib import Path
 SCRIPT = Path(__file__).resolve()
 sys.path.insert(0, str(SCRIPT.parents[1]))
 import cocoa_test_utils as u
-from shared_test_units.accuracy_grid import (
+# Other survey scripts import these helpers from this file. Keeping the
+# names here lets those scripts use the same settings as this command.
+from shared_test_units.accuracy_and_grid import (
     EFFECTS, FAMILIES, GridScan, check_leftover_state, delta_text, dry_run,
     mcmc_lower_bound, production_setting, refresh, row_name, scan_point,
     select_setting, set_setting, setting_text, statistics, vector_at,
@@ -71,6 +73,7 @@ scan = GridScan(
     description=__doc__.splitlines()[0],
     reference=_reference,
 )
+# These method names expose the configured scan to project tests and plots.
 load_inputs = scan.load_inputs
 broad_points = scan.broad_points
 nla_null_check = scan.nla_null_check

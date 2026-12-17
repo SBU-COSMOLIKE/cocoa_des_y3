@@ -294,7 +294,7 @@ def draw(tables, output=None, mpi_comm=None):
         pins_file = str(output / "pins.json")
     if "e5" in tables:
         from shared_test_units.common import load_reference_focused_summary
-        from shared_test_units.focused_tables import redraw_e5_focused_tables
+        from shared_test_units.readme_results import redraw_e5_focused_tables
 
         for probe, folder in E5_FOLDERS.items():
             destination = None
@@ -353,7 +353,7 @@ def write_joint_points(output=None):
 
     joint_points.json is the provenance file of the point tables of an E5
     folder: their columns, row count and SHA-256 digests. draw
-    (shared_test_units.focused_tables.redraw_e5_focused_tables) reads it,
+    (shared_test_units.readme_results.redraw_e5_focused_tables) reads it,
     checks its columns against the new focused table and adds the focused
     part, so a project needs one before its first draw. This function
     writes that first file from the committed broad table and benchmark,
@@ -698,7 +698,7 @@ def publish_run(run):
     import shutil
 
     from shared_test_units import reference_store
-    from shared_test_units.nonlimber_joint import require_current_record
+    from shared_test_units.nonlimber_checks import require_current_record
 
     run = Path(run).resolve()
     source = run / "tests"

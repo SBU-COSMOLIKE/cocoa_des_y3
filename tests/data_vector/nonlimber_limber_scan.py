@@ -44,10 +44,12 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nonlimber_settings_scan as scan
 
-from shared_test_units.nonlimber_limber_scan_driver import (
+# Other survey scripts import these helpers from this file. Keeping the
+# names here lets those scripts use the same settings as this command.
+from shared_test_units.nonlimber_scans import (
     OBSERVABLES,
-    RECORDED_KEYS,
-    RECORD_NAMES,
+    LIMBER_RECORDED_KEYS as RECORDED_KEYS,
+    LIMBER_RECORD_NAMES as RECORD_NAMES,
     SELECTION_PREFIXES,
     LimberScan,
 )
@@ -59,6 +61,7 @@ _driver = LimberScan(
     source_file=__file__,
     module_doc=__doc__,
 )
+# These method names expose the configured scan to project tests and plots.
 set_limber = _driver.set_limber
 scan_point = _driver.scan_point
 decide = _driver.decide

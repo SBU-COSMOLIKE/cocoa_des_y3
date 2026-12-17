@@ -1,22 +1,34 @@
-"""Check the DES Y3 3x2pt mask against covariance row identities."""
+"""Check the project's scale-cut mask against covariance rows.
+
+The DES Y3 mask marks the angular bins entering its 3x2pt fit.
+
+Run from Cocoa/:
+
+  python -m pytest projects/des_y3/tests/covariance/test_fom_mask.py
+"""
 
 from pathlib import Path
 import sys
 
 import numpy as np
 
+# This file is under tests/covariance: parents[2] is the project.
+# PROJECT.parents[1] is Cocoa, which contains the shared core.
 PROJECT = Path(__file__).resolve().parents[2]
 CORE = PROJECT.parents[1] / "external_modules/code/cosmolike_core"
-sys.path[:0] = [str(PROJECT / name) for name in ("tests", "covariance", "interface")]
+sys.path.insert(0, str(PROJECT / "interface"))
+sys.path.insert(0, str(PROJECT / "covariance"))
+sys.path.insert(0, str(PROJECT / "tests"))
 sys.path.insert(0, str(CORE))
 
 from shared_test_units.common import make_model
-from shared_test_units.covariance_fom import _derivative_inputs, _layout, _resolve
+from shared_test_units.covariance_fom_and_checks import _derivative_inputs, _layout, _resolve
 
 
 def test_des_y3_retained_mask_keeps_observable_identity():
     """Retained rows preserve every observable and angular-bin identity."""
     mask_file = PROJECT / "tests/frozen/data/3x2pt_baseline.mask"
+    # Column zero is the native row index; column one selects the bin.
     mask_table = np.loadtxt(mask_file)
     np.testing.assert_array_equal(mask_table[:, 0], np.arange(900))
     mask = mask_table[:, 1].astype(bool)

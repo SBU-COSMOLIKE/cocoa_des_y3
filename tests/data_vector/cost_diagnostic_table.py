@@ -20,7 +20,7 @@ SCRIPT = Path(__file__).resolve()
 sys.path.insert(0, str(SCRIPT.parents[4] / "external_modules/code/cosmolike_core"))
 
 import argparse
-from shared_test_units.readme_tables_native import (
+from shared_test_units.readme_tables_w0wa_native import (
     cost_diagnostic_label as label,
     print_cost_diagnostic as main,
 )

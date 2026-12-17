@@ -18,7 +18,7 @@ nothing and writes nothing.
 """
 
 import test_w0wa_accuracy as accuracy
-from shared_test_units import w0wa_broad_baseline as common
+from shared_test_units import w0wa_scoring as common
 
 
 def evaluate_broad(probe, setting, rows, work, mpi_comm=None):
@@ -26,9 +26,9 @@ def evaluate_broad(probe, setting, rows, work, mpi_comm=None):
 
 
 def score(probe, output_root, work_root, install, dry_run=False, mpi_comm=None):
-    return common.score(accuracy, __file__, probe, output_root, work_root,
+    return common.score_broad_baseline(accuracy, __file__, probe, output_root, work_root,
                         install, dry_run, mpi_comm)
 
 
 if __name__ == "__main__":
-    common.main(accuracy=accuracy, score=score)
+    common.broad_baseline_main(accuracy=accuracy, score=score)
