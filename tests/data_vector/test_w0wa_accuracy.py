@@ -1083,7 +1083,7 @@ def worker(
                 like.lensing_efficiency_refinement) + 1
         fastpt_boost = int(boost - 1.0) if boost > 1.0 else 0
         expected_nodes = {
-            'pk_z': 139*dyadic*int(like.pk_z_refinement) + 1,
+            'pk_z': 209*dyadic*int(like.pk_z_refinement) + 1,
             'pk_k': (int(1250 + 250*boost) - 1)*int(like.pk_k_refinement) + 1,
             'fastpt': (1100 + 200*fastpt_boost)*int(like.fastpt_refinement),
             'lensing_efficiency': lensing_nodes,
@@ -2011,7 +2011,7 @@ def test_preflight_receipt_threads(tmp_path):
             'before_theory': [5] * calls,
             'native_maxima': [team] * (2 * calls),
             'native_calls': calls,
-            'grid_nodes': {'pk_z': 140, 'pk_k': 1500,
+            'grid_nodes': {'pk_z': 210, 'pk_k': 1500,
                            'fastpt': 1100, 'lensing_efficiency': 256},
             'camb_calls': {'camb': theories, 'camb.transfers': theories},
         }

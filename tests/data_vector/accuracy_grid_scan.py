@@ -84,8 +84,8 @@ EFFECTS = {
         "candidates": ((1,), (2,), (4,)),
         "reference": (8,),
         "finer": (16,),
-        "grid": "the z nodes of the P(k, z) tables: 105 r nodes in [0, 3) and "
-                "34 r + 1 in [3, 49.99] (set_pk_grids)",
+        "grid": "the z nodes of the P(k, z) tables: 175 r nodes in [0, 5) and "
+                "34 r + 1 in [5, 49.99] (set_pk_grids)",
     },
     "pk_k": {
         "keys": ("pk_k_refinement",),

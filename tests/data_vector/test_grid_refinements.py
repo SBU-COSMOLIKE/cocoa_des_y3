@@ -32,15 +32,16 @@ from shared_test_units.projection_suites import _interface, _masked_vector_fn
 # The node counts with every refinement key at its default 1, at
 # accuracyboost 1, 2 and 3: N_a = (256 - 1) m + 1 with m the boost rounded
 # up to a power of two; the FAST-PT output grid 1100 + 200 int(boost - 1);
-# the P(k, z) z nodes 105 m + 34 m + 1; the k nodes int(1250 + 250 boost).
+# the internal P(k, z) z nodes 175 m + 34 m + 1; the k nodes
+# int(1250 + 250 boost). CAMB keeps its separate 140-node z grid.
 BOOST_COUNTS = {
-    1.0: {"n_a": 256, "fastpt": 1100, "pk_z": 140, "pk_k": 1500},
-    2.0: {"n_a": 511, "fastpt": 1300, "pk_z": 279, "pk_k": 1750},
-    3.0: {"n_a": 1021, "fastpt": 1500, "pk_z": 557, "pk_k": 2000},
+    1.0: {"n_a": 256, "fastpt": 1100, "pk_z": 210, "pk_k": 1500},
+    2.0: {"n_a": 511, "fastpt": 1300, "pk_z": 419, "pk_k": 1750},
+    3.0: {"n_a": 1021, "fastpt": 1500, "pk_z": 837, "pk_k": 2000},
 }
 # At accuracyboost 2 with r = 2 each grid doubles the intervals of the
 # boost-2 grid (for pk_z this is the boost-4 count).
-BOOST2_R2_COUNTS = {"n_a": 1021, "fastpt": 2600, "pk_z": 557, "pk_k": 3499}
+BOOST2_R2_COUNTS = {"n_a": 1021, "fastpt": 2600, "pk_z": 837, "pk_k": 3499}
 
 
 def _pk_counts(
@@ -67,8 +68,28 @@ def _pk_counts(
     _cosmolike_prototype_base.set_pk_grids(like)
     assert like.len_z_interp_2D == len(like.z_interp_2D)
     assert like.len_log10k_interp_2D == len(like.log10k_interp_2D)
-    assert len(like.z_interp_2D_camb) == 140
+    camb = np.concatenate((
+        np.linspace(0.0, 3.0, 105, endpoint=False),
+        np.linspace(3.0, 49.99, 35),
+    ))
+    np.testing.assert_array_equal(like.z_interp_2D_camb, camb)
+
+    redshifts = like.z_interp_2D
+    m = int(min(2**np.ceil(np.log2(max(1.0, boost))), 16)) * z_refinement
+    join = 175 * m
+    assert redshifts[0] == 0.0 and redshifts[join] == 5.0
+    assert redshifts[-1] == 49.99
+    np.testing.assert_allclose(np.diff(redshifts[:join + 1]), 1.0 / (35 * m))
+    np.testing.assert_allclose(np.diff(redshifts[join:]), 44.99 / (34 * m))
     return like.len_z_interp_2D, like.len_log10k_interp_2D
+
+
+@pytest.mark.parametrize("boost, refinement, expected", [
+    (1.0, 1, 210), (2.0, 1, 419), (3.0, 1, 837), (2.0, 2, 837),
+])
+def test_python_pk_z_grid_transition(boost, refinement, expected):
+    """The internal z grid reaches 5 at its join while CAMB stays at 140 nodes."""
+    assert _pk_counts(boost, refinement, 1)[0] == expected
 
 
 def _set_boost(
@@ -196,7 +217,9 @@ def test_refinements_leave_no_state(example):
         redshifts = like.z_interp_2D.copy()
         logk = like.log10k_interp_2D.copy()
         assert len(camb) == 140
-        np.testing.assert_array_equal(redshifts, camb)
+        assert len(redshifts) == 210
+        assert redshifts[175] == 5.0
+        np.testing.assert_allclose(redshifts[:106], camb[:106])
 
         for effect, spec in grid.EFFECTS.items():
             production = grid.production_setting(effect=effect, like=like)
