@@ -297,7 +297,7 @@ PYBIND11_MODULE(cosmolike_des_y3_interface, m)
   m.def("init_data_real",
       [](std::string cov, std::string mask, std::string data) {
         using namespace cosmolike_interface;
-        init_data_Mx2pt_N<0,3>(cov, mask, data, {0, 1, 2});
+        IP::get_instance().set(layout_3x2pt(Space::real), mask, data, cov);
       },
       "Load covariance matrix, mask (vec of 0/1s) and data vector",
       py::arg("COV").none(false),
@@ -590,13 +590,9 @@ PYBIND11_MODULE(cosmolike_des_y3_interface, m)
          const int force_exclude_pm)->std::vector<double> 
       {
         using namespace cosmolike_interface;
-        arma::Col<double> res;
-        if (force_exclude_pm == 1) {
-          res = compute_add_calib_and_set_mask_Mx2pt_N<0,3,0>(dv,{0, 1, 2});
-        } 
-        else {
-          res = compute_add_calib_and_set_mask_Mx2pt_N<0,3,1>(dv,{0, 1, 2});
-        }
+        const auto layout = layout_3x2pt(Space::real);
+        arma::Col<double> res = dv;
+        calibrate_3x2pt_blocks(res, layout, force_exclude_pm != 1);
         return arma::conv_to<std::vector<double>>::from(res);
       },
       "Add fast shear calibration parameters to the theoretical data vector.",
@@ -612,13 +608,9 @@ PYBIND11_MODULE(cosmolike_des_y3_interface, m)
       {
         using namespace cosmolike_interface;
         using stlvec = std::vector<double>;
-        arma::Col<double> res;
-        if (force_exclude_pm == 1) {
-          res = compute_add_calib_and_set_mask_Mx2pt_N<0,3,0>(dv,{0, 1, 2});
-        } 
-        else {
-          res = compute_add_calib_and_set_mask_Mx2pt_N<0,3,1>(dv,{0, 1, 2});
-        }
+        const auto layout = layout_3x2pt(Space::real);
+        arma::Col<double> res = dv;
+        calibrate_3x2pt_blocks(res, layout, force_exclude_pm != 1);
         return arma::conv_to<stlvec>::from(compute_add_baryons_pcs(Q,res));
       },
       "Add fast shear calibration parameters to the theoretical data vector.",
@@ -631,9 +623,7 @@ PYBIND11_MODULE(cosmolike_des_y3_interface, m)
   m.def("compute_data_vector_3x2pt_real_sizes",
       []()->std::vector<int> {
         using namespace cosmolike_interface;
-        using namespace arma;
-        using stlvec = std::vector<int>;
-        return conv_to<stlvec>::from(compute_data_vector_Mx2pt_N_sizes<0,3>());
+        return layout_3x2pt(Space::real).sizes();
       },
       "Returns the data vector sizes of each 2pt correlation function",
       py::return_value_policy::move
@@ -646,7 +636,7 @@ PYBIND11_MODULE(cosmolike_des_y3_interface, m)
       []()->std::vector<double> {
         using namespace cosmolike_interface;
         using stlvec = std::vector<double>;
-        return arma::conv_to<stlvec>::from(compute_Mx2pt_N_masked<0,3>({0,1,2}));
+        return arma::conv_to<stlvec>::from(compute_3x2pt(Space::real));
       },
       "Compute theoretical data vector. Masked dimensions are filled w/ zeros",
       py::return_value_policy::move
@@ -656,7 +646,7 @@ PYBIND11_MODULE(cosmolike_des_y3_interface, m)
       [](std::vector<double> Q)->std::vector<double> {
         using namespace cosmolike_interface;
         using stlvec = std::vector<double>;
-        arma::Col<double> res = compute_Mx2pt_N_masked<0,3>({0,1,2});
+        arma::Col<double> res = compute_3x2pt(Space::real);
         return arma::conv_to<stlvec>::from(compute_add_baryons_pcs(Q,res));
       },
       "Compute theoretical data vector, including contributions from baryonic"
@@ -667,7 +657,9 @@ PYBIND11_MODULE(cosmolike_des_y3_interface, m)
 
   m.def("compute_chi2",
       [](arma::Col<double> datavector) {
-        return cosmolike_interface::IP::get_instance().get_chi2(datavector);
+        using namespace cosmolike_interface;
+        const auto& ip = IP::get_instance();
+        return ip.get_chi2(datavector, layout_3x2pt(Space::real));
       },
       "Compute $\\chi^2$ given a theory data vector input",
       py::arg("datavector").none(false),
@@ -678,7 +670,9 @@ PYBIND11_MODULE(cosmolike_des_y3_interface, m)
       [](std::string scenarios, std::string allsims) {
         using namespace cosmolike_interface;
         BaryonScenario::get_instance().set_scenarios(allsims, scenarios);
-        return compute_baryon_pcas_Mx2pt_N<0,3>({0, 1, 2});
+        return compute_baryon_pcas([]() {
+          return compute_3x2pt(Space::real);
+        });
       },
       "Compute baryonic principal components given a list of scenarios" 
       "that contaminate the matter power spectrum",
