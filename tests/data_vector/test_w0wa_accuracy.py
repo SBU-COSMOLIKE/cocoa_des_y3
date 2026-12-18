@@ -308,6 +308,7 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
 
     BROAD_SEED_REPLACEMENTS = False
     DATA_NAME = 'des_y3'
+    CMB_FREE_BUILD = True
     CLUSTER_FREE_BUILD = True  # interface/MakefileCosmolike omits cluster kernels
     PRE_CAMB_KMAX = 10.0
     LMAX_BY_PROBE = {'shear': 50000, '3x2pt': 50000}
