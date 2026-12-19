@@ -143,6 +143,9 @@ PYBIND11_MODULE(cosmolike_des_y3_interface, m)
       (py::arg("integration_accuracy_gg") = 1.0).none(false)
     );
 
+  m.def("get_shear_quadrature_nodes", &get_shear_quadrature_nodes,
+      "Last resolved shear order in this model, or zero if unavailable.");
+
   m.def("init_photoz_histogram_akima",
       &cosmolike_interface::init_photoz_histogram_akima,
       "Select n(z): 0 original midpoint curve, 1 histogram + Akima",
