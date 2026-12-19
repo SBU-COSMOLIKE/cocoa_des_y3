@@ -28,7 +28,7 @@ flowchart TD
     2. [Writing the zcenter tables](#run_zcenter)
 2. [The FITS files](#fits_files)
 3. [The z column and `photoz_zmid_convention`](#zcolumn)
-4. [Appendix](#appendix)
+4. [Appendices about redshift data preparation](#appendix)
     1. [FAQ: Why does the DES-Y3 lens z column start at 0.005?](#lens_z_column)
     2. [FAQ: Why do the zcenter tables not reproduce the zleft tables?](#zcenter_mismatch)
     3. [FAQ: Why does the script drop some cells?](#dropped_cells)
@@ -194,7 +194,7 @@ rigidly by $\Delta z/2 = 0.005$ in redshift. The test file
 `tests/data_vector/test_photoz_conventions.py` measures that shift on cosmic
 shear ([the photo-z convention checks](../tests/data_vector/README.md#photoz_conventions)).
 
-# Appendix <a name="appendix"></a>
+# Appendices about redshift data preparation <a name="appendix"></a>
 
 ## :interrobang: FAQ: Why does the DES-Y3 lens z column start at 0.005? <a name="lens_z_column"></a>
 

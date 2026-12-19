@@ -27,24 +27,24 @@
 From `Cocoa/Readme` instructions:
 
 > [!Note]
-> Cocoa provides several cosmolike projects that can be loaded and compiled using `setup_cocoa.sh` and `compile_cocoa.sh` scripts. To activate them, comment the following lines on `set_installation_options.sh` 
+> Cocoa provides several cosmolike projects that can be loaded and compiled using `setup_cocoa.sh` and `compile_cocoa.sh` scripts. The projects shown below are enabled by default in `set_installation_options.sh`. To skip one, uncomment its `IGNORE_COSMOLIKE_*_CODE` key.
 > 
 >     [Adapted from Cocoa/set_installation_options.sh shell script]
 >     #export IGNORE_COSMOLIKE_LSST_Y1_CODE=1
 >     #export IGNORE_COSMOLIKE_DES_3PCF_CODE=1
->     export IGNORE_COSMOLIKE_DES_Y3_CODE=1
+>     #export IGNORE_COSMOLIKE_DES_Y3_CODE=1
 >     #export IGNORE_COSMOLIKE_DESXPLANCK_CODE=1
->     export IGNORE_COSMOLIKE_ROMAN_FOURIER_CODE=1
+>     #export IGNORE_COSMOLIKE_ROMAN_FOURIER_CODE=1
 >     #export IGNORE_COSMOLIKE_ROMAN_REAL_CODE=1
 >     # WARNING: des_y6 is not production ready.
 >     #export IGNORE_COSMOLIKE_DES_Y6_CODE=1
 >     (...)
 >     # Private CosmoLike projects
 >     #export IGNORE_COSMOLIKE_LSSTY1XDESI_CODE=1
->     export IGNORE_COSMOLIKE_ROMAN_KL_CODE=1
+>     #export IGNORE_COSMOLIKE_ROMAN_KL_CODE=1
 >     # Generic project for testing CosmoLike cluster code.
 >     # DES cluster data are maintained in the DES Y6 project.
->     export IGNORE_COSMOLIKE_DES_CLUSTER_CODE=1
+>     #export IGNORE_COSMOLIKE_DES_CLUSTER_CODE=1
 >     (...)
 >     export DES_Y3_URL="https://github.com/SBU-COSMOLIKE/cocoa_des_y3.git"
 >     export DES_Y3_NAME="des_y3"
@@ -211,7 +211,7 @@ use two IA models:
 - Cases 1 to 4 use TATT, the IA model of the DES Y3 analysis. Cases 1
   and 2 fix $w_0=-1$ and $w_a=0$; cases 3 and 4 sample both.
 - Cases 1 and 2 evaluate one shared TATT point ($A_2=0.01$,
-  $\eta_2=-1.5448$, $b_{\rm TA}=0.8154$).
+  $\eta_2=-1.5448$, $`b_{\rm TA}=0.8154`$).
 - The evaluate YAMLs of case 4 set $A_2=\eta_2=b_{\rm TA}=0$, so the
   evaluated model equals NLA; the case-4 samplers still sample these
   parameters within their priors.
@@ -911,7 +911,7 @@ which is much narrower than the
 > [!Warning]
 > Outside this box, EuclidEmulator2 raises an error. With Cobaya's default
 > `stop_at_error: False`, the point gets zero likelihood and no message
-> appears at the default log level. The box then acts as a hidden prior that
+> appears at the default log level. The box then is a hidden prior that
 > cuts the posterior at its edges. Keep the fiducial model well inside the
 > box, so that Fisher derivatives and test draws around it stay inside too.
 
