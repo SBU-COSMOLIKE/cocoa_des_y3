@@ -971,9 +971,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       legend: n_z = len(z_interp_2D), n_k = len(log10k_interp_2D)
 
     Raises:
-      an error for a non_linear_emul other than 1 or 2: a LoggedError is
-      meant, but its message names an undefined variable, so a NameError
-      surfaces.
+      LoggedError when non_linear_emul is neither 1 nor 2.
     """
     h = self.provider.get_param("H0")/100.0
     if not (1 == self.use_emulator):
