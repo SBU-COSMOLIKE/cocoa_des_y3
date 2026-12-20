@@ -859,8 +859,6 @@ class _cosmolike_prototype_base(DataSetLikelihood):
           "omegam": None,
           "omegab": None,
           "mnu": None,
-          "w": None,
-          "wa": None,
           "Pk_interpolator": {
               "z": self.z_interp_2D_camb,
               "k_max": self.kmax_boltzmann * self.accuracyboost,
@@ -919,6 +917,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         _requirements_["IA_PS"] = None
         _requirements_["bias_PS"] = None
       if 1 == self.non_linear_emul:
+        _requirements_["ns"] = None
         _requirements_["omegab"] = None
         _requirements_["mnu"] = None
         _requirements_["w"] = None
@@ -1400,7 +1399,12 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     Arguments:
       datavector = theory vector t at full length (900), masked entries zero.
     """
-    return -0.5 * ci.compute_chi2(datavector)
+    theory = np.require(
+        datavector,
+        dtype=np.float64,
+        requirements=["C", "A", "W", "O"],
+    )
+    return -0.5 * ci.compute_chi2(datavector=theory)
 
   # ------------------------------------------------------------------------
   # ------------------------------------------------------------------------
