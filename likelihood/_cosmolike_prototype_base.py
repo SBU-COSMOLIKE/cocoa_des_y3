@@ -807,9 +807,11 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       otherwise (CAMB): As, H0, omegam and omegab, the same P(k, z) and
         distances, a CMB TT spectrum (a CAMB workaround, see the inline
         note), omnuh2 and the linear P(k, z) of cold dark matter +
-        baryons ("delta_nonu"); the fastpt tables when IA_code = 1, the
-        baryonic suppression with external_baryon_suppression, and mnu,
-        w and wa when EuclidEmulator2 needs them.
+        baryons ("delta_nonu").
+    Both modes 0 and 2 request the fastpt tables when IA_code = 1, the
+    baryonic suppression with external_baryon_suppression, and the
+    EuclidEmulator2 inputs (ns, omegab, mnu, w, wa) when
+    non_linear_emul = 1.
 
     Returns:
       dict {quantity name: None or options}.
@@ -876,6 +878,13 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       if (1 == self.IA_code):
         _requirements_["IA_PS"] = None
         _requirements_["bias_PS"] = None
+      # EuclidEmulator2 (non_linear_emul = 1) takes these as inputs
+      if 1 == self.non_linear_emul:
+        _requirements_["ns"] = None
+        _requirements_["omegab"] = None
+        _requirements_["mnu"] = None
+        _requirements_["w"] = None
+        _requirements_["wa"] = None
       if self.external_baryon_suppression:
         _requirements_["baryon_suppression"] = {
             "z": self.z_interp_2D,
