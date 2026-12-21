@@ -496,13 +496,12 @@ def _set_state(
         interpolation_type=int(_CONFIG["photoz_interpolation_type"]),
         zmid_convention=int(_CONFIG["photoz_zmid_convention"]),
     )
-    # init_fpt_internal_boost comes first, as in the likelihood:
-    # init_accuracy_boost sets the C-FAST-PT internal grid fraction
-    # (internal_accuracyboost) to base x CLAccuracyBoost, where base is
-    # the fraction it found at its first call in the process; a fraction
-    # set after init_accuracy_boost would discard the boost
-    ci.init_fpt_internal_boost(internal_boost=float(_CONFIG["internal_accuracyboost"]))
-    ci.init_accuracy_boost(CLAccuracyBoost, int(CLIntegrationAccuracy))
+    cnu.set_notebook_accuracy(
+        ci,
+        accuracy_boost=CLAccuracyBoost,
+        integration_accuracy=int(CLIntegrationAccuracy),
+        internal_accuracyboost=_CONFIG["internal_accuracyboost"],
+    )
     if binning is not None:
         ci.init_binning(
             int(binning[0]),
@@ -2404,12 +2403,12 @@ def compute_probes(
         interpolation_type=int(_CONFIG["photoz_interpolation_type"]),
         zmid_convention=int(_CONFIG["photoz_zmid_convention"]),
     )
-    # init_fpt_internal_boost comes first, as in the likelihood and in
-    # _set_state, so the C-FAST-PT internal grid fraction is the
-    # configured one even when this is the first init_accuracy_boost of
-    # the process
-    ci.init_fpt_internal_boost(internal_boost=float(_CONFIG["internal_accuracyboost"]))
-    ci.init_accuracy_boost(1.0, 0)
+    cnu.set_notebook_accuracy(
+        ci,
+        accuracy_boost=1.0,
+        integration_accuracy=0,
+        internal_accuracyboost=_CONFIG["internal_accuracyboost"],
+    )
     # the binning of the loaded data vector: the real-space wrappers may
     # have left another one
     ci.init_binning(
