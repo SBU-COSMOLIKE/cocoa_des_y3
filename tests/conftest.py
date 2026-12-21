@@ -70,9 +70,9 @@ def pytest_configure(config):
 def pytest_collection_modifyitems(config, items):
     """Assign whole fixtures after pytest has applied the user's -k selection."""
     if config.getoption("--mpi-fastpt"):
-        # The two single-point reference checks need just one process.
-        if 0 != u.FASTPT_COMM.Get_rank():
-            items[:] = [item for item in items if item.parent.name != "TestFastptTatt"]
+        from shared_test_units.worker_process import distribute_fastpt
+
+        distribute_fastpt(config, items, u.FASTPT_COMM)
     if config.getoption("--mpi-classes"):
         from mpi4py import MPI
         from shared_test_units.worker_process import distribute_classes

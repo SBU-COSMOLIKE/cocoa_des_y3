@@ -1554,9 +1554,10 @@ shows both the MCMC and the raised numerical settings.
 
 Run the commands of the shared test units README of Cosmolike Core,
 section "The CFASTPT vs FASTPT comparison", with
-`COCOA_PROJECT=des_y3`; its Step :four: redraws Figure 14. DES Y3 has
-no `test_fastpt.py`: it runs the sweep from `test_matter_power.py`, so
-Steps :two: and :three: of that section become these two commands.
+`COCOA_PROJECT=des_y3`; its Step :four: redraws Figure 14. DES Y3 runs
+the data-vector sweep from `test_matter_power.py`, so Steps :two: and
+:three: of that section become these two commands. The independent
+unprojected kernel comparison lives in `test_fastpt.py`.
 
 **Step :two:**: Compare the two implementations at the default CAMB and
 CosmoLike settings.
