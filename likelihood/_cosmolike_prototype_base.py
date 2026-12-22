@@ -117,6 +117,9 @@ def with_omp_threads(fn):
 # (DES_M1, DES_DZ_S1, DES_B1_1, ...); the subclass modules import it too.
 survey = "DES"
 
+ACTIVE_LIKELIHOOD_ID = None
+
+
 class _cosmolike_prototype_base(DataSetLikelihood):
   """Cobaya likelihood of the DES real-space data vector, through CosmoLike.
 
@@ -313,6 +316,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     # defaults, and each init_* call below sets one part of it.
     # init_binning: ntheta logarithmic angular bins between
     # theta_min_arcmin and theta_max_arcmin.
+    global ACTIVE_LIKELIHOOD_ID
+    ACTIVE_LIKELIHOOD_ID = id(self)
     ci.initial_setup()
     ci.init_probes(possible_probes=self.probe)
     ci.init_binning(
@@ -1401,6 +1406,11 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     Arguments:
       datavector = theory vector t at full length (900), masked entries zero.
     """
+    if self is not None and ACTIVE_LIKELIHOOD_ID != id(self):
+      raise LoggedError(
+          self.log,
+          "CosmoLike state belongs to another likelihood instance",
+      )
     theory = np.require(
         datavector,
         dtype=np.float64,
@@ -1439,6 +1449,11 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       numpy array [900]: the full DES data vector, with the masked entries
       and the blocks the probe does not compute set to zero.
     """
+    if self is not None and ACTIVE_LIKELIHOOD_ID != id(self):
+      raise LoggedError(
+          self.log,
+          "CosmoLike state belongs to another likelihood instance",
+      )
     if 1 == self.use_emulator:
       dv = self.internal_get_datavector_emulator(**params)
     else:
