@@ -1273,7 +1273,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
                     IA_redshift_evolution (with 3, slot 1 of A1 and A2 is
                     an amplitude and slot 2 its redshift exponent)
 
-    With use_emulator = 1 only the shear calibration is sent. With
+    With use_emulator = 1 the shear calibration and source photo-z shifts
+    are sent; the point-mass term still reads the shifted source n(z). With
     external_nz_modeling the source n(z) array is also sent at every
     evaluation (comments in the body).
 
@@ -1299,26 +1300,20 @@ class _cosmolike_prototype_base(DataSetLikelihood):
 
         ci.set_source_sample(source_nz_local)
 
-        # The photo-z shifts still apply on top of the sent n(z); a user model
-        # that already includes them would skip this call.
-        ci.set_nuisance_shear_photoz(
-            bias=[
-                params.get(p,0)
-                for p in [survey+"_DZ_S"+str(i+1) for i in range(ntomo)]
-            ],
-        )
-      else:
-        ci.set_nuisance_shear_photoz(
-            bias=[
-                params.get(p,0)
-                for p in [survey+"_DZ_S"+str(i+1) for i in range(ntomo)]
-            ],
-        )
       ci.set_nuisance_ia(
           A1=[params.get(p,0) for p in [survey+"_A1_"+str(i+1) for i in range(ntomo)]],
           A2=[params.get(p,0) for p in [survey+"_A2_"+str(i+1) for i in range(ntomo)]],
           B_TA=[params.get(p,0) for p in [survey+"_BTA_"+str(i+1) for i in range(ntomo)]],
       )
+    # The point-mass term reads shifted source n(z) in every mode, including
+    # when an emulator supplies the data vector. A user function that models
+    # these shifts in its source n(z) would omit this call.
+    ci.set_nuisance_shear_photoz(
+        bias=[
+            params.get(p,0)
+            for p in [survey+"_DZ_S"+str(i+1) for i in range(ntomo)]
+        ],
+    )
 
   # ------------------------------------------------------------------------
   # ------------------------------------------------------------------------
