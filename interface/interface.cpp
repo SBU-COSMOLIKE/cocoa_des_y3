@@ -93,15 +93,6 @@ PYBIND11_MODULE(cosmolike_des_y3_interface, m)
       (py::arg("nlnk_internal") = 128).none(false)
     );
 
-  m.def("init_ntable_nm_internal",
-      &cosmolike_interface::init_ntable_nm_internal,
-      "Changes no result: the value is stored, but no table reads it. "
-      "sigma^2(M) comes from FFTLog at every mass node, so a "
-      "convergence test on this setting shows nothing. A call only "
-      "forces a rebuild of the tables",
-      (py::arg("nm_internal") = 192).none(false)
-    );
-
   m.def("init_ntable_halo_ia_lmax",
       &cosmolike_interface::init_ntable_halo_ia_lmax,
       "Highest multipole of the halo-model IA satellite profile: 2, 4 "
