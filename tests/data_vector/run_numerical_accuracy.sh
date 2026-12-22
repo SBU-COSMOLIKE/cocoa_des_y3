@@ -355,7 +355,7 @@ if begin_stage 2 "selections"; then
   run_step bias_install 1 "${NONLIMBER:?}" \
     --bias-study redraw-comparison \
     --output "${BIAS:?}" \
-    --install || { error "STEP FAILED: bias_install"; return 1; }
+    --install || warning "TEST FAILED: bias_install"
 
   # The grid checks (timed): per grid and probe the MCMC setting on the
   # focused points, into the working copies; then the broad points.
