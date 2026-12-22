@@ -297,6 +297,7 @@ RECORD_FILES = {
     "broad": os.path.join(
         TESTS_DIR,
         "data_vector",
+        "figures",
         "nonlimber_settings_scan.txt",
     ),
 }
