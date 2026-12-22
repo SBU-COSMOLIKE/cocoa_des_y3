@@ -636,7 +636,7 @@ def publish(kind, probe, run, published=None):
     check_replacement(
         project=PROJECT,
         source=run,
-        target=published.resolve(),
+        target=published,
     )
     # Step 2: the files, sorted so the record lists them in a fixed order
     files = []
