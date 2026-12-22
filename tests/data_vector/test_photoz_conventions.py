@@ -31,7 +31,7 @@ distance to the shipped data.
 
 Running everything in one process is the point, not a convenience:
 the n(z) table caches inside the compiled interface must notice a
-runtime flag change and rebuild. A stale cache would make every
+runtime flag change and rebuild. An out-of-date cache would make every
 delta exactly zero (the alternatives assert delta chi2 > 0), and the
 final return to the default must reproduce the first vector (the
 round-trip assertion), so a cache that over- or under-invalidates
