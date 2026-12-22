@@ -16,7 +16,6 @@ Maintainer modes:
                                   (--changed-rows: changed points only)
   --nmodels-focused example2 [--mpi]  add the 25 focused reference vectors
   --write-focused-draws example2  draw and pin the focused point table
-  --replace-nmodels-rows example2 replace broad rows outside SIGMA8_WINDOW
   --draw-nmodels-gaussians example2 draw Gaussian-prior columns
   --draw-nmodels-points example2  draw and pin the broad point table
   --write-baseline-yamls          create the baseline copies once

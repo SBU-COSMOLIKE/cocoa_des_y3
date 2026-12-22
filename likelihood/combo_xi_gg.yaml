@@ -99,10 +99,12 @@ adopt_limber_gs: 1
 # at all multipoles
 adopt_limber_gg: 0
 # include_HOD_GX: galaxy probes: 0 = perturbative bias, 1 = halo-model (HOD) galaxy
-# power (Limber only: adopt_limber_gg = adopt_limber_gs = 1)
+# power (Limber only: adopt_limber_gg = adopt_limber_gs = 1). 1 works only in a
+# script that calls ci.set_nuisance_hod: no yaml parameter sets the HOD
 include_HOD_GX: 0
 # include_halo_IA: 0 = the IA_model below, 1 = halo-model IA (Fortuna et al. 2021;
-# NLA only, Limber gs, include_HOD_GX = 0)
+# NLA only, Limber gs, include_HOD_GX = 0, no cluster or CMB lensing). 1 works only
+# in a script that calls ci.set_nuisance_ia_halo
 include_halo_IA: 0
 # nonlimber_lowrank_gg: non-Limber galaxy clustering method: 0 = FKEM (default),
 # 1 = low-rank. FKEM treats only the linear P(k) exactly and adds the nonlinear part
@@ -157,8 +159,8 @@ external_nz_modeling: 0
 
 # intrinsic alignments
 # the options below are used only when use_emulator: 0 or 2
-# IA_redshift_evolution: 0 = no IA, 1 = luminosity-function NLA amplitude (IA_NLA_LF),
-# 2 = one amplitude per source bin, 3 = power law in (1+z)
+# IA_redshift_evolution: 0 = no IA, 2 = one amplitude per source bin,
+# 3 = power law in (1+z)
 IA_redshift_evolution: 3
 # IA_model: 0 = NLA, 1 = TATT
 IA_model: 0
@@ -168,7 +170,8 @@ IA_code: 0
 
 # galaxy bias
 # the options below are used only when use_emulator: 0 or 2
-# bias_model: redshift evolution of [b1, b2, bs2, b3, bmag, bK] (see bias.c)
+# bias_model: redshift evolution of [b1, b2, bs2, b3, bmag, bK] (see bias.c);
+# with b1 code 3 or 4 the one-loop terms need bs2 code 1 or a free per-bin bs2
 bias_model: [0,0,0,1,0,0]
 
 # baryonic feedback
@@ -187,7 +190,8 @@ which_bsims_add_on_dv: "antilles-2"
 # create_baryon_pca: compute the baryon PCs from baryon_pca_select_sims and write them
 # to filename_baryon_pca
 create_baryon_pca: False
-# baryon_pca_select_sims: simulation scenarios the PCs are built from;
+# baryon_pca_select_sims: simulation scenarios the PCs are built from; root-a-b is
+# root-a to root-(b-1), so root-b is left out;
 # used only when create_baryon_pca: True
 baryon_pca_select_sims: "antilles-2-99/antilles-101-378/antilles-380-400"
 # filename_baryon_pca: where create_baryon_pca writes the PCs;

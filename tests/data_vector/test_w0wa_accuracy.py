@@ -81,9 +81,11 @@ the broad points, which also serves the postprocessing choice) come from
 the project's reference store, tests/data_vector/references/
 (shared_test_units.reference_store), when an entry with the same key
 exists: the same likelihood, the same full setting, the same points and
-the same computation identity (the source files of the computation and
-the prior and physics hash; not the candidate ladder and not the thread
-count). Otherwise --run computes them and writes the entries.
+the same prior and physics hash (not the candidate ladder and not the
+thread count). The source files are not in the key: after a change of
+the sources, an entry is reused only when a recorded one-row check
+(checks.json) passed under today's sources, and --run itself runs no
+such check. Otherwise --run computes them and writes the entries.
 --recompute-references computes every reference again. results.json
 lists each entry it used ('reference_store') and whether it was reused.
 

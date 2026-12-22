@@ -164,11 +164,12 @@ PM_FID = [DES_PM_1, DES_PM_2, DES_PM_3, DES_PM_4, DES_PM_5]
 # ----------------------------------------------------------------------
 # Per-notebook configuration
 # ----------------------------------------------------------------------
-# Every notebook mirrors its own yaml; the example yamls of this project
-# agree on every entry here (lmax = 50000 for the shear and the 3x2pt
-# notebooks alike), so configure() exists for per-notebook overrides the
-# same way it does in the other projects. _CONFIG is module-global state:
-# configure() changes it, and every later wrapper call reads it.
+# The notebooks share these values. lmax, the intrinsic-alignment model
+# and the multipole cap are those of EXAMPLE_EVALUATE1.yaml and
+# EXAMPLE_EVALUATE2.yaml. The early-exit tolerances are the core
+# defaults: likelihood/combo_3x2pt.yaml uses 0.001 for gg, and gs does
+# not act here, because adopt_limber_gs is 1. configure() changes
+# _CONFIG for the whole module.
 _CONFIG = {
     # Base early-exit tolerances; Fisher reads temporarily use zero.
     "nonlimber_tolerance_gg": 0.002,
@@ -230,7 +231,9 @@ def configure(**overrides):
 
     Every keyword must already exist in _CONFIG; an unknown name is
     almost always a typo, so it raises instead of being stored
-    silently.
+    silently. Options read by init_cosmolike (the dataset, the
+    intrinsic-alignment model and the Limber choices, for example) take
+    effect at the next init_cosmolike call.
 
     The endpoint can also change after initialization. Updating the compiled
     setting here makes the next prediction rebuild the affected projections,
@@ -336,7 +339,7 @@ def init_cosmolike(
         zmid_convention=int(_CONFIG["photoz_zmid_convention"]),
     )
     # init_fpt_internal_boost comes before the first init_accuracy_boost
-    # of the process, as in the likelihood: that call stores the
+    # after initial_setup, as in the likelihood: that call stores the
     # C-FAST-PT internal grid fraction (internal_accuracyboost) it finds
     # as the base every later call multiplies by the boost; called the
     # other way round, the base would be the C default 0.5 that
@@ -429,13 +432,8 @@ def _set_state(
     interface holds (a cosmic-shear wrapper never touches galaxy
     bias).
 
-    Two differences from the likelihood: the neutrino mass is not an
-    argument (the module constant mnu, 0.06 eV, is always used), and
-    set_cosmology receives neither omegab nor the cold dark matter +
-    baryon spectrum P_cb, so cosmolike holds Omega_b = 0 and no P_cb
-    table. The spectra and correlation functions of this module read
-    neither; a halo-model calculation would stop with an error, because
-    cosmolike's sigma2 refuses to run without P_cb.
+    The neutrino mass is not an argument: the module constant mnu
+    (0.06 eV) is always used.
 
     Arguments:
       omegam ... non_linear_emul = the cosmology and accuracy

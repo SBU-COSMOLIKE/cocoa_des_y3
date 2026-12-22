@@ -117,6 +117,9 @@ def with_omp_threads(fn):
 # (DES_M1, DES_DZ_S1, DES_B1_1, ...); the subclass modules import it too.
 survey = "DES"
 
+# id() of the likelihood object whose initialize ran ci.initial_setup last.
+# The compiled module holds one set of native state, so only that object
+# may compute or score a data vector; an older instance is refused.
 ACTIVE_LIKELIHOOD_ID = None
 
 
@@ -259,6 +262,10 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     self.cov_file = ini.relativeFileName('cov_file')
     self.mask_file = ini.relativeFileName('mask_file')
     self.source_file = ini.relativeFileName('nz_source_file')
+    # A source-only dataset may omit lens_ntomo and
+    # nz_lens_file: the bin count then reads 0, no lens file is opened, and
+    # the mask, data vector and covariance hold zero-length gs and gg
+    # blocks.
     self.lens_ntomo = ini.int("lens_ntomo", 0)
     self.lens_file = (ini.relativeFileName('nz_lens_file')
                       if self.lens_ntomo > 0 else "")
@@ -317,6 +324,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     # defaults, and each init_* call below sets one part of it.
     # init_binning: ntheta logarithmic angular bins between
     # theta_min_arcmin and theta_max_arcmin.
+    # This object takes the native state before initial_setup runs: if the
+    # setup fails halfway, an older instance is already refused.
     global ACTIVE_LIKELIHOOD_ID
     ACTIVE_LIKELIHOOD_ID = id(self)
     ci.initial_setup()
@@ -574,6 +583,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
             source_multihisto_file = self.source_file,
             source_ntomo = int(self.source_ntomo),
         )
+        # With lens_ntomo = 0, self.lens_nz is an empty (0, 0) array and
+        # no lens sample is declared.
         if self.lens_ntomo > 0:
           ci.init_lens_sample_size(int(self.lens_ntomo))
         ci.init_source_sample_size(int(self.source_ntomo))
@@ -1407,7 +1418,13 @@ class _cosmolike_prototype_base(DataSetLikelihood):
 
     Arguments:
       datavector = theory vector t at full length (900), masked entries zero.
+
+    Raises:
+      LoggedError when another likelihood instance ran initialize after
+      this one (the compiled module holds one set of native state).
     """
+    # A shared test may call this through the class with self = None; the
+    # ownership check applies only to a real instance.
     if self is not None and ACTIVE_LIKELIHOOD_ID != id(self):
       raise LoggedError(
           self.log,
@@ -1450,7 +1467,13 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     Returns:
       numpy array [900]: the full DES data vector, with the masked entries
       and the blocks the probe does not compute set to zero.
+
+    Raises:
+      LoggedError when another likelihood instance ran initialize after
+      this one (the compiled module holds one set of native state).
     """
+    # A shared test may call this through the class with self = None; the
+    # ownership check applies only to a real instance.
     if self is not None and ACTIVE_LIKELIHOOD_ID != id(self):
       raise LoggedError(
           self.log,

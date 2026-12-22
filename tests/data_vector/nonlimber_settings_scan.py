@@ -148,8 +148,10 @@ it does not depend on the MCMC setting the scan selects. It is kept in
 the project's reference store, tests/data_vector/references/
 (shared_test_units.reference_store): one entry per sample, keyed by the
 example's likelihood, the full resolved setting of the reference, the
-points and the computation identity (the source files of the computation
-and the model physics). When the entry exists the scan reuses it and
+points and the model physics. The source files are not in the key: after
+a change of the sources, the scan reuses an entry only when a recorded
+one-row check (checks.json) passed under today's sources; the scan runs
+no such check itself. When the entry exists the scan reuses it and
 skips the reference row (its time is then reported as stored, not
 measured); otherwise the scan computes the row and writes the entry.
 --recompute-references computes it again. The record lists the entry and
