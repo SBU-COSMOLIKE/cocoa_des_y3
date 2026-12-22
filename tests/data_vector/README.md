@@ -1485,8 +1485,8 @@ cosmologies.
 
 | Probe | Gravity-only HMCode2020 Δχ², median (range) | HMCode2020 with feedback Δχ², median (range) |
 | --- | ---: | ---: |
-| Cosmic shear | 0.40 (0.013–1.07) | 0.68 (0.10–1.50) |
-| 3×2pt | 3.99 (0.20–11.7) | 3.78 (0.52–11.0) |
+| Cosmic shear | 0.40 (0.013–1.08) | 0.68 (0.10–1.52) |
+| 3×2pt | 3.78 (0.24–11.60) | 3.80 (0.64–11.20) |
 
 ![Distances from the EuclidEmulator2 prediction across ten cosmologies](figures/hmcode2020_vs_ee2.png)
 
