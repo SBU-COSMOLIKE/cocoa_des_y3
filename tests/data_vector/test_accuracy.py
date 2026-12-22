@@ -457,8 +457,8 @@ install_native = study.install_native
 check_reference_store = study.check_reference_store
 select_focused_native = study.select_focused_native
 apply_focused_native = study.apply_focused_native
-test_focused_native_accuracy = study.test_focused_native_accuracy
-test_native_cost_search = study.test_native_cost_search
+test_focused_native_accuracy, test_native_cost_search = (
+    native_accuracy.native_pytest_functions(study))
 test_native_cost_ranking = native_accuracy.test_native_cost_ranking
 COST_POINT_RULES = native_accuracy.COST_POINT_RULES
 
