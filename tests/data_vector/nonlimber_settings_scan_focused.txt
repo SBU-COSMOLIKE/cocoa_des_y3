@@ -2,7 +2,7 @@
 # this scan chooses the MCMC setting the class yamls ship (--apply-selection writes it); every row is eligible
 # script: tests/data_vector/nonlimber_settings_scan.py
 # configuration: tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml, the N-random-models example as that check evaluates it
-# points: tests/nmodels_focused_example2.npz (sha256 2e98ce4765efce6ff61f0e12704382bba5568086ed486d52078adcf71773ef5b), 25 points: 25 drawn, 0 held
+# points: tests/nmodels_focused_example2.npz (sha256 081993404372d0693c0add130b1892485ae7b96f74ea50c85e1d74bb8af9f9bd), 25 points: 25 drawn, 0 held
 # CAMB: halofit_version mead2020, nnu 3.046, standard_neutrino_neff 3.046, AccuracyBoost 1.05, k_per_logint 10, kmax 10.0, N_eff applied 3.046
 # likelihood before the trial setters: accuracyboost 1.0, integration_accuracy 0, nonlimber_accuracyboost 1.0, adopt_limber_gg 0, adopt_limber_gs 1, nonlimber_lowrank_gg 0, lmax_nonlimber 225, nonlimber_tolerance_gs 0.01, nonlimber_tolerance_gg 0.002
 # threads: 5 OpenMP per process, 18 process(es)
