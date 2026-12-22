@@ -620,6 +620,13 @@ def publish(kind, probe, run, published=None):
     if published is None:
         published = Path(u.test_output(PUBLISH_FOLDERS[kind].format(probe=probe)))
     published = Path(published)
+    from shared_test_units.publication_guard import check_replacement
+
+    check_replacement(
+        project=PROJECT,
+        source=run,
+        target=published.resolve(),
+    )
     # Step 2: the files, sorted so the record lists them in a fixed order
     files = []
     for path in sorted(run.rglob("*")):
@@ -660,8 +667,8 @@ def publish(kind, probe, run, published=None):
     published.mkdir(parents=True, exist_ok=True)
     (published / PUBLISH_RECORD).write_text("\n".join(lines) + "\n")
     if "fom" == kind:
-        # the receipt of the screen: run_end_to_end.sh reruns the screen
-        # only when a part differs from today's (check-receipt)
+        # the receipt of the screen: the digests of its inputs and sources at
+        # publication; check-receipt compares them with today's files
         import json
 
         parts = fom_receipt_parts(probe=probe)
@@ -707,6 +714,9 @@ def publish_run(run):
         raise ValueError(f"{run} has no tests/ folder; it is not a run folder of "
                          "run_end_to_end.sh")
     require_current_record(project=PROJECT, run=run)
+    from shared_test_units.publication_guard import changed_paths
+
+    changed = changed_paths(project=PROJECT, run=run)
     # Step 1: the reference store
     store = Path(reference_store.STORE_SUBFOLDER)
     copied = 0
@@ -731,6 +741,8 @@ def publish_run(run):
                 or ".DS_Store" == path.name):
             continue
         target = TESTS / relative
+        if str(Path("tests") / relative) not in changed:
+            continue
         if target.is_file() and filecmp.cmp(path, target, shallow=False):
             continue
         target.parent.mkdir(parents=True, exist_ok=True)

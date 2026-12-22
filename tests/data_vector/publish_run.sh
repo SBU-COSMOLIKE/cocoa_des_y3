@@ -92,6 +92,10 @@ TESTS_DIR="${PROJECT_DIR:?}/tests"
 PYTHON="${ROOTDIR:?}/.local/bin/python"
 
 # the records, figures and reference-store entries of the run
+"${PYTHON:?}" "${ROOTDIR:?}/external_modules/code/cosmolike_core/shared_test_units/publication_guard.py" \
+  check "${PROJECT_DIR:?}" "${RUN_DIR:?}" \
+  || { error "PUBLICATION CONFLICT ${RUN_DIR}"; return 1; }
+
 "${PYTHON:?}" "${TESTS_DIR:?}/fisher_region.py" publish \
   --kind run \
   --run "${RUN_DIR:?}" || { error "PUBLISH ${RUN_DIR}"; return 1; }
@@ -125,8 +129,9 @@ done
 
 # the working yamls hold the settings the run selected; "folder/." copies
 # what the folder holds, not the folder itself
-cp -R "${RUN_DIR:?}/yamls/." "${TESTS_DIR:?}/baseline_yamls/" \
-  || { error "CP FOLDER ${RUN_DIR}/yamls on baseline_yamls"; return 1; }
+"${PYTHON:?}" "${ROOTDIR:?}/external_modules/code/cosmolike_core/shared_test_units/publication_guard.py" \
+  publish-yamls "${PROJECT_DIR:?}" "${RUN_DIR:?}" \
+  || { error "PUBLISH YAMLS ${RUN_DIR}"; return 1; }
 
 # git status --short lists the changed files, one per line
 git -C "${PROJECT_DIR:?}" status --short tests \
