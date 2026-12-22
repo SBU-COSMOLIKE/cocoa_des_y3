@@ -222,6 +222,7 @@ _CONFIG = {
 # filled by init_cosmolike: the HDF5 file with every hydro simulation
 # used by init_baryons_contamination
 allsims = None
+_DATA_BINNING = None
 
 
 def configure(**overrides):
@@ -300,10 +301,15 @@ def init_cosmolike(
       replaces the compiled interface's global state and sets this
       module's allsims to the hydro-simulation file of the dataset.
     """
-    global allsims
+    global allsims, _DATA_BINNING
     if lmax is None:
         lmax = _CONFIG["lmax"]
     ini = IniFile(os.path.normpath(os.path.join(_CONFIG["path"], _CONFIG["data_file"])))
+    _DATA_BINNING = (
+        int(ini.int("n_theta")),
+        ini.float("theta_min_arcmin"),
+        ini.float("theta_max_arcmin"),
+    )
     allsims = ini.relativeFileName('all_sims_hdf5_file')
     ci.initial_setup()
     ci.init_nonlimber_zmax(zmax=float(_CONFIG["nonlimber_zmax"]))
@@ -395,7 +401,7 @@ def _set_state(
     CLAccuracyBoost,         # CosmoLike table-density multiplier
     CLIntegrationAccuracy,   # CosmoLike integration-accuracy level
     non_linear_emul,         # nonlinear P(k): 1 = EE2, 2 = halofit
-    binning=None,            # (ntheta, theta_min, theta_max); None keeps binning
+    binning=None,            # (ntheta, theta_min, theta_max) or None for dataset bins
     M=None,                  # shear calibration m per source bin; None skips
     shear_photoz_bias=None,  # source photo-z shifts per bin; None skips
     A1=None,                 # IA amplitude slots; None skips the IA setter
@@ -437,7 +443,7 @@ def _set_state(
                  (kmax in 1/Mpc; see its docstring for the grids).
       binning  = (ntheta, theta_min_arcmin, theta_max_arcmin) to
                  re-run init_binning (the real-space wrappers), or
-                 None to keep the current binning.
+                 None for the loaded dataset's binning.
       M, shear_photoz_bias, A1, A2, BTA = shear nuisance vectors
                  (M and the photo-z shifts gate the shear setters;
                  A1 gates the IA setter).
@@ -502,11 +508,13 @@ def _set_state(
         integration_accuracy=int(CLIntegrationAccuracy),
         internal_accuracyboost=_CONFIG["internal_accuracyboost"],
     )
+    if binning is None:
+        binning = _DATA_BINNING
     if binning is not None:
         ci.init_binning(
-            int(binning[0]),
-            binning[1],
-            binning[2],
+            ntheta_bins=int(binning[0]),
+            theta_min_arcmin=binning[1],
+            theta_max_arcmin=binning[2],
         )
     if B1 is not None:
         ci.init_bias(bias_model=_CONFIG["bias_model"])
@@ -1726,16 +1734,16 @@ FISHER_3X2PT_PARAM_LABELS = FISHER_PARAM_LABELS + [
 # {index: (min, max)}, the prior ranges of the example yaml files for
 # the cosmological parameters, the ones the notebooks draw (indices 0-6,
 # the same in both layouts). wa has no entry: the yamls bound w0 + wa
-# (-5 to -0.01), not wa itself. cnu.plot_Fisher reads the keys as
+# (-3 to -0.4), not wa itself. cnu.plot_Fisher reads the keys as
 # positions in its select list, so the dictionary holds only entries
 # that a select starting with 0, 1, ..., 6 reaches.
 FISHER_FLAT_PRIORS = {
-    0: (0.5, 5),
-    1: (0.87, 1.07),
-    2: (55.0, 91.0),
+    0: (1.0, 3.5),
+    1: (0.89, 1.04),
+    2: (55.0, 85.0),
     3: (0.03, 0.07),
-    4: (0.1, 0.9),
-    5: (-3.0, -0.01),
+    4: (0.2, 0.475),
+    5: (-2.0, -0.01),
 }
 
 # Gaussian priors on the calibration nuisances, (index: (mean, sigma)),
@@ -2132,9 +2140,9 @@ def get_ddv_dkit(
 ):
     """Return the derivative of get_dv via derivkit (cnu.get_ddv_dkit).
 
-    derivkit (an optional package) fits polynomials through adaptively
-    chosen get_dv evaluations and differentiates the fit, which is less
-    sensitive to numerical noise than a fixed-step stencil.
+    derivkit fits a straight line through samples near the fiducial
+    point. Its steps can be too small for a parameter whose fiducial is
+    zero; see cnu.get_ddv_dkit before using such a derivative.
 
     Arguments:
       index         = position of the parameter in the FISHER_PARAM_NAMES order.
@@ -2411,11 +2419,12 @@ def compute_probes(
     )
     # the binning of the loaded data vector: the real-space wrappers may
     # have left another one
-    ci.init_binning(
-        int(_CONFIG["ntheta"]),
-        _CONFIG["theta_min_arcmin"],
-        _CONFIG["theta_max_arcmin"],
-    )
+    if _DATA_BINNING is not None:
+        ci.init_binning(
+            ntheta_bins=_DATA_BINNING[0],
+            theta_min_arcmin=_DATA_BINNING[1],
+            theta_max_arcmin=_DATA_BINNING[2],
+        )
     ci.init_bias(bias_model=_CONFIG["bias_model"])
     ci.set_cosmology(
         omegam=omegam,
