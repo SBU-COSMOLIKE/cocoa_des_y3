@@ -722,7 +722,7 @@ def publish(kind, probe, run, published=None):
 FOM_RECEIPT = "receipt.json"
 
 
-def publish_run(run):
+def publish_run(run, accept_failed=()):
     """Copy the published files of a finished test run into tests/ (developer step).
 
     The run's reference-store entries go into the committed store, and the
@@ -750,6 +750,9 @@ def publish_run(run):
     if not source.is_dir():
         raise ValueError(f"{run} has no tests/ folder; it is not a run folder of "
                          "run_end_to_end.sh")
+    from shared_test_units import publication_guard
+    publication_guard.check_run_complete(project=PROJECT, run=run,
+                                         accept_failed=accept_failed)
     require_current_record(project=PROJECT, run=run)
     from shared_test_units.publication_guard import changed_paths
 
@@ -1005,7 +1008,11 @@ def main():
     parser.add_argument("--published", type=Path,
                         help="publish: destination folder instead of the "
                              "project's (dry runs)")
+    parser.add_argument("--accept-failed", action="append", default=[],
+                        metavar="STEP")
     args = parser.parse_args()
+    if args.accept_failed and (args.mode != "publish" or args.kind != "run"):
+        parser.error("--accept-failed requires publish --kind run.")
     if args.mpi and "draw" != args.mode:
         parser.error("--mpi belongs to draw; compute uses --launcher.")
 
@@ -1066,7 +1073,7 @@ def main():
     if "publish" == args.mode and "run" == args.kind:
         if args.run is None or args.published is not None:
             parser.error("publish --kind run needs --run RUN_FOLDER and no --published.")
-        raise SystemExit(publish_run(args.run))
+        raise SystemExit(publish_run(args.run, accept_failed=args.accept_failed))
     if "publish" == args.mode:
         if args.kind not in ("e5", "fom") or args.run is None:
             parser.error("publish needs --kind e5 or fom, --probe and --run.")

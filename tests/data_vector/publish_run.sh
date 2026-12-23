@@ -38,12 +38,12 @@ fi
 
 # unset_env_vars: forget the variables this script defines
 unset_env_vars () {
-  unset -v RUN_DIR TESTS_DIR PYTHON PROBE
+  unset -v RUN_DIR TESTS_DIR PYTHON PROBE PUBLISH_ARGS
 }
 
 # unset_env_funcs: forget the functions this script defines
 unset_env_funcs () {
-  unset -f error unset_env_vars unset_env_funcs
+  unset -f error read_options unset_env_vars unset_env_funcs
 }
 
 # unset_all: the full cleanup
@@ -68,13 +68,43 @@ error () {
 
 unset_env_vars || return 1
 
-# ${1:-} is the first argument of source (empty when none is given)
-RUN_DIR="${1:-}"
+read_options () {
+  local value have_run=0
+  RUN_DIR=""
+  PUBLISH_ARGS=()
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --accept-failed)
+        if [ "$#" -lt 2 ]; then
+          error "MISSING --accept-failed STEP"; return 1
+        fi
+        shift
+        value="$1"
+        ;;
+      --accept-failed=*) value="${1#--accept-failed=}" ;;
+      --*|-*) error "UNKNOWN OPTION: $1"; return 1 ;;
+      *)
+        if [ "$have_run" -ne 0 ]; then
+          error "EXTRA RUN FOLDER: $1"; return 1
+        fi
+        RUN_DIR="$1"
+        have_run=1
+        shift
+        continue
+        ;;
+    esac
+    case "$value" in
+      ""|-*) error "INVALID --accept-failed STEP: $value"; return 1 ;;
+    esac
+    PUBLISH_ARGS+=(--accept-failed "$value")
+    shift
+  done
+  if [ -z "$RUN_DIR" ]; then
+    error "NO RUN FOLDER GIVEN"; return 1
+  fi
+}
 
-if [ -z "${RUN_DIR}" ]; then
-  error "NO RUN FOLDER GIVEN"
-  return 1
-fi
+read_options "$@" || return 1
 
 # a run folder of run_end_to_end.sh holds tests/ (the records) and yamls/
 if [ ! -d "${RUN_DIR:?}/tests" ]; then
@@ -93,12 +123,13 @@ PYTHON="${ROOTDIR:?}/.local/bin/python"
 
 # the records, figures and reference-store entries of the run
 "${PYTHON:?}" "${ROOTDIR:?}/external_modules/code/cosmolike_core/shared_test_units/publication_guard.py" \
-  check "${PROJECT_DIR:?}" "${RUN_DIR:?}" \
-  || { error "PUBLICATION CONFLICT ${RUN_DIR}"; return 1; }
+  check "${PROJECT_DIR:?}" "${RUN_DIR:?}" "${PUBLISH_ARGS[@]+"${PUBLISH_ARGS[@]}"}" \
+  || { error "PUBLICATION CHECK ${RUN_DIR}"; return 1; }
 
 "${PYTHON:?}" "${TESTS_DIR:?}/fisher_region.py" publish \
   --kind run \
-  --run "${RUN_DIR:?}" || { error "PUBLISH ${RUN_DIR}"; return 1; }
+  --run "${RUN_DIR:?}" "${PUBLISH_ARGS[@]+"${PUBLISH_ARGS[@]}"}" \
+  || { error "PUBLISH ${RUN_DIR}"; return 1; }
 
 # The records of the hybrid-emulator test and of the FoM screens stay in
 # their own run folders (RUN/e5_<probe>, RUN/fom_<probe>); no later step
@@ -130,7 +161,7 @@ done
 # the working yamls hold the settings the run selected; "folder/." copies
 # what the folder holds, not the folder itself
 "${PYTHON:?}" "${ROOTDIR:?}/external_modules/code/cosmolike_core/shared_test_units/publication_guard.py" \
-  publish-yamls "${PROJECT_DIR:?}" "${RUN_DIR:?}" \
+  publish-yamls "${PROJECT_DIR:?}" "${RUN_DIR:?}" "${PUBLISH_ARGS[@]+"${PUBLISH_ARGS[@]}"}" \
   || { error "PUBLISH YAMLS ${RUN_DIR}"; return 1; }
 
 # git status --short lists the changed files, one per line
