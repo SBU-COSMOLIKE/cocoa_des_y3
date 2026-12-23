@@ -332,7 +332,8 @@ def mcmc_support_hash(probe, mcmc=None):
                  'nonlimber_accuracyboost', 'nonlimber_tolerance_gg', 'nonlimber_tolerance_gs',
                  'lmax_nonlimber', 'lmax', 'kmax_boltzmann', 'pk_z_refinement',
                  'pk_k_refinement', 'fastpt_refinement', 'lensing_efficiency_refinement',
-                 'nonlimber_zmax', 'speed', 'debug', 'print_datavector', 'print_datavector_file')
+                 'nonlimber_zmax', 'skip_unused_cb_power', 'speed', 'debug',
+                 'print_datavector', 'print_datavector_file')
     for name in numerical:
         options.pop(name, None)
     theory = copy.deepcopy(current['theory'])
