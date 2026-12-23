@@ -28,6 +28,7 @@ if [ -z "${RUN_DIR:-}" ]; then
   pfail 'RUN_DIR'
   return 1
 fi
+source "${CORE_DIR:?}/shared_test_units/archive_incomplete_step.sh" || return 1
 
 # the scripts the steps of this part run
 GENERATE="${TESTS_DIR:?}/generate_frozen_reference.py"
@@ -84,6 +85,7 @@ if begin_stage 1 "samples"; then
 
     # BIND_NONE=1: this step starts its own mpirun (--launcher); its
     # ranks must not be squeezed onto the cores of this one-rank launch
+    archive_incomplete_step fisher_summary_nmodels "${RUN_DIR:?}/fisher_nmodels" || return 1
     BIND_NONE=1 run_step fisher_summary_nmodels \
       1 "${REGION:?}" compute \
       --kind nmodels \
@@ -96,6 +98,7 @@ if begin_stage 1 "samples"; then
 
       # BIND_NONE=1: this step starts its own mpirun (--launcher); its
       # ranks must not be squeezed onto the cores of this one-rank launch
+      archive_incomplete_step "fisher_summary_emulator_${PROBE:?}" "${RUN_DIR:?}/fisher_e5_${PROBE:?}" || return 1
       BIND_NONE=1 run_step "fisher_summary_emulator_${PROBE:?}" \
         1 "${REGION:?}" compute \
         --kind e5 \
@@ -205,6 +208,7 @@ if begin_stage 2 "selections"; then
   # the native scan: the postprocessing setting at the broad points (timed)
   STEP_THREADS="${TIMING_THREADS:?}"
 
+  invalidate_if_incomplete integration_install integration_scan || return 1
   run_step integration_scan \
     "${RANKS:?}" "${ACCURACY:?}" \
     --native-mpi \
@@ -217,6 +221,7 @@ if begin_stage 2 "selections"; then
 
   # the non-Limber scan at the broad points: the postprocessing choice
   # among the rows at least as strict as the MCMC default
+  invalidate_if_incomplete nonlimber_install nonlimber_scan || return 1
   run_step nonlimber_scan "${RANKS:?}" "${SCAN:?}" \
     --mpi \
     --bank broad \
@@ -234,6 +239,7 @@ if begin_stage 2 "selections"; then
 
   LIMBER_OUT="${RUN_DIR:?}/nonlimber_limber_scan"
 
+  invalidate_if_incomplete nonlimber_limber_install nonlimber_limber_focused nonlimber_limber_broad || return 1
   run_step nonlimber_limber_focused "${RANKS:?}" "${LIMBER:?}" \
     --mpi \
     --bank focused \
@@ -265,7 +271,7 @@ if begin_stage 2 "selections"; then
     --mpi \
     --bank focused \
     --output-dir "${RUN_FIGURES_DIR:?}" \
-    ${RECOMPUTE_OPTION} || warning "TEST FAILED: nonlimber_boost_focused"
+    ${RECOMPUTE_OPTION} || { error "STEP FAILED: nonlimber_boost_focused"; return 1; }
 
   run_step nonlimber_boost_default 1 "${BOOST:?}" \
     --apply-selection "${RUN_FIGURES_DIR:?}/nonlimber_boost_scan_focused.txt" \
@@ -284,6 +290,11 @@ if begin_stage 2 "selections"; then
   STEP_THREADS="${THREADS:?}"
 
   BIAS="${RUN_DIR:?}/nonlimber_bias225"
+  if [ "${WITH_FISHER}" = 1 ]; then
+    invalidate_if_incomplete bias_install bias_preflight bias_steps bias_fisher bias_points bias_contours bias_windows bias_compare bias_radial || return 1
+  else
+    invalidate_if_incomplete bias_install bias_points bias_windows bias_compare bias_radial || return 1
+  fi
 
   if [ "${WITH_FISHER}" = 1 ]; then
 
@@ -391,6 +402,8 @@ if begin_stage 2 "selections"; then
 
     for PROBE in shear 3x2pt; do
 
+      invalidate_if_incomplete grid_install "grid_broad_${EFFECT:?}_${PROBE:?}" || return 1
+      invalidate_if_incomplete grid_plot "grid_broad_${EFFECT:?}_${PROBE:?}" || return 1
       run_step "grid_broad_${EFFECT:?}_${PROBE:?}" \
         "${RANKS:?}" "${GRID:?}" \
         --mpi \

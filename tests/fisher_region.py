@@ -631,14 +631,8 @@ def publish(kind, probe, run, published=None):
     if published is None:
         published = Path(u.test_output(PUBLISH_FOLDERS[kind].format(probe=probe)))
     published = Path(published)
-    from shared_test_units.publication_guard import check_replacement
-
-    check_replacement(
-        project=PROJECT,
-        source=run,
-        target=published,
-    )
-    # Step 2: the files, sorted so the record lists them in a fixed order
+    # List and hash the exact files before the replacement guard. A retry
+    # may already have this run's deterministic provenance and receipt.
     files = []
     for path in sorted(run.rglob("*")):
         if not path.is_file() or path.suffix not in PUBLISH_SUFFIXES:
@@ -648,6 +642,29 @@ def publish(kind, probe, run, published=None):
                 f"{path} has {path.stat().st_size} bytes, above "
                 f"{PUBLISH_LARGEST_FILE}; publish copies small text records only.")
         files.append(path)
+    lines = [
+        f"kind {kind}",
+        f"probe {probe}",
+        f"run {cocoa_relative_path(path=run, tests_dir=TESTS)}",
+    ]
+    for path in files:
+        lines.append(f"{u.sha256_of(path)}  {path.relative_to(run)}")
+    record_bytes = ("\n".join(lines) + "\n").encode()
+    expected_files = {PUBLISH_RECORD: record_bytes}
+    if "fom" == kind:
+        import json
+
+        receipt_bytes = (json.dumps({"parts": fom_receipt_parts(probe=probe)},
+                                    indent=2, sort_keys=True) + "\n").encode()
+        expected_files[FOM_RECEIPT] = receipt_bytes
+    from shared_test_units.publication_guard import check_replacement
+
+    check_replacement(
+        project=PROJECT,
+        source=run,
+        target=published,
+        expected_files=expected_files,
+    )
     # Step 3: the old folder, compared before it is replaced
     old = {}
     if published.exists():
@@ -662,11 +679,6 @@ def publish(kind, probe, run, published=None):
                 old[str(path.relative_to(published))] = path.read_bytes()
         shutil.rmtree(published)
     # Step 4: the copies and the record
-    lines = [
-        f"kind {kind}",
-        f"probe {probe}",
-        f"run {cocoa_relative_path(path=run, tests_dir=TESTS)}",
-    ]
     new = {}
     for path in files:
         relative = path.relative_to(run)
@@ -674,17 +686,12 @@ def publish(kind, probe, run, published=None):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, target)
         new[str(relative)] = path.read_bytes()
-        lines.append(f"{u.sha256_of(target)}  {relative}")
     published.mkdir(parents=True, exist_ok=True)
-    (published / PUBLISH_RECORD).write_text("\n".join(lines) + "\n")
+    (published / PUBLISH_RECORD).write_bytes(record_bytes)
     if "fom" == kind:
         # the receipt of the screen: the digests of its inputs and sources at
         # publication; check-receipt compares them with today's files
-        import json
-
-        parts = fom_receipt_parts(probe=probe)
-        (published / FOM_RECEIPT).write_text(
-            json.dumps({"parts": parts}, indent=2, sort_keys=True) + "\n")
+        (published / FOM_RECEIPT).write_bytes(receipt_bytes)
     state = "unchanged"
     if old != new:
         state = "CHANGED"

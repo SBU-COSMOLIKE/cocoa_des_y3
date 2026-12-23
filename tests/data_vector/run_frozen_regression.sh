@@ -61,6 +61,9 @@ if begin_stage 3 "fiducial checks"; then
   #     with it    -> RUN/tests/data_vector/figures/fastpt_grid_comparison.json
   #     without it -> RUN/test_records/fastpt_grid_comparison.json
   #     plot_fastpt (stage 9) reads the first one.
+  if step_done nonlinear_figure && ! step_done fiducial_pytest; then
+    echo "nonlinear_figure 0" >> "${PROGRESS:?}" || { error "WRITE ${PROGRESS}"; return 1; }
+  fi
   run_step fiducial_pytest "${RANKS:?}" -m pytest \
     --mpi-classes \
     -o addopts= \
