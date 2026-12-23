@@ -228,6 +228,22 @@ row identities, and the [forecast test](test_forecast.py) runs the
 project forecast check of the Cosmolike Core README with the DES Y3
 covariance adapter.
 
+The mask test file also holds two amplitude checks. Each compares the
+assembled covariance with an independent assembly of the same terms: the
+Gaussian term (G), the super-sample covariance (SSC) and the connected
+non-Gaussian term (cNG).
+
+- `test_assembled_survey_amplitudes`: a synthetic two-bin survey through
+  the compiled interface, in Fourier and real space. G, SSC, cNG, the
+  total, the signal and, in real space, the pair area of each angular
+  bin, which normalizes the noise term, must agree.
+- `test_project_fourier_forecast_area_and_signal`: the DES Y3 adapter
+  ([des_y3_covariance.py](../../covariance/des_y3_covariance.py)).
+  Its forecast area must equal 4143 deg² to a relative $`10^{-12}`$, and
+  the band-averaged signal and the Gaussian term of a cosmic-shear, a
+  galaxy–shear and a galaxy-clustering row must match the closed
+  formulas.
+
 ## Reading a run and resuming it <a name="records"></a>
 
 Each run keeps its records in `chains/covariance_tests/<run>`. The tables

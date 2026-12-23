@@ -57,6 +57,14 @@ Modes (run from the activated Cocoa/ folder):
              Results stay in --output. --install copies the summary into
              tests/fisher_reference/ and writes its pin (then run draw);
              without it no committed file changes.
+             A complete e5 or nmodels result whose 1% FoM verdict fails
+             (every file written, a failed verdict in fom_accuracy.tsv;
+             shared_test_units/fisher_failure.py):
+               - in a test run (COCOA_TEST_RUN set), --install still writes
+                 the summary into the run's copy, RUN/tests/, and the
+                 command then exits with status 1;
+               - otherwise the command exits with the failed status before
+                 --install, so no committed file changes.
 
   summarize  write the N-models summary of an existing Fisher archive, and
              its Omega_m-10^9 A_s contours (write_focused_contours):
@@ -179,6 +187,11 @@ def run_existing(arguments, launcher, failed_output=None, failed_kind="contours"
       arguments = list of command-line arguments of check_fom_convergence.py.
       launcher  = MPI launcher text (for example "mpirun -n 2 --bind-to none"), or None
                   for one process.
+      failed_output = the route's --output folder, or None: no failure is returned.
+      failed_kind   = "contours" (e5: also needs reference/) or "nmodels".
+
+    Returns:
+      the route's exit status: 0, or nonzero for a complete failed FoM verdict.
 
     A complete failed FoM verdict is returned only inside COCOA_TEST_RUN,
     so compute can install the run-local reference before exiting nonzero.

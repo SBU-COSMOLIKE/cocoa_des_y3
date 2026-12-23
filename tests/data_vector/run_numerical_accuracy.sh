@@ -76,6 +76,9 @@ if begin_stage 1 "samples"; then
   #                            of an unfinished step to RUN/incomplete/
   #   invalidate_if_incomplete (stage 2) marks a finished step to run
   #                            again when a step it reads is unfinished
+  # fisher_resume.sh holds run_fisher_step, which starts every Fisher
+  # summary of this stage: it reuses a complete output with a failed FoM
+  # verdict, and otherwise calls archive_incomplete_step before run_step.
   source "${CORE_DIR:?}/shared_test_units/archive_incomplete_step.sh" || return 1
   source "${CORE_DIR:?}/shared_test_units/fisher_resume.sh" || return 1
 
@@ -95,10 +98,18 @@ if begin_stage 1 "samples"; then
     # ranks must not be squeezed onto the cores of this one-rank launch
     #
     # fisher_region.py refuses an output folder that is not empty. On
-    # resume, an unfinished step may have left a partial folder: it moves
-    # to RUN/incomplete/<step>_<YYYYMMDDTHHMMSS>, outside everything
-    # publish_run.sh copies, and the step starts again in an empty folder.
-    # A finished step and its folder stay as they are.
+    # resume, run_fisher_step looks at the folder of an unfinished step:
+    #   - complete, with a failed 1% FoM verdict in fisher/fom_accuracy.tsv
+    #     (the nmodels kind writes no reference/ folder): the folder stays
+    #     and is not computed again; the step warns and stays unfinished,
+    #     so the run ends with status 1;
+    #   - any other folder: it moves to
+    #     RUN/incomplete/<step>_<YYYYMMDDTHHMMSS>, outside everything
+    #     publish_run.sh copies, and the step starts again in an empty
+    #     folder.
+    # A finished step and its folder stay as they are. In a run (with
+    # COCOA_TEST_RUN), --install still writes a complete failed summary
+    # into RUN/tests/ before fisher_region.py exits with status 1.
     BIND_NONE=1 run_fisher_step fisher_summary_nmodels "${RUN_DIR:?}/fisher_nmodels" nmodels \
       1 "${REGION:?}" compute \
       --kind nmodels \
@@ -485,6 +496,9 @@ if begin_stage 4 "N-random-models check"; then
     --mpi || { error "STEP FAILED: nmodels_frozen"; return 1; }
 
   # DES Y3 publishes the 50- and 75-row score tables directly in data_vector/.
+  # This step is a test: the check writes its figure, distances and focused
+  # MCMC vectors before it applies the focused limit, so a failure only
+  # warns, the later stages run and the run ends with status 1.
   COCOA_ACCURACY_NMODELS_FIGURES="${RUN_DATA_VECTOR_DIR:?}" \
     run_step nmodels "${RANKS:?}" -m pytest \
     --mpi-nmodels \

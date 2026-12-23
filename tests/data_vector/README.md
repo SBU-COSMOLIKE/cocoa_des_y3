@@ -217,9 +217,24 @@ DES Y3 they run these scripts:
 - **Stage 9**: the figures (the `plot_*.py` scripts).
 
 With `--with-fisher`, [run_fisher_summaries.sh](run_fisher_summaries.sh)
-also computes the Fisher summaries of cosmic shear with both alignment
-models and of 3×2pt with NLA; the N-random-models summary covers 3×2pt
-with TATT. The 2×2pt accuracy checks use their own mask and the 3×2pt
+also computes the ΛCDM Fisher summaries of cosmic shear with both
+alignment models and of 3×2pt with NLA; the N-random-models summary
+covers 3×2pt with TATT. Each summary reads the run's working copy of its
+example, `<run>/yamls/EXAMPLE_EVALUATE<N>.yaml`, and writes into
+`survey_fisher/<label>/fom_summary/` of the run folder:
+
+- `shear_tatt`: cosmic shear with TATT, example 1;
+- `shear_nla`: cosmic shear with NLA, example 5;
+- `3x2pt_nla`: 3×2pt with NLA, example 6.
+
+The runner passes the working copy as an absolute path, because the
+Fisher route reads a relative `--configuration` from the project folder,
+not from the run folder. Examples 5 and 6 are w0wa examples with NLA;
+`--lcdm` fixes $`w_0=-1`$ and $`w_a=0`$ in the Fisher calculation. The
+ΛCDM selections never write the working copies of examples 5 and 6, so
+example 5 keeps its `integration_accuracy: 1`.
+
+The 2×2pt accuracy checks use their own mask and the 3×2pt
 settings. Run the grid checks of stage 2 with the commands of the
 shared test units README of Cosmolike Core, section "Running the grid
 checks", with `COCOA_PROJECT=des_y3`.
@@ -229,11 +244,22 @@ again (the shared FAQ "How do I resume a run or repeat a step?"). In
 DES Y3 it also handles the outputs of interrupted steps and the
 finished steps that read them:
 
-- **Stage 1**: `fisher_region.py` refuses an output folder that is not
-  empty. Before an unfinished `fisher_summary_nmodels` or
-  `fisher_summary_emulator_*` step runs again, the runner moves its
-  partial folder to `incomplete/<step>_<YYYYMMDDTHHMMSS>` in the run
-  folder. Publishing never copies `incomplete/`.
+- **Stage 1**, the Fisher summaries (`fisher_summary_nmodels`,
+  `fisher_summary_emulator_*` and `fisher_summary_lcdm_*`):
+  - `fisher_region.py` refuses an output folder that is not empty.
+    Before an unfinished summary runs again, the runner moves its
+    partial folder to `incomplete/<step>_<YYYYMMDDTHHMMSS>` in the run
+    folder. Publishing never copies `incomplete/`.
+  - A summary that wrote all its files but failed the 1% FoM limit (a
+    `failed` verdict in `fisher/fom_accuracy.tsv`) is a failed test, not
+    a partial folder. The run warns and goes on, and a resume keeps the
+    folder and does not compute it again. The step stays unfinished, so
+    the run ends with status 1. To compute it again, first move its
+    folder out of the run folder.
+  - Inside a run, `fisher_region.py --install` still writes such a
+    failed E5 or N-models summary into the run's copy of `tests/`, which
+    the later steps read. Run by hand, outside a test run, it exits with
+    the failed status and writes nothing into `tests/`.
 - **Stage 2**: a finished copy or plot step runs again when a scan it
   reads is unfinished. For example, an unfinished `integration_scan`
   makes `integration_install` run again, and an unfinished
@@ -586,6 +612,11 @@ must keep $`\Delta\chi^2 < 0.2`$, and at the broad and held points,
 which are reported. The Cosmolike Core README and the shared test units
 README of Cosmolike Core, both in the section "The N-random-models
 check", explain the check.
+
+In an end-to-end run, a failed check does not stop the run. The test
+writes Figure 3, its distances and the focused MCMC vectors before it
+applies the focused limit. The `nmodels` step then only warns, the later
+stages run, and the run ends with status 1.
 
 **Where the two predictions read their settings.**
 
