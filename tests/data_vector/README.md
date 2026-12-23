@@ -1586,10 +1586,10 @@ because the EE2 code is the same in every project; here the script mode
 inputs (Figure 15).
 
 Cocoa returned identical boost arrays at 1, 4 and 5 OpenMP threads.
-On the likelihood's grid of 111 redshifts by 1,500 wavenumbers, the
+On the record's grid of 111 redshifts by 1,500 wavenumbers, the
 boost differs only slightly from the unmodified boost; the
 [record](figures/ee2_modifications/ee2_timing.json) holds the largest
-difference.
+difference. The likelihood's grid has 179 redshifts below z = 10.
 
 ![Ten shear comparisons against the unmodified EE2 code across matter density and primordial amplitude](figures/ee2_modifications/ee2_modifications.png)
 
