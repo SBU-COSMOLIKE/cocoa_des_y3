@@ -71,8 +71,6 @@ their presence here does not change the numerical conclusions in the guide.
 
 <img src="figures/nonlimber_bias225/clustering_windows.png" width="700" alt="DES Y3 clustering modes above a wavenumber cut for FKEM and rank-16 SVD">
 
-[PDF version](figures/nonlimber_bias225/clustering_windows.pdf)
-
 
 ### Figure 13. Distances from the EuclidEmulator2 prediction across ten cosmologies
 
@@ -89,8 +87,6 @@ their presence here does not change the numerical conclusions in the guide.
 ### Figure 15. Ten shear comparisons against the original EE2 across matter density and primordial amplitude
 
 <img src="figures/ee2_modifications/ee2_modifications.png" width="700" alt="Ten shear comparisons against the original EE2 across matter density and primordial amplitude">
-
-[PDF version](figures/ee2_modifications/ee2_modifications.pdf)
 
 
 ## Additional saved diagnostics
