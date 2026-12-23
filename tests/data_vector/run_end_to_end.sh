@@ -137,6 +137,7 @@ unset_env_funcs () {
   unset -f error warning read_options revision
   unset -f set_launcher step_environment step_done run_step
   unset -f begin_stage finish_stage display_run_path
+  unset -f archive_incomplete_step invalidate_if_incomplete
   unset -f unset_env_vars unset_env_funcs
 }
 
