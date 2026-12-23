@@ -99,8 +99,28 @@ likelihood and settings of a baseline example:
 
 Each configuration runs the frozen-reference check and the
 race-condition (OpenMP threading) check, with NLA and with TATT. The
-TATT variants set the parameters of Table 1. Table 2 gives the test
-numbers of each file, and the appendix section
+TATT variants set the parameters of Table 1, a weak TATT point: its
+tidal amplitudes $`A_2`$ and $`b_{\rm TA}`$ are 0.05, so they check the
+tidal second-order terms only weakly. The TATT rows of the
+[native integration accuracy](#native_integration_accuracy) checks
+start from that point too, so it stays unchanged.
+
+The 3×2pt configuration also checks two additional points of the
+snapshot, each in a process of its own:
+
+- the strong TATT point ([record](../frozen/strong_tatt_example2.json)),
+  the maximum a posteriori point of a DES Y6 cosmic-shear TATT chain,
+  converted to the CosmoLike pivot redshift $`z = 0.62`$;
+- the higher-order point ([record](../frozen/higher_order_example2.json)),
+  with NLA, a nonzero quadratic bias $`b_2`$, magnification bias in the
+  non-Limber galaxy–galaxy lensing, and point masses.
+
+Each of the two checks passes when its $`\chi^2`$ stays within 0.2 of
+the saved value and the [prediction distance](#accuracy_rule) of the
+full data vector from its saved copy is below 0.2. The comments of
+`tests/cocoa_test_utils.py` give the values of both points and the
+pivot conversion. Table 2 gives the test numbers of each file, and the
+appendix section
 [FAQ: What does this project's snapshot hold?](#frozen_copy) lists the
 files of the snapshot.
 
@@ -120,6 +140,8 @@ configurations.
 |---|---|---|---|
 | `test_examples.py` | DES Y3 | cosmic shear | 1-4 |
 | `test_examples.py` | DES Y3 | 3×2pt | 5-8 |
+| `test_examples.py` | DES Y3 | 3×2pt, strong TATT point | - |
+| `test_examples.py` | DES Y3 | 3×2pt, higher-order point | - |
 | `test_examples.py` | DES Y3 | 2×2pt | 11-14 |
 | `test_matter_power.py` | DES Y3 | CFASTPT versus FASTPT sweep | 15-17 |
 | `test_matter_power.py` | DES Y3 | EE2 race condition | 19 |
@@ -1743,6 +1765,11 @@ those files and adds the DES Y1 configurations of the accuracy checks:
   `EXAMPLE_EVALUATE7.yaml` and `EXAMPLE_EVALUATE8.yaml`;
 - `data/tatt_des_y1.dataset`, the synthetic TATT vector of the DES Y1
   configurations; the DES Y3 ones use `data/tatt_des_y3.dataset`.
+
+It also holds the records of the two additional DES Y3 3×2pt points,
+`strong_tatt_example2.json` and `higher_order_example2.json`, with their
+saved vectors `data/strong_tatt_example2.modelvector` and
+`data/higher_order_example2.modelvector`.
 
 The data files of the examples are real measurements, of DES Y3 and of
 DES Y1, so the fit $`\chi^2`$ of the frozen point sits far from its

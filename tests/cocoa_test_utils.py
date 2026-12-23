@@ -121,16 +121,58 @@ REFERENCE_FILE = os.path.join(FROZEN_DIR, "reference_chi2.json")
 
 # ---- TATT -------------------------------------------------------------------
 
-# The TATT (Tidal Alignment and Tidal Torquing, an intrinsic-alignment
-# model with tidal second-order terms) tests replace these values in
-# the frozen point. In the NLA reference point A2 and BTA are zero, so
-# the nonzero values here make the TATT reference genuinely exercise
-# the second-order terms.
+# TATT (Tidal Alignment and Tidal Torquing) is an intrinsic-alignment
+# model with tidal second-order terms. The frozen configurations use the
+# power-law redshift evolution (IA_redshift_evolution 3) with CosmoLike's
+# pivot redshift z_piv = 0.62:
+#   - A1(z) = A1_1 ((1+z)/1.62)^A1_2, the tidal-alignment amplitude, the
+#     only term of NLA;
+#   - A2(z) = A2_1 ((1+z)/1.62)^A2_2, the tidal-torquing amplitude;
+#   - b_TA = BTA_1, the density weighting of the alignment term, the same
+#     at every redshift.
+# Under NLA the A2 and b_TA terms are zero, whatever values the point holds.
+#
+# TATT_POINT is the weak TATT point. The TATT tests write these values
+# over the frozen point; A1 keeps its frozen value. The DES Y3 frozen
+# points hold nonzero A2_1, A2_2 and BTA_1, which NLA does not use; the
+# DES Y1 configurations fix all three at zero. A2_1 and BTA_1 are small
+# here (0.05), so the tidal second-order terms change the prediction only
+# a little: an error in them can stay inside the 0.2 chi2 band of the
+# TATT tests.
+#
+# TATT_POINT is also the anchor of the TATT Fisher work. The TATT chi2
+# references, the TATT data vectors (SYNTHETIC_VECTORS below) and the
+# TATT rows of the native-integration accuracy checks, whose focused
+# points take their TATT coefficients from it, all start from it. It
+# therefore stays as it is, and the strong TATT point below checks the
+# second-order terms.
 TATT_POINT = {
     "DES_A2_1": 0.05,
     "DES_BTA_1": 0.05,
     "DES_A2_2": -1.51541,
 }
+
+# The strong TATT point is a separate record,
+# tests/frozen/strong_tatt_example2.json, with its saved vector in
+# frozen/data/strong_tatt_example2.modelvector; the test
+# test_strong_tatt_frozen_point of data_vector/test_examples.py reads it.
+# Its values are the maximum a posteriori (MAP) point, the sample with the
+# largest posterior, of a DES Y6 LCDM cosmic-shear chain of the TATT-4
+# model, in which bias_ta = 1 is fixed:
+# 12pt_wolensbin2_lin_lcdm_DV0723_R0723.txt, row 18771.
+#
+# DES writes each amplitude as A_DES ((1+z)/1.3)^alpha, with the pivot
+# z = 0.3. The same A(z) at every redshift z needs the same exponent alpha
+# and the amplitude A_CL = A_DES (1.62/1.3)^alpha at the CosmoLike pivot.
+# The five values, with the DES values they come from:
+#   - DES_A1_1  = +0.600526  (a1 = +0.565909)
+#   - DES_A1_2  = +0.269801  (alpha1)
+#   - DES_A2_1  = -0.937845  (a2 = -0.856641)
+#   - DES_A2_2  = +0.411545  (alpha2)
+#   - DES_BTA_1 = 1.0        (bias_ta, which has no redshift dependence)
+# The test writes all five over the TATT variant of the frozen example2
+# point, so A1 changes as well. Here |A2| and b_TA are about 20 times their
+# values at TATT_POINT, so the tidal terms weigh far more in the data vector.
 
 # The TATT variants evaluate against a data vector generated with TATT
 # itself at the fiducial point (written by the generator into
@@ -176,6 +218,26 @@ FASTPT_MASK_DATASETS = {
     "frozen": TATT_DATASET,
     "ones": "tatt_des_y3_ones.dataset",
 }
+
+# ---- the higher-order point -------------------------------------------------
+
+# The higher-order point is a second separate record,
+# tests/frozen/higher_order_example2.json, with its saved vector in
+# frozen/data/higher_order_example2.modelvector; the test
+# test_higher_order_frozen_point of data_vector/test_examples.py reads it.
+# It evaluates the frozen DES Y3 3x2pt example2 with NLA and sets three
+# terms, each to one value for all lens bins:
+#   - DES_B2_1 to DES_B2_5, the quadratic galaxy bias b2, zero at every
+#     other frozen point;
+#   - DES_BMAG_1 to DES_BMAG_5, the magnification bias b_mag, here in
+#     galaxy-shear (gs, galaxy-galaxy lensing) computed without the Limber
+#     approximation: the record sets adopt_limber_gs: 0 for this point
+#     only. The DES Y3 frozen points also carry a nonzero b_mag, but every
+#     frozen configuration computes gs with Limber (adopt_limber_gs: 1);
+#   - DES_PM1 to DES_PM5, the point masses, zero at every other frozen
+#     point: amplitudes, in 10^13 Msun/h, of a 1/theta^2 term that only the
+#     real-space gamma_t(theta) carries.
+# The values differ from survey to survey.
 
 # ---- configurations ---------------------------------------------------------
 
