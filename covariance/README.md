@@ -191,7 +191,7 @@ the two-halo term combining its 1+3 and 2+2 partitions. Both partitions
 and all sampled wavenumber pairs remain available as notebook arrays.
 These are matter terms before survey projection; G and SSC are separate.
 
-| Output in `covariance/` | Contents |
+| Output in `chains/covariance/` | Contents |
 | --- | --- |
 | `forecast_real.npz` | Full computed G, SSC, cNG, total, ordering and settings. |
 | `forecast_likelihood_selection.npz` | Cut components, supplied total, original entry indices and probe labels. |

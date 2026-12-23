@@ -745,8 +745,8 @@ intermediate quantities; production calculations use the CLI interfaces.
 We assume Cocoa and this project are installed, the Cocoa Conda environment
 is active, the shell is Bash, and the current folder is `cocoa/Cocoa/`.
 
-Compile the project first; the covariance notebook also needs the optional
-covariance build described [below](#computing_covariances).
+Compile the project first; the covariance notebook also needs the
+covariance build, included by default and described [below](#computing_covariances).
 
 **Step :one:**: activate Cocoa.
 
@@ -795,7 +795,7 @@ flowchart TD
   C --> B
   C --> D["EXAMPLE_EVALUATE_COVARIANCE.ipynb: G, SSC and cNG forecast"]
   E["bfmt block and its emulators"] --> B
-  F["Optional covariance build"] --> D
+  F["Covariance build, included by default"] --> D
 ```
 
 Choose the Python kernel from the activated Cocoa environment and restart it
