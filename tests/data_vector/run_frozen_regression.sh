@@ -61,6 +61,13 @@ if begin_stage 3 "fiducial checks"; then
   #     with it    -> RUN/tests/data_vector/figures/fastpt_grid_comparison.json
   #     without it -> RUN/test_records/fastpt_grid_comparison.json
   #     plot_fastpt (stage 9) reads the first one.
+  #
+  # nonlinear_figure (below) draws the HMCode2020 against EE2 figure from
+  # the tables fiducial_pytest writes. When fiducial_pytest is unfinished
+  # on resume, it runs again, so "nonlinear_figure 0" makes the figure be
+  # drawn again from the new tables:
+  #   nonlinear_figure 1, fiducial_pytest 0 -> "nonlinear_figure 0"
+  #   nonlinear_figure 1, fiducial_pytest 1 -> nothing appended
   if step_done nonlinear_figure && ! step_done fiducial_pytest; then
     echo "nonlinear_figure 0" >> "${PROGRESS:?}" || { error "WRITE ${PROGRESS}"; return 1; }
   fi

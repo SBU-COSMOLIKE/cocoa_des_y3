@@ -202,6 +202,26 @@ settings. Run the grid checks of stage 2 with the commands of the
 shared test units README of Cosmolike Core, section "Running the grid
 checks", with `COCOA_PROJECT=des_y3`.
 
+**Resuming a run.** `--resume RUN_FOLDER` runs the unfinished steps
+again (the shared FAQ "How do I resume a run or repeat a step?"). In
+DES Y3 it also handles the outputs of interrupted steps and the
+finished steps that read them:
+
+- **Stage 1**: `fisher_region.py` refuses an output folder that is not
+  empty. Before an unfinished `fisher_summary_nmodels` or
+  `fisher_summary_emulator_*` step runs again, the runner moves its
+  partial folder to `incomplete/<step>_<YYYYMMDDTHHMMSS>` in the run
+  folder. Publishing never copies `incomplete/`.
+- **Stage 2**: a finished copy or plot step runs again when a scan it
+  reads is unfinished. For example, an unfinished `integration_scan`
+  makes `integration_install` run again, and an unfinished
+  `grid_broad_*` step makes `grid_install` and `grid_plot` run again.
+  The non-Limber, Limber and bias-study install steps follow the same
+  rule.
+- **Stage 3**: the HMCode2020 versus EE2 figure (`nonlinear_figure`) is
+  drawn again when the pytest step that writes its tables
+  (`fiducial_pytest`) is unfinished.
+
 ## Running only the pytest checks <a name="run_pytest"></a>
 
 Run the commands of the shared test units README of Cosmolike Core,

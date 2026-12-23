@@ -23,7 +23,9 @@
 # publish_run.sh copies the records of a finished run into tests/.
 #
 # Options:
-#   --resume DIR            continue run folder DIR (unfinished steps only)
+#   --resume DIR            continue run folder DIR: the unfinished steps,
+#                           and the finished steps that read their output
+#                           (README "Running the tests", Resuming a run)
 #   --with-fisher           compute the Fisher summaries and FoM screens again
 #   --recompute-references  recompute the stored reference vectors
 #

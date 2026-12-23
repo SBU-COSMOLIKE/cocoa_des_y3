@@ -69,6 +69,13 @@ fi
 # run's copy of tests/.
 
 if begin_stage 1 "samples"; then
+  # archive_incomplete_step.sh (shared_test_units/ of cosmolike_core)
+  # holds the two resume helpers. Only stages 1 and 2 call them, so only
+  # these two stages load the file:
+  #   archive_incomplete_step  (stage 1) moves the partial output folder
+  #                            of an unfinished step to RUN/incomplete/
+  #   invalidate_if_incomplete (stage 2) marks a finished step to run
+  #                            again when a step it reads is unfinished
   source "${CORE_DIR:?}/shared_test_units/archive_incomplete_step.sh" || return 1
 
   STEP_THREADS="${THREADS:?}"
@@ -85,6 +92,12 @@ if begin_stage 1 "samples"; then
 
     # BIND_NONE=1: this step starts its own mpirun (--launcher); its
     # ranks must not be squeezed onto the cores of this one-rank launch
+    #
+    # fisher_region.py refuses an output folder that is not empty. On
+    # resume, an unfinished step may have left a partial folder: it moves
+    # to RUN/incomplete/<step>_<YYYYMMDDTHHMMSS>, outside everything
+    # publish_run.sh copies, and the step starts again in an empty folder.
+    # A finished step and its folder stay as they are.
     archive_incomplete_step fisher_summary_nmodels "${RUN_DIR:?}/fisher_nmodels" || return 1
     BIND_NONE=1 run_step fisher_summary_nmodels \
       1 "${REGION:?}" compute \
@@ -154,6 +167,7 @@ fi
 # radial-grid and bias studies and the grid checks.
 
 if begin_stage 2 "selections"; then
+  # the resume helpers of stage 1; this stage calls invalidate_if_incomplete
   source "${CORE_DIR:?}/shared_test_units/archive_incomplete_step.sh" || return 1
 
   STEP_THREADS="${THREADS:?}"
@@ -209,6 +223,14 @@ if begin_stage 2 "selections"; then
   # the native scan: the postprocessing setting at the broad points (timed)
   STEP_THREADS="${TIMING_THREADS:?}"
 
+  # On resume, a finished install or plot step whose scan is unfinished
+  # must run again on the new scan records. invalidate_if_incomplete
+  # DOWNSTREAM UPSTREAM... appends "DOWNSTREAM 0" to progress.txt when
+  # DOWNSTREAM finished and at least one UPSTREAM step did not. It runs
+  # before run_step, which would mark the scan finished. Every
+  # invalidate_if_incomplete line of this stage follows this rule:
+  #   integration_install 1, integration_scan 0 -> "integration_install 0"
+  #   integration_install 1, integration_scan 1 -> nothing appended
   invalidate_if_incomplete integration_install integration_scan || return 1
   run_step integration_scan \
     "${RANKS:?}" "${ACCURACY:?}" \
