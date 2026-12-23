@@ -28,7 +28,6 @@ if [ -z "${RUN_DIR:-}" ]; then
   pfail 'RUN_DIR'
   return 1
 fi
-source "${CORE_DIR:?}/shared_test_units/archive_incomplete_step.sh" || return 1
 
 # the scripts the steps of this part run
 GENERATE="${TESTS_DIR:?}/generate_frozen_reference.py"
@@ -70,6 +69,7 @@ fi
 # run's copy of tests/.
 
 if begin_stage 1 "samples"; then
+  source "${CORE_DIR:?}/shared_test_units/archive_incomplete_step.sh" || return 1
 
   STEP_THREADS="${THREADS:?}"
 
@@ -154,6 +154,7 @@ fi
 # radial-grid and bias studies and the grid checks.
 
 if begin_stage 2 "selections"; then
+  source "${CORE_DIR:?}/shared_test_units/archive_incomplete_step.sh" || return 1
 
   STEP_THREADS="${THREADS:?}"
 
