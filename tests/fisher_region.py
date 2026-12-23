@@ -164,7 +164,9 @@ SIGMA8_WINDOW = (0.6, 1.0)
 sys.path.insert(0, str(TESTS))
 import cocoa_test_utils as u  # noqa: E402  (puts cosmolike_core on the path)
 from shared_test_units.worker_process import run_worker
-from shared_test_units.fisher_failure import fisher_reference_complete
+from shared_test_units.fisher_failure import (
+    fisher_reference_complete, complete_failed_install_output,
+)
 from shared_test_units.baseline_yamls import chains_root
 
 # The saved Fisher references: in a run of run_end_to_end.sh its copy in
@@ -973,8 +975,9 @@ def main():
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("mode", choices=("draw", "compute", "summarize", "dry-run",
-                                         "publish", "check-receipt", "matched-benchmark",
+    parser.add_argument("mode", choices=("draw", "compute", "install-complete",
+                                         "summarize", "dry-run", "publish",
+                                         "check-receipt", "matched-benchmark",
                                          "joint-points"))
     parser.add_argument("--mpi", action="store_true",
                         help="draw: distribute CAMB sigma8 checks across MPI ranks")
@@ -1005,6 +1008,22 @@ def main():
     args = parser.parse_args()
     if args.mpi and "draw" != args.mode:
         parser.error("--mpi belongs to draw; compute uses --launcher.")
+
+    if "install-complete" == args.mode:
+        if not args.install or args.output is None or args.kind not in ("e5", "nmodels"):
+            parser.error("install-complete needs --install, --output and --kind e5 or nmodels.")
+        output = complete_failed_install_output(
+            args.output, "contours" if "e5" == args.kind else "nmodels",
+            os.environ.get("COCOA_TEST_RUN"), chains_root(PROJECT), REFERENCE,
+        )
+        if "e5" == args.kind:
+            install_e5(output, args.probe)
+        else:
+            if args.probe not in NMODELS_EXAMPLES:
+                parser.error("No N-models example uses this probe's Fisher summary.")
+            summarize(output / "fisher" / "fisher.npz", args.probe, True)
+        print("FoM verdict failed; complete run-local reference installed.", flush=True)
+        return
 
     output = None
     if args.mode in ("draw", "joint-points", "matched-benchmark"):
@@ -1105,7 +1124,9 @@ def main():
         if args.install:
             install_e5(output, args.probe)
         if status:
-            print("FoM verdict failed; complete run-local E5 reference installed.", flush=True)
+            print("FoM verdict failed; complete run-local E5 reference "
+                  + ("installed." if args.install else "saved without installation."),
+                  flush=True)
             raise SystemExit(status)
         return
     if args.probe not in NMODELS_EXAMPLES:
@@ -1114,7 +1135,9 @@ def main():
                           failed_output=output, failed_kind="nmodels")
     summarize(output / "fisher" / "fisher.npz", args.probe, args.install)
     if status:
-        print("FoM verdict failed; complete run-local N-models summary installed.", flush=True)
+        print("FoM verdict failed; complete run-local N-models summary "
+                  + ("installed." if args.install else "saved without installation."),
+                  flush=True)
         raise SystemExit(status)
 
 
