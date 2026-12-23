@@ -156,6 +156,7 @@ SIGMA8_WINDOW = (0.6, 1.0)
 sys.path.insert(0, str(TESTS))
 import cocoa_test_utils as u  # noqa: E402  (puts cosmolike_core on the path)
 from shared_test_units.worker_process import run_worker
+from shared_test_units.fisher_failure import fisher_reference_complete
 from shared_test_units.baseline_yamls import chains_root
 
 # The saved Fisher references: in a run of run_end_to_end.sh its copy in
@@ -171,7 +172,7 @@ E5_FOLDERS = {
 }
 
 
-def run_existing(arguments, launcher):
+def run_existing(arguments, launcher, failed_output=None, failed_kind="contours"):
     """Run check_fom_convergence.py, the existing Fisher route, with arguments.
 
     Arguments:
@@ -179,8 +180,9 @@ def run_existing(arguments, launcher):
       launcher  = MPI launcher text (for example "mpirun -n 2 --bind-to none"), or None
                   for one process.
 
-    Raises:
-      SystemExit with the route's exit status when it fails.
+    A complete failed FoM verdict is returned only inside COCOA_TEST_RUN,
+    so compute can install the run-local reference before exiting nonzero.
+    Other failures raise SystemExit with the route's exit status.
     """
     script = str(TESTS / "check_fom_convergence.py")
     command = [sys.executable, script, *arguments]
@@ -197,8 +199,10 @@ def run_existing(arguments, launcher):
         model = " with TATT" if "--tatt" in arguments else ""
         print(f"Computing the {probe} Fisher forecast{model}", flush=True)
     status = run_worker(command, cwd=ROOT, check=False).returncode
-    if 0 != status:
+    if status and not (failed_output is not None and os.environ.get("COCOA_TEST_RUN")
+                       and fisher_reference_complete(failed_output, failed_kind)):
         raise SystemExit(status)
+    return status
 
 
 def install_e5(output, probe):
@@ -1083,14 +1087,22 @@ def main():
     if args.configuration is not None:
         arguments += ["--configuration", str(args.configuration)]
     if "e5" == args.kind:
-        run_existing([*arguments, "--save-fisher-contours"], args.launcher)
+        status = run_existing([*arguments, "--save-fisher-contours"], args.launcher,
+                              failed_output=output, failed_kind="contours")
         if args.install:
             install_e5(output, args.probe)
+        if status:
+            print("FoM verdict failed; complete run-local E5 reference installed.", flush=True)
+            raise SystemExit(status)
         return
     if args.probe not in NMODELS_EXAMPLES:
         parser.error("No N-models example uses this probe's Fisher summary.")
-    run_existing(arguments, args.launcher)
+    status = run_existing(arguments, args.launcher,
+                          failed_output=output, failed_kind="nmodels")
     summarize(output / "fisher" / "fisher.npz", args.probe, args.install)
+    if status:
+        print("FoM verdict failed; complete run-local N-models summary installed.", flush=True)
+        raise SystemExit(status)
 
 
 if "__main__" == __name__:
