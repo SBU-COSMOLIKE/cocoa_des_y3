@@ -1,0 +1,12 @@
+{
+  "changes": {
+    "DES_A1_1": 0.600526,
+    "DES_A1_2": 0.269801,
+    "DES_A2_1": -0.937845,
+    "DES_A2_2": 0.411545,
+    "DES_BTA_1": 1.0
+  },
+  "example": "example2",
+  "kind": "strong_tatt",
+  "likelihood_overrides": {}
+}

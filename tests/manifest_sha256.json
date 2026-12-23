@@ -35,9 +35,11 @@
     "frozen/data/des_y3_real.dataset": "35c9dbe28ffecad7a88ca3996fb09239a152361122a35048be250b79cdbfed02",
     "frozen/data/des_y3_source.nz": "289771a3766fbe46d6d2a61436a31e0aef6693e4c9c0e92b4e3cc72d607d9477",
     "frozen/data/des_y3_unblinded_final.txt": "17bdf9c97ad2c207049eb21d3c41a8a18aab9417b1d80dc3bd937f18e1892486",
+    "frozen/data/higher_order_example2.modelvector": "3b604ce9dd4509ad4157e2f302c7913ba1d52aa2a4f449119fe38c19237daba3",
     "frozen/data/mask_Y1_mcal": "825670518f9c932daf34dd7a9ebe77517fe4f098c15af05becbd08cbd0ba73f6",
     "frozen/data/ones.mask": "28c3165bc1c94f4264818a3b02832fb7ec3f74ca4d029105e13912a433d05386",
     "frozen/data/pca.txt": "c4112d76ff0c258e20a2c9201b469be6a87199671536e46ce6cced967f3f5e59",
+    "frozen/data/strong_tatt_example2.modelvector": "e5f564dfca61a9e910ab48ba367c032bce65675340e60a9c4c1c076f90b7f615",
     "frozen/data/synthetic_des_y1.dataset": "2afa7ab29017f1c5d409b64739db83557ae73a2b910a6da98ba32e9e28ca848c",
     "frozen/data/synthetic_des_y1.modelvector": "5b851bfb57306244590cb19e76a281530baaa3c403d9f8bbe38be830fc2457cd",
     "frozen/data/synthetic_des_y3.dataset": "c97c3517d53803fd2edeeccf026356b167042fede8e65134a9ac82f1c7dde27e",
@@ -55,8 +57,10 @@
     "frozen/frozen_config_example7.py": "786b52bd7e481bc7a9b98a9f38f597defbbcd174844b8121e25effda5cf3d5d3",
     "frozen/frozen_config_example8.py": "023dc7947c8b3625721f7b51a9348bbc04cd9d9caf07f890bb24a2e9a108e8f9",
     "frozen/frozen_config_example8_2x2pt.py": "053d3635a75ecd73c4e3d5ce44bcc35dd7e13dc0f2ca5fc133fe5ac05d8fb879",
+    "frozen/higher_order_example2.json": "a309a4cbafa5f7024a4f27f56e89bb8871574e1a25074bd00494afa54bfc7f32",
     "frozen/nmodels_example2.npz": "c7a2981d67b94083eda6b4dc65f06b547ca4a277d27a7919d1619166f02fff7d",
     "frozen/nmodels_focused_example2.npz": "cd945a645181c5d577239420b41722f95e6187298816d15b94891c1db170cfbd",
-    "frozen/reference_chi2.json": "8c0e036b49f441beb430385b6111a24c4bbe862778f926ab97fa1758bf362e1f"
+    "frozen/reference_chi2.json": "746bbf558df17aebf37765debce7107e094c9a19c06d1bcb974ef190a5a2e699",
+    "frozen/strong_tatt_example2.json": "14bcfa50c554dbc844eb5c0e18fb4809ae398a6b978c0da425ef1a5aa8d6b001"
   }
 }

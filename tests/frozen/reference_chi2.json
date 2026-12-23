@@ -17,5 +17,7 @@
   "example8_2x2pt_nla": 4.088523797359698e-14,
   "example8_2x2pt_tatt": 4.2326596049064165e-14,
   "example8_nla": 4.713703692641344e-14,
-  "example8_tatt": 4.664095779241859e-14
+  "example8_tatt": 4.664095779241859e-14,
+  "higher_order_example2": 90.48520678747931,
+  "strong_tatt_example2": 61.53044362106951
 }
