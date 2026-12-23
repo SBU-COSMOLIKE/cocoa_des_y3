@@ -79,6 +79,8 @@ integration_accuracy_gg: 1.0
 # n(z) handling
 # photoz_histogram_akima: n(z) reconstruction: 0 = interpolated curve
 # (photoz_interpolation_type), 1 = histogram + Akima
+# With 1, raise integration_accuracy to 4 and check accuracyboost: the
+# Akima n(z) needs more nodes (tests/studies/results/nz_akima_factor.json)
 photoz_histogram_akima: 0
 # photoz_histogram_akima_factor: Akima reconstruction factor, 3, 5 or 7 (no accuracy
 # boost changes it); used only when photoz_histogram_akima: 1
