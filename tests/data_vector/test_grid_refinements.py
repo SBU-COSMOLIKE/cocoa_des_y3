@@ -70,9 +70,16 @@ def test_refinements_leave_no_state(example):
         redshifts = like.z_interp_2D.copy()
         logk = like.log10k_interp_2D.copy()
         # At unit boost and refinement the two grids match at every
-        # redshift, including the high-redshift tail above z = 5.
-        assert len(camb) == 210
-        assert redshifts[175] == 5.0
+        # redshift, including the tail up to the configured CAMB endpoint.
+        end = float(like.pk_zmax_camb)
+        if end < 5.0:
+            intervals = max(4, int(np.ceil(35.0 * end - 1e-12)))
+        else:
+            max_step = (49.99 - 5.0) / 34
+            tail = 0 if end == 5.0 else max(1, int(np.ceil((end - 5.0) / max_step - 1e-12)))
+            intervals = 175 + tail
+            assert redshifts[175] == 5.0
+        assert len(camb) == intervals + 1 and camb[-1] == end
         np.testing.assert_array_equal(redshifts, camb)
 
         for effect, spec in grid.EFFECTS.items():

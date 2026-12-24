@@ -370,8 +370,27 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
             lensing_nodes = (int(np.ceil(lensing_base*boost)) - 1)*int(
                 like.lensing_efficiency_refinement) + 1
         fastpt_boost = int(boost - 1.0) if boost > 1.0 else 0
+        emulator_mode = int(getattr(like, 'use_emulator', 0))
+        if emulator_mode == 1:
+            end = 8.0  # The data-vector emulator uses no matter-power table.
+        elif emulator_mode == 2:
+            end = float(like.pk_zmax_emulator)
+        else:
+            end = float(like.pk_zmax_camb)
+        if end < 5.0:
+            base_intervals = max(4, int(np.ceil(35.0*end - 1e-12)))
+        else:
+            max_step = (49.99 - 5.0) / 34
+            tail = 0 if end == 5.0 else max(1, int(np.ceil((end - 5.0) / max_step - 1e-12)))
+            base_intervals = 175 + tail
+        if len(like.z_interp_2D_camb) != base_intervals + 1:
+            raise ValueError('CAMB transfer grid has '
+                             f'{len(like.z_interp_2D_camb)} nodes; expected '
+                             f'{base_intervals + 1} for zmax={end}')
+        if like.z_interp_2D_camb[-1] != end or like.z_interp_2D[-1] != end:
+            raise ValueError(f'The power and transfer grids must both end at z={end}')
         expected_nodes = {
-            'pk_z': 209*dyadic*int(like.pk_z_refinement) + 1,
+            'pk_z': base_intervals*dyadic*int(like.pk_z_refinement) + 1,
             'pk_k': (int(1250 + 250*boost) - 1)*int(like.pk_k_refinement) + 1,
             'fastpt': (1100 + 200*fastpt_boost)*int(like.fastpt_refinement),
             'lensing_efficiency': lensing_nodes,
@@ -441,7 +460,7 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
                 'before_theory': [5] * calls,
                 'native_maxima': [team] * (2 * calls),
                 'native_calls': calls,
-                'grid_nodes': {'pk_z': 210, 'pk_k': 1500,
+                'grid_nodes': {'pk_z': 184, 'pk_k': 1500,
                                'fastpt': 1100, 'lensing_efficiency': 256},
                 'camb_calls': {'camb': theories, 'camb.transfers': theories},
                 'CAMB': {'lAccuracyBoost': CAMB_ANGULAR_ULTRA},
