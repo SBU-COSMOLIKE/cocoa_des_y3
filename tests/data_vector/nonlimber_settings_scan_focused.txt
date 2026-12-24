@@ -4,8 +4,8 @@
 # configuration: tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml, the N-random-models example as that check evaluates it
 # points: tests/nmodels_focused_example2.npz (sha256 081993404372d0693c0add130b1892485ae7b96f74ea50c85e1d74bb8af9f9bd), 25 points: 25 drawn, 0 held
 # CAMB: halofit_version mead2020, nnu 3.046, standard_neutrino_neff 3.046, AccuracyBoost 1.05, k_per_logint 10, kmax 10.0, N_eff applied 3.046
-# likelihood before the trial setters: accuracyboost 1.0, integration_accuracy 0, nonlimber_accuracyboost 1.0, adopt_limber_gg 0, adopt_limber_gs 1, nonlimber_lowrank_gg 0, lmax_nonlimber 225, nonlimber_tolerance_gs 0.01, nonlimber_tolerance_gg 0.002
-# threads: 5 OpenMP per process, 18 process(es)
+# likelihood before the trial setters: accuracyboost 1.0, integration_accuracy 0, nonlimber_accuracyboost 1.0, adopt_limber_gg 0, adopt_limber_gs 1, nonlimber_lowrank_gg 0, lmax_nonlimber 225, nonlimber_tolerance_gs 0.0002, nonlimber_tolerance_gg 0.001, adopt_limber_ss 1, nonlimber_tolerance_ss 0.0002
+# threads: 5 OpenMP per process, 1 process(es)
 # reference: lmax_nonlimber 800, tolerances (gs, gg) = (0, 0), the exit off
 # delta chi2 = (d - d_ref)^T C^-1 (d - d_ref), C^-1 the masked inverse covariance; '>= 0.2' counts the points at or above 0.2
 # time: one cosmolike data-vector computation after a table refresh, mean +- standard error over the 25 points; reported only, the selection does not read it
@@ -18,11 +18,14 @@
 # setting likelihood des_y3.combo_3x2pt nonlimber_accuracyboost = 1.0
 # setting likelihood des_y3.combo_3x2pt nonlimber_zmax = 4.0
 # setting likelihood des_y3.combo_3x2pt pk_z_refinement = 1
+# setting likelihood des_y3.combo_3x2pt pk_zmax_camb = 15
+# setting likelihood des_y3.combo_3x2pt pk_zmax_emulator = 8
 # setting likelihood des_y3.combo_3x2pt pk_k_refinement = 1
 # setting likelihood des_y3.combo_3x2pt fastpt_refinement = 1
 # setting likelihood des_y3.combo_3x2pt lensing_efficiency_refinement = 1
-# setting likelihood des_y3.combo_3x2pt nonlimber_tolerance_gg = 0.002
-# setting likelihood des_y3.combo_3x2pt nonlimber_tolerance_gs = 0.01
+# setting likelihood des_y3.combo_3x2pt nonlimber_tolerance_gg = 0.001
+# setting likelihood des_y3.combo_3x2pt nonlimber_tolerance_gs = 0.0002
+# setting likelihood des_y3.combo_3x2pt nonlimber_tolerance_ss = 0.0002
 # setting likelihood des_y3.combo_3x2pt lmax_nonlimber = 225
 # setting likelihood des_y3.combo_3x2pt integration_accuracy = 0
 # setting likelihood des_y3.combo_3x2pt integration_accuracy_ss = 1.0
@@ -33,6 +36,7 @@
 # setting likelihood des_y3.combo_3x2pt photoz_interpolation_type = 0
 # setting likelihood des_y3.combo_3x2pt photoz_zmid_convention = 0
 # setting likelihood des_y3.combo_3x2pt adopt_limber_gs = 1
+# setting likelihood des_y3.combo_3x2pt adopt_limber_ss = 1
 # setting likelihood des_y3.combo_3x2pt adopt_limber_gg = 0
 # setting likelihood des_y3.combo_3x2pt include_HOD_GX = 0
 # setting likelihood des_y3.combo_3x2pt include_halo_IA = 0
@@ -102,28 +106,28 @@
 # setting theory camb extra_args lens_k_eta_reference = 18000.0
 
 | cap | tol gs | tol gg | tol in use gg/gs | held: max / median / >= 0.2 | drawn: max / median / >= 0.2 | all: max | time [ms] | passes | note |
-|---|---|---|---|---|---|---|---|---|---|
-| 225 | 0 | 0 | 0/0 | no held points | 0.00163 / 0.000723 / 0 of 25 | 0.00163 | 111.4 +- 1.2 | yes |  |
-| 300 | 0 | 0 | 0/0 | no held points | 0.000396 / 0.000112 / 0 of 25 | 0.000396 | 123.0 +- 1.4 | yes |  |
-| 400 | 0 | 0 | 0/0 | no held points | 0.000156 / 6.24e-05 / 0 of 25 | 0.000156 | 140.6 +- 1.6 | yes |  |
-| 600 | 0 | 0 | 0/0 | no held points | 4.87e-05 / 1.55e-05 / 0 of 25 | 4.87e-05 | 172.0 +- 1.8 | yes |  |
-| 800 | 0 | 0 | 0/0 | no held points | 0 / 0 / 0 of 25 | 0 | 208.9 +- 2.5 | yes | reference |
-| 225 | 0 | 0.001 | 0.001/0 | no held points | 0.00403 / 0.00202 / 0 of 25 | 0.00403 | 102.8 +- 1.3 | yes |  |
-| 225 | 0 | 0.0005 | 0.0005/0 | no held points | 0.00405 / 0.00181 / 0 of 25 | 0.00405 | 103.4 +- 1.3 | yes |  |
-| 225 | 0 | 0.0001 | 0.0001/0 | no held points | 0.00228 / 0.00102 / 0 of 25 | 0.00228 | 108.9 +- 1.4 | yes |  |
-| 225 | 0.001 | 0 | 0/0.001 | no held points | 0.00163 / 0.000723 / 0 of 25 | 0.00163 | 111.4 +- 1.3 | yes |  |
-| 225 | 0.0005 | 0 | 0/0.0005 | no held points | 0.00163 / 0.000723 / 0 of 25 | 0.00163 | 111.1 +- 1.3 | yes |  |
-| 225 | 0.0001 | 0 | 0/0.0001 | no held points | 0.00163 / 0.000723 / 0 of 25 | 0.00163 | 111.3 +- 1.2 | yes |  |
-| 225 | 0.0005 | 0.0005 | 0.0005/0.0005 | no held points | 0.00405 / 0.00181 / 0 of 25 | 0.00405 | 101.7 +- 1.1 | yes |  |
-| 225 | 0.0002 | 0.0002 | 0.0002/0.0002 | no held points | 0.00348 / 0.00138 / 0 of 25 | 0.00348 | 106.9 +- 1.3 | yes |  |
-| 225 | 0.0001 | 0.0001 | 0.0001/0.0001 | no held points | 0.00228 / 0.00102 / 0 of 25 | 0.00228 | 108.1 +- 1.3 | yes |  |
-| 225 | 0.0002 | 0.001 | 0.001/0.0002 | no held points | 0.00403 / 0.00202 / 0 of 25 | 0.00403 | 101.7 +- 1.1 | yes | selected for MCMC |
-| 225 | 0.0001 | 0.0005 | 0.0005/0.0001 | no held points | 0.00405 / 0.00181 / 0 of 25 | 0.00405 | 103.3 +- 1.3 | yes |  |
+|---|---|---|---|---|---|---|---|---|
+| 225 | 0 | 0 | 0/0 | no held points | 0.00163 / 0.000723 / 0 of 25 | 0.00163 | 43.0 +- 0.3 | yes |  |
+| 300 | 0 | 0 | 0/0 | no held points | 0.000396 / 0.000112 / 0 of 25 | 0.000396 | 49.8 +- 0.9 | yes |  |
+| 400 | 0 | 0 | 0/0 | no held points | 0.000156 / 6.22e-05 / 0 of 25 | 0.000156 | 54.8 +- 0.3 | yes |  |
+| 600 | 0 | 0 | 0/0 | no held points | 4.89e-05 / 1.56e-05 / 0 of 25 | 4.89e-05 | 69.0 +- 1.3 | yes |  |
+| 800 | 0 | 0 | 0/0 | no held points | 0 / 0 / 0 of 25 | 0 | 78.1 +- 0.7 | yes | reference |
+| 225 | 0 | 0.001 | 0.001/0 | no held points | 0.00403 / 0.00201 / 0 of 25 | 0.00403 | 43.7 +- 0.4 | yes |  |
+| 225 | 0 | 0.0005 | 0.0005/0 | no held points | 0.00405 / 0.00181 / 0 of 25 | 0.00405 | 40.4 +- 0.4 | yes |  |
+| 225 | 0 | 0.0001 | 0.0001/0 | no held points | 0.00228 / 0.00102 / 0 of 25 | 0.00228 | 43.1 +- 0.2 | yes |  |
+| 225 | 0.001 | 0 | 0/0.001 | no held points | 0.00163 / 0.000723 / 0 of 25 | 0.00163 | 42.8 +- 0.2 | yes |  |
+| 225 | 0.0005 | 0 | 0/0.0005 | no held points | 0.00163 / 0.000723 / 0 of 25 | 0.00163 | 43.0 +- 0.4 | yes |  |
+| 225 | 0.0001 | 0 | 0/0.0001 | no held points | 0.00163 / 0.000723 / 0 of 25 | 0.00163 | 42.6 +- 0.2 | yes |  |
+| 225 | 0.0005 | 0.0005 | 0.0005/0.0005 | no held points | 0.00405 / 0.00181 / 0 of 25 | 0.00405 | 40.5 +- 0.4 | yes |  |
+| 225 | 0.0002 | 0.0002 | 0.0002/0.0002 | no held points | 0.00348 / 0.00138 / 0 of 25 | 0.00348 | 42.0 +- 0.4 | yes |  |
+| 225 | 0.0001 | 0.0001 | 0.0001/0.0001 | no held points | 0.00228 / 0.00102 / 0 of 25 | 0.00228 | 42.2 +- 0.3 | yes |  |
+| 225 | 0.0002 | 0.001 | 0.001/0.0002 | no held points | 0.00403 / 0.00201 / 0 of 25 | 0.00403 | 39.6 +- 0.2 | yes | selected for MCMC |
+| 225 | 0.0001 | 0.0005 | 0.0005/0.0001 | no held points | 0.00405 / 0.00181 / 0 of 25 | 0.00405 | 42.3 +- 2.0 | yes |  |
 
 # rule: walk the selection order of the eligible rows and select the first with delta chi2 < 0.2 at every one of the 25 points; when none passes, select the eligible row with the smallest median delta chi2 over the points (a tie goes to the earlier row of the order) and warn
 # selected MCMC setting: lmax_nonlimber 225, nonlimber_tolerance_gs 0.0002, nonlimber_tolerance_gg 0.001
-# reference store: projects/des_y3/tests/data_vector/references/nonlimber_settings_scan_example2_des_y3.combo_3x2pt_referenc-388ed65413ae9e6b.npz recomputed key 388ed65413ae9e6bcf911c2337b85863ca35cf7b172ebc6849d9be96163e2452 (setting 49bb7d3eefc4578f, points 4d4bb56ed4baa2f4, identity a2266531c27e4240; no stored entry with this key)
-# Lambda-CDM example, the shipped MCMC setting (likelihood/combo_3x2pt.yaml + tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml): lmax_nonlimber 225, nonlimber_tolerance_gs 0.01, nonlimber_tolerance_gg 0.002
-# Lambda-CDM example setting: not one of the scanned rows
-# reference stability: cap 600 against the reference cap 800 (both exits off): maximum delta chi2 4.873e-05 over the 25 points, median 1.553e-05
-# reference stability: delta chi2 per point (h = held): 5.281e-06 1.553e-05 1.39e-05 3.337e-05 3.694e-05 1.663e-05 1.255e-05 4.317e-05 6.488e-06 4.563e-05 1.315e-05 1.781e-05 1.708e-05 4.37e-05 1.993e-05 1.456e-05 1.378e-05 1.506e-05 3.302e-05 1.475e-05 1.497e-05 1.43e-05 2.214e-05 1.442e-05 4.873e-05
+# reference store: projects/des_y3/tests/data_vector/references/nonlimber_settings_scan_example2_des_y3.combo_3x2pt_referenc-e3d384fc39cb6cdf.npz recomputed key e3d384fc39cb6cdff47173d5b2d972eef107f6f80d0e2b7b78e8476efe6edd49 (setting a1c58d0323bb1fbc, points 4d4bb56ed4baa2f4, identity 488534a97bd6ee2d; --recompute-references)
+# Lambda-CDM example, the shipped MCMC setting (likelihood/combo_3x2pt.yaml + tests/baseline_yamls/EXAMPLE_EVALUATE2.yaml): lmax_nonlimber 225, nonlimber_tolerance_gs 0.0002, nonlimber_tolerance_gg 0.001
+# Lambda-CDM example setting: maximum delta chi2 0.004031 over the 25 focused points against cap 800 with both exits off
+# reference stability: cap 600 against the reference cap 800 (both exits off): maximum delta chi2 4.89e-05 over the 25 points, median 1.56e-05
+# reference stability: delta chi2 per point (h = held): 5.317e-06 1.56e-05 1.37e-05 3.341e-05 3.695e-05 1.643e-05 1.26e-05 4.307e-05 6.54e-06 4.534e-05 1.324e-05 1.764e-05 1.694e-05 4.356e-05 1.985e-05 1.439e-05 1.379e-05 1.5e-05 3.309e-05 1.498e-05 1.464e-05 1.438e-05 2.248e-05 1.452e-05 4.89e-05
