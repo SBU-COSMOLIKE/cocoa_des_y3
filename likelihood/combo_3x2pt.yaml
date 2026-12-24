@@ -52,6 +52,8 @@ nonlimber_tolerance_gg: 0.001
 # nonlimber_tolerance_gs: the same switch for galaxy-galaxy lensing (0.01 = 1%);
 # used only when adopt_limber_gs: 0
 nonlimber_tolerance_gs: 0.0002
+# nonlimber_tolerance_ss: real-space FKEM early exit; 0 disables it
+nonlimber_tolerance_ss: 0.0002
 # lmax_nonlimber: galaxy clustering and galaxy-galaxy lensing use the exact
 # (non-Limber, FKEM) C_ell below this multipole, Limber above (core default 150).
 # Larger = more exact multipoles, slower;
@@ -97,6 +99,8 @@ photoz_zmid_convention: 0
 # adopt_limber_gs: galaxy-galaxy lensing: 1 = Limber at all multipoles, 0 = non-Limber
 # below lmax_nonlimber
 adopt_limber_gs: 1
+# adopt_limber_ss: cosmic shear: 1 = Limber, 0 = FKEM below lmax_nonlimber
+adopt_limber_ss: 1
 # adopt_limber_gg: galaxy clustering: 0 = non-Limber below lmax_nonlimber, 1 = Limber
 # at all multipoles
 adopt_limber_gg: 0

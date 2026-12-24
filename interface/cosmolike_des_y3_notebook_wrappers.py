@@ -174,6 +174,7 @@ _CONFIG = {
     # Base early-exit tolerances; Fisher reads temporarily use zero.
     "nonlimber_tolerance_gg": 0.002,
     "nonlimber_tolerance_gs": 0.01,
+    "nonlimber_tolerance_ss": 0.0002,
     # FKEM multipole cap, separate from the low-rank engine cap.
     "lmax_nonlimber": 225,
     # Upper redshift, independent of sampling; matches this project YAML.
@@ -206,6 +207,7 @@ _CONFIG = {
     # likelihood/_cosmolike_prototype_base.py: gs = 1, Limber at every
     # multipole; gg = 0, non-Limber (FKEM) below the multipole cap
     "adopt_limber_gs": 1,
+    "adopt_limber_ss": 1,
     "adopt_limber_gg": 0,
     # the non-Limber FFTLog chi grid, refined on top of the accuracy boost
     "nonlimber_accuracyboost": 1.0,
@@ -320,6 +322,7 @@ def init_cosmolike(
         gg_tol=float(_CONFIG["nonlimber_tolerance_gg"]),
         gs_tol=float(_CONFIG["nonlimber_tolerance_gs"]),
     )
+    ci.init_nonlimber_tolerance_ss(ss_tol=float(_CONFIG["nonlimber_tolerance_ss"]))
     ci.init_lmax_nonlimber(lmax=int(_CONFIG["lmax_nonlimber"]))
     if CLprobe is not None:
         ci.init_probes(possible_probes=CLprobe)
@@ -352,6 +355,7 @@ def init_cosmolike(
         nonlimber_boost=float(_CONFIG["nonlimber_accuracyboost"]),
     )
     ci.init_adopt_limber_gs(adopt_limber_gs=int(_CONFIG["adopt_limber_gs"]))
+    ci.init_adopt_limber_ss(adopt_limber_ss=int(_CONFIG["adopt_limber_ss"]))
     ci.init_adopt_limber_gg(adopt_limber_gg=int(_CONFIG["adopt_limber_gg"]))
     ci.init_include_HOD_GX(include_HOD_GX=int(_CONFIG["include_HOD_GX"]))
     ci.init_include_halo_IA(include_halo_IA=int(_CONFIG["include_halo_IA"]))
@@ -1902,6 +1906,7 @@ def get_dv(
         interface=ci,
         production_gg=_CONFIG["nonlimber_tolerance_gg"],
         production_gs=_CONFIG["nonlimber_tolerance_gs"],
+        production_ss=_CONFIG["nonlimber_tolerance_ss"],
     ):
         return np.array(ci.compute_data_vector_masked(), dtype=np.float64)
 
@@ -1981,6 +1986,7 @@ def get_dv_3x2pt(
         interface=ci,
         production_gg=_CONFIG["nonlimber_tolerance_gg"],
         production_gs=_CONFIG["nonlimber_tolerance_gs"],
+        production_ss=_CONFIG["nonlimber_tolerance_ss"],
     ):
         return np.array(ci.compute_data_vector_masked(), dtype=np.float64)
 

@@ -17,6 +17,7 @@ likelihood:
     lensing_efficiency_refinement: 1
     nonlimber_tolerance_gg: 0.001
     nonlimber_tolerance_gs: 0.0002
+    nonlimber_tolerance_ss: 0.0002
     lmax_nonlimber: 225
     integration_accuracy: 0
     integration_accuracy_ss: 1.0
@@ -27,6 +28,7 @@ likelihood:
     photoz_interpolation_type: 0
     photoz_zmid_convention: 0
     adopt_limber_gs: 1
+    adopt_limber_ss: 1
     adopt_limber_gg: 0
     include_HOD_GX: 0
     include_halo_IA: 0
