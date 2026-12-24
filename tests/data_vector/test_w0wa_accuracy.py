@@ -251,9 +251,10 @@ LCDM_CAMB = {'AccuracyBoost': 1.05, 'lAccuracyBoost': 1.0, 'k_per_logint': 10, '
 # reference.
 NATIVE_REFERENCE = (7, 2.0, 2.0, 2.0)
 NATIVE_FINER = (7, 4.0, 4.0, 4.0)
-# The non-Limber caps of the 3x2pt rows of the CosmoLike postprocessing
-# scan (lmax_nonlimber, the largest multipole of the non-Limber
-# projection); the largest is the cap of its 3x2pt references.
+# The non-Limber caps of the shear and 3x2pt rows of the CosmoLike
+# postprocessing scan (lmax_nonlimber, the largest multipole of the
+# non-Limber projection); the scan references of both probes use at
+# least the largest.
 POST_NONLIMBER_CAPS = (400, 600, 800)
 
 # LCDM postprocessing records written by the active end-to-end run.

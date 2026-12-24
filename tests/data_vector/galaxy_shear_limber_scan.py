@@ -13,6 +13,15 @@ covariance of the example's data set. Everything else stays at the
 example's MCMC values: the cosmology of the point, the CAMB settings, the
 cap and the covariance.
 
+The same Limber vector is also compared with two other exact vectors,
+with the same C^-1:
+  - shear only: cosmic shear with the non-Limber FKEM projection
+    (adopt_limber_ss 0) and its early exit off (nonlimber_tolerance_ss 0);
+    gamma_t stays Limber;
+  - joint: that exact cosmic shear and the exact gamma_t together.
+The example must ship Limber for both projections (adopt_limber_gs 1 and
+adopt_limber_ss 1); otherwise the script stops before it builds the model.
+
 The points. The 50 broad points (drawn over the whole prior,
 tests/nmodels_points_example2.npz; every odd one holds Omega_m, A_s and
 the lens biases at the fiducial, NMODELS_HOLD, and counts as a broad
@@ -20,13 +29,15 @@ point like the others) and the 25 focused points (near the fiducial
 cosmology, tests/nmodels_focused_example2.npz) of the N-random-models
 check of example2 (EXAMPLE_EVALUATE2.yaml).
 
-The verdict and the postprocessing choice. The Limber choice is the MCMC
-setting, so it must stay below DELTA_CHI2_LIMIT at every focused point;
+The verdict and the postprocessing choice. The Limber choices are the
+MCMC setting, so the galaxy-galaxy lensing, shear-only and joint delta
+chi2 must each stay below DELTA_CHI2_LIMIT at every focused point;
 otherwise the script writes its records and exits with status 1. The
 postprocessing value of adopt_limber_gs follows the selection rule of the
 other accuracy scans: of the two settings, the cheaper (1, Limber) is
 taken when it passes at every broad point, otherwise the exact one (0),
-which has delta chi2 = 0 by construction.
+which has delta chi2 = 0 by construction. This choice reads only the
+galaxy-galaxy lensing delta chi2.
 
 Output: the JSON record named by --output, and an NPZ file with the same
 name stem holding the difference vectors and their products with C^-1.
