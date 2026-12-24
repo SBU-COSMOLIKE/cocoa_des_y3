@@ -1,14 +1,26 @@
 """Score Limber at every multipole, per observable, on the N-random-models points.
 
-adopt_limber_gg and adopt_limber_gs switch galaxy clustering and
-galaxy-galaxy lensing to Limber at every multipole (1) or keep the
-non-Limber calculation (0). The baseline d is the MCMC prediction with both
-keys 0; the row of one observable sets only its key to 1, scored with
-delta chi2 = (d_Limber - d)^T C^-1 (d_Limber - d). An observable needs the
-non-Limber calculation in MCMC when delta chi2 >= 0.2 at any focused
-point (--bank focused), and in postprocessing when it fails at any broad
-point (--bank broad) or MCMC needs it. Any thread count gives the same
-record. The script never edits a yaml.
+Each optical observable has a Limber switch: 1 uses Limber at every multipole,
+0 keeps the non-Limber calculation. The scan tests the switches of the blocks
+that the likelihood computes. The scanned 3x2pt example has all three:
+adopt_limber_gs (galaxy-galaxy lensing), adopt_limber_gg (galaxy clustering)
+and adopt_limber_ss (cosmic shear).
+
+The baseline d is the MCMC prediction with every tested switch 0. With cosmic
+shear, d also has nonlimber_tolerance_ss = 0 (no shear early exit) and
+lmax_nonlimber at least 400. These two values serve only the comparison. The
+row of one observable sets only its switch to 1, scored with
+delta chi2 = (d_Limber - d)^T C^-1 (d_Limber - d), C^-1 the masked inverse
+covariance. An observable needs the non-Limber calculation in MCMC when
+delta chi2 >= 0.2 at any focused point (--bank focused), and in postprocessing
+when it fails at any broad point (--bank broad) or MCMC needs it.
+
+With cosmic shear, a separate joint check also scores every combination of the
+switches against d, so the cross terms between blocks enter. A combination with
+non-Limber shear uses the example's nonlimber_tolerance_ss. Two combinations
+must have delta chi2 < 0.2 at every point, or the run stops before it writes
+the record: every switch 0 and the selected switches. Any thread count gives
+the same record. The script never edits a yaml.
 
 Outputs in --output-dir (default projects/des_y3/chains/nonlimber_limber_scan/):
 nonlimber_limber_scan_focused.txt and nonlimber_limber_scan.txt. --install
