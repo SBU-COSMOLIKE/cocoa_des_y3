@@ -28,13 +28,15 @@ nonlimber_accuracyboost: 1.0
 # used only when adopt_limber_gg: 0 or adopt_limber_gs: 0
 nonlimber_zmax: 4.0
 # pk_z_refinement: redshift sampling of P(k, z) in CosmoLike. CAMB (or the emulator)
-# supplies a cubic spline. CAMB uses 210 redshifts with dz = 1/35 up to z = 5.
+# supplies a cubic spline. The requested redshifts have dz = 1/35 up to z = 5 and a
+# coarser tail: 184 redshifts to z = 15 (CAMB) or 179 to z = 8 (hybrid emulator).
 # At accuracyboost 1 and pk_z_refinement 1 the internal grid matches CAMB's.
 # CosmoLike samples the spline on its internal grid and interpolates linearly
 # between nodes. This integer multiplies the number of internal intervals
 # without changing the redshifts requested from CAMB.
 pk_z_refinement: 1
-# Upper redshift of CAMB and hybrid-emulator power tables.
+# pk_zmax_camb, pk_zmax_emulator: upper redshift of the P(k, z) tables with CAMB
+# (use_emulator: 0) and with the hybrid emulator (use_emulator: 2)
 pk_zmax_camb: 15
 pk_zmax_emulator: 8
 # pk_k_refinement: integer multiplier of the P(k, z) k nodes (1500 at accuracyboost 1)
