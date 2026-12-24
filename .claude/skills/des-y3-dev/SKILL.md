@@ -70,8 +70,9 @@ emulators, tests, notebooks and covariances.
   rule on committed times); timings taken during a run never select.
   Timings are descriptive across machines; apply YAML changes explicitly.
   Start the Fisher screen at those ordinary controls with the same cap and
-  both early exits disabled. Use a short global High/Higher/Highest ladder
-  and the approximate FoM from selected refined derivatives only.
+  all active non-Limber early exits disabled (Cocoa maintenance golden
+  rule 2). Use a short global High/Higher/Highest ladder and the
+  approximate FoM from selected refined derivatives only.
 - Check every change against the
   [golden rules](../../../../../../.claude/skills/cocoa-maintenance/SKILL.md#golden-rules-check-every-change-against-these).
 - Before any expensive test run (FoM ladder, Fisher reference, E5, N-models,
