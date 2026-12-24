@@ -11,6 +11,8 @@ likelihood:
     internal_accuracyboost: 1.0
     nonlimber_accuracyboost: 1.0
     nonlimber_zmax: 4.0
+    pk_zmax_camb: 15
+    pk_zmax_emulator: 8
     pk_z_refinement: 1
     pk_k_refinement: 1
     fastpt_refinement: 1

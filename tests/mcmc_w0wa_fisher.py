@@ -332,6 +332,12 @@ def mcmc_support_hash(probe, mcmc=None):
     # so changing the projection still invalidates a Limber bank.
     if options.get('adopt_limber_ss') == 1:
         options.pop('adopt_limber_ss')
+    # These optical Fisher samples predate the explicit power-table ends.
+    # The defaults cover the same lens and source support. Keep a custom
+    # endpoint in the comparison so a different study needs its own check.
+    for name, default in (('pk_zmax_camb', 15), ('pk_zmax_emulator', 8)):
+        if options.get(name) == default:
+            options.pop(name)
     numerical = ('accuracyboost', 'internal_accuracyboost', 'integration_accuracy',
                  'integration_accuracy_ss', 'integration_accuracy_gs', 'integration_accuracy_gg',
                  'nonlimber_accuracyboost', 'nonlimber_tolerance_gg', 'nonlimber_tolerance_gs',

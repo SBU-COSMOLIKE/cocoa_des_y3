@@ -34,6 +34,9 @@ nonlimber_zmax: 4.0
 # between nodes. This integer multiplies the number of internal intervals
 # without changing the redshifts requested from CAMB.
 pk_z_refinement: 1
+# Upper redshift of CAMB and hybrid-emulator power tables.
+pk_zmax_camb: 15
+pk_zmax_emulator: 8
 # pk_k_refinement: integer multiplier of the P(k, z) k nodes (1500 at accuracyboost 1)
 pk_k_refinement: 1
 # fastpt_refinement: integer multiplier of the C FAST-PT output k grid (TATT, one-loop
