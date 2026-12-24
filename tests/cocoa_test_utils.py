@@ -564,6 +564,8 @@ NATIVE_SCAN_CAMB = {"AccuracyBoost": 1.05, "k_per_logint": 10, "kmax": 10.0}
 # (test_accuracy.py): the same physics evaluated with the numerical
 # knobs pushed far beyond the defaults.
 HIGH_ACCURACY_LIKELIHOOD = {
+    "adopt_limber_ss": 0,
+    "nonlimber_tolerance_ss": 0.0,
     # boost 3 is the highest value that stays healthy in every project
     # scanned (desy1xplanck breaks down above it), so the all-knobs
     # check compares the default against 3; the one-at-a-time scan

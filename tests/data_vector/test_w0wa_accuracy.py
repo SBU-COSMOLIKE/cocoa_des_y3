@@ -214,6 +214,7 @@ NATIVE_NUMERICAL = (
     'lmax_nonlimber', 'lmax', 'kmax_boltzmann', 'pk_z_refinement',
     'pk_k_refinement', 'fastpt_refinement', 'lensing_efficiency_refinement',
     'nonlimber_zmax',
+    'adopt_limber_ss', 'nonlimber_tolerance_ss',
 )
 # CosmoLike controls of the first candidate of the ladder. Their values are
 # read from the LCDM example (EXAMPLE_MCMC1/2 with the class yaml defaults,
@@ -238,6 +239,7 @@ LCDM_START_KEYS = (
     'fastpt_refinement',
     'lensing_efficiency_refinement',
     'nonlimber_zmax',
+    'adopt_limber_ss', 'nonlimber_tolerance_ss',
 )
 # CAMB controls of the same LCDM examples (theory.camb.extra_args), the CAMB
 # part of the first candidate; also checked by verify_lcdm_start().
@@ -533,18 +535,7 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
                     records.append(Path(run).resolve() / 'tests' / relative)
                 else:
                     records.append(self.test_input(relative))
-        floor = self.lcdm_post_record_values(probe, records)
-        # every other key at its LCDM example value (shear: no non-Limber key)
-        example = self.verify_lcdm_start(probe, path)['native']
-        for key in self.NATIVE_NUMERICAL:
-            if key in floor or key not in example:
-                continue
-            if 'shear' == probe and 'nonlimber' in key:
-                continue
-            floor[key] = float(example[key])
-            if key in ('lmax', 'pk_z_refinement'):
-                floor[key] = int(example[key])
-        return floor
+        return super().lcdm_post_floor(probe, path=path, records=records)
 
     def test_cosmolike_post_choice(self):
         """The postprocessing choice: walk order, MCMC floor, smallest-largest fallback."""
@@ -598,113 +589,6 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
         assert 2 == chosen
         with pytest.raises(ValueError):
             self.cosmolike_post_choice(with_rungs, grid, (8, 1.0, 1.0, 1.0), rungs)
-
-    def test_cosmolike_post_reselect(self, tmp_path):
-        """--reselect: the stored distances, the LCDM floor, a refused other scan.
-
-        Arguments:
-          tmp_path = pytest fixture: a fresh empty folder for this test.
-        """
-        import pytest
-        likelihood = {'accuracyboost': 1.0, 'internal_accuracyboost': 1.0,
-                      'integration_accuracy': 0, 'integration_accuracy_ss': 1.0,
-                      'integration_accuracy_gs': 1.0, 'integration_accuracy_gg': 1.0,
-                      'nonlimber_accuracyboost': 1.0, 'nonlimber_tolerance_gg': 0.001,
-                      'nonlimber_tolerance_gs': 0.0002, 'lmax_nonlimber': 225,
-                      'lmax': 50000, 'kmax_boltzmann': 5.0, 'pk_z_refinement': 1,
-                      'pk_k_refinement': 1, 'fastpt_refinement': 1,
-                      'lensing_efficiency_refinement': 1,
-                      'nonlimber_zmax': 4.5}
-        info = {'likelihood': {'like': likelihood},
-                'theory': {'camb': {'extra_args': {'kmax': 10}}}}
-        finer = {'likelihood': dict(likelihood, accuracyboost=3, internal_accuracyboost=2,
-                                    lmax=200000, kmax_boltzmann=60.0)}
-        scan = self.cosmolike_post_settings(info, 'like', 'shear', finer)
-        scan['lcdm_floor'] = {'integration_accuracy': 0, 'integration_accuracy_ss': 4.0,
-                              'integration_accuracy_gs': 1.0, 'integration_accuracy_gg': 1.0}
-        layout = self.cosmolike_post_rows(scan)
-        points = [{'w': -1.0}, {'w': -0.9}]
-        # every row fails but (0,1,1,1), which sits below the LCDM floor and
-        # is therefore ineligible, and the combined (0,4,1,1) row; the stored
-        # record claims row 0, (0,1,1,1), so --reselect must move the choice
-        # to the eligible passing row
-        record = {'probe': 'shear', 'keys': scan['keys'], 'mcmc_controls': scan['mcmc'],
-                  'reference_controls': scan['reference'],
-                  'finer_controls': scan['finer_reference'], 'three': scan['three'],
-                  'caps': scan['caps'], 'floor': list(scan['floor']), 'points': points,
-                  'threshold': self.LIMIT, 'post': 0, 'post_controls': layout['settings'][0]}
-        for block in ('candidates', 'rungs', 'combined', 'nonlimber', 'nonlimber_combined'):
-            record[block] = []
-        for index in range(len(layout['settings'])):
-            distance = [0.5, 0.5]
-            if layout['labels'][index] in ('(0,1,1,1)', 'all three + (0,4,1,1)'):
-                distance = [0.1, 0.1]
-            row = {'integration': list(layout['integrations'][index]),
-                   'delta_chi2': distance, 'eligible': True, 'passes': False}
-            if index >= len(scan['grid']):
-                row['control'] = layout['labels'][index]
-            record[layout['row_keys'][index]].append(row)
-        path = tmp_path / 'cosmolike_postprocessing.json'
-        path.write_text(json.dumps(record))
-        result = self.cosmolike_post_reselect('shear', scan, points, path)
-        assert 'all three + (0,4,1,1)' == result['post_label']
-        assert '' == result['post_warning']
-        assert self.digest(path) == result['reselected']['from_sha256']
-        # other broad points, or a row of another scan: refused
-        with pytest.raises(ValueError):
-            self.cosmolike_post_reselect('shear', scan, points[:1], path)
-        # another threshold, or another setting of the stored choice: refused
-        record['threshold'] = 0.1
-        path.write_text(json.dumps(record))
-        with pytest.raises(ValueError):
-            self.cosmolike_post_reselect('shear', scan, points, path)
-        record['threshold'] = self.LIMIT
-        record['post_controls'] = layout['settings'][1]
-        path.write_text(json.dumps(record))
-        with pytest.raises(ValueError):
-            self.cosmolike_post_reselect('shear', scan, points, path)
-        record['post_controls'] = layout['settings'][0]
-        record['combined'][0]['control'] = 'another row'
-        path.write_text(json.dumps(record))
-        with pytest.raises(ValueError):
-            self.cosmolike_post_reselect('shear', scan, points, path)
-
-    def test_cosmolike_post_settings_nonlimber_caps(self):
-        """3x2pt: reference cap 800 with the exits off; caps below the MCMC cap left out."""
-        import pytest
-        likelihood = {'accuracyboost': 1.0, 'internal_accuracyboost': 1.0,
-                      'integration_accuracy': 0, 'integration_accuracy_ss': 1.0,
-                      'integration_accuracy_gs': 1.0, 'integration_accuracy_gg': 1.0,
-                      'nonlimber_accuracyboost': 1.0, 'nonlimber_tolerance_gg': 0.001,
-                      'nonlimber_tolerance_gs': 0.0002, 'lmax_nonlimber': 500,
-                      'lmax': 50000, 'kmax_boltzmann': 5.0, 'pk_z_refinement': 1,
-                      'pk_k_refinement': 1, 'fastpt_refinement': 1,
-                      'lensing_efficiency_refinement': 1,
-                      'nonlimber_zmax': 4.5}
-        info = {'likelihood': {'like': likelihood},
-                'theory': {'camb': {'extra_args': {'kmax': 10}}}}
-        finer = {'likelihood': dict(likelihood, accuracyboost=3, internal_accuracyboost=2,
-                                    lmax=200000, kmax_boltzmann=60.0)}
-        scan = self.cosmolike_post_settings(info, 'like', '3x2pt', finer)
-        for label in ('reference', 'finer_reference'):
-            controls = scan[label]['likelihood']
-            assert (max(self.POST_NONLIMBER_CAPS), 0.0, 0.0) == (
-                controls['lmax_nonlimber'], controls['nonlimber_tolerance_gg'],
-                controls['nonlimber_tolerance_gs'])
-        # the caps at least the MCMC cap 500, alone and with every grid row
-        caps = [cap for cap in self.POST_NONLIMBER_CAPS if cap >= 500]
-        assert caps == scan['caps']
-        assert len(caps) == len(scan['nonlimber'])
-        assert len(caps) * len(scan['grid']) == len(scan['nonlimber_combined'])
-        assert 0.0 == scan['nonlimber'][0][1]['likelihood']['nonlimber_tolerance_gg']
-        # shear: no non-Limber rows, the reference keeps the MCMC cap
-        shear = self.cosmolike_post_settings(info, 'like', 'shear', finer)
-        assert [] == shear['caps'] and [] == shear['nonlimber_combined']
-        assert 500 == shear['reference']['likelihood']['lmax_nonlimber']
-        # an MCMC cap above the reference cap: the reference would be looser
-        likelihood['lmax_nonlimber'] = max(self.POST_NONLIMBER_CAPS) + 200
-        with pytest.raises(ValueError):
-            self.cosmolike_post_settings(info, 'like', '3x2pt', finer)
 
     def lcdm_record(self):
         """Build a plot record of the saved LCDM 3x2pt accuracy scores.

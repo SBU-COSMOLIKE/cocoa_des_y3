@@ -327,9 +327,15 @@ def mcmc_support_hash(probe, mcmc=None):
     combo = key.split('.')[-1]
     options = yaml_load_file(str(PROJECT / f'likelihood/{combo}.yaml'))
     options.update(current['likelihood'][key])
+    # Earlier Fisher banks always used Limber shear. Its new explicit
+    # default describes the same model. Keep FKEM in the physics comparison
+    # so changing the projection still invalidates a Limber bank.
+    if options.get('adopt_limber_ss') == 1:
+        options.pop('adopt_limber_ss')
     numerical = ('accuracyboost', 'internal_accuracyboost', 'integration_accuracy',
                  'integration_accuracy_ss', 'integration_accuracy_gs', 'integration_accuracy_gg',
                  'nonlimber_accuracyboost', 'nonlimber_tolerance_gg', 'nonlimber_tolerance_gs',
+                 'nonlimber_tolerance_ss',
                  'lmax_nonlimber', 'lmax', 'kmax_boltzmann', 'pk_z_refinement',
                  'pk_k_refinement', 'fastpt_refinement', 'lensing_efficiency_refinement',
                  'nonlimber_zmax', 'skip_unused_cb_power', 'speed', 'debug',
@@ -362,6 +368,7 @@ def stage_configurations(info, ladder):
             settings['theory']['camb']['extra_args'].update(ladder[index - 1][1])
         settings['likelihood'][key]['nonlimber_tolerance_gg'] = 0.
         settings['likelihood'][key]['nonlimber_tolerance_gs'] = 0.
+        settings['likelihood'][key]['nonlimber_tolerance_ss'] = 0.
         result.append((stage, settings))
     result.append(('certified_accuracy', copy.deepcopy(result[-1][1])))
     return result
@@ -393,7 +400,8 @@ def instantiate(settings, center, precision_reader, native):
                    'native_openmp_dynamic': runtime.omp_get_dynamic(),
                    'blas_pools': [pool['num_threads'] for pool in threadpool_info()
                                   if pool['user_api'] == 'blas']}
-        if tuple(native.get_nonlimber_tolerance()) != (0., 0.):
+        if (tuple(native.get_nonlimber_tolerance()) != (0., 0.)
+                or native.get_nonlimber_tolerance_ss() != 0.):
             raise ValueError('Runtime Fisher derivative early exits are not zero')
         if set(model.theory) - {'camb', 'camb.transfers'}:
             raise ValueError('The matched Fisher instantiated a non-CAMB theory')
@@ -417,6 +425,7 @@ def instantiate(settings, center, precision_reader, native):
                      ('params', 'type', 'stop_at_error', 'version')},
                     'camb': args, 'threads': threads,
                     'native_early_exit': list(native.get_nonlimber_tolerance()),
+                    'native_early_exit_ss': native.get_nonlimber_tolerance_ss(),
                     'precision_shape': list(precision.shape),
                     'precision_sha256': hashlib.sha256(precision.tobytes()).hexdigest(),
                     'mask_sha256': hashlib.sha256(mask.tobytes()).hexdigest(),
@@ -562,7 +571,8 @@ def run(probe, output, ladder, derivative_provider, precision_reader, native,
                                      'the h/h2 check; the check is reported, not a gate)\n')
                 collective_call(note, mpi_comm, root_only=True)
             def save_stage():
-                if tuple(native.get_nonlimber_tolerance()) != (0., 0.):
+                if (tuple(native.get_nonlimber_tolerance()) != (0., 0.)
+                        or native.get_nonlimber_tolerance_ss() != 0.):
                     raise ValueError('A derivative changed the zero early-exit tolerances')
                 (destination / 'numerical_settings.txt').write_text(yaml_dump(model.info()))
                 if not certified:

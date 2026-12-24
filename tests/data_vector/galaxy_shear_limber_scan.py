@@ -160,11 +160,14 @@ def measure(output, comm=None):
     size = 1 if comm is None else comm.Get_size()
     scores = []
     deltas = []
+    shear_deltas = []
+    joint_deltas = []
     with u.make_model(info) as model:
         sampled = set(model.parameterization.sampled_params())
         precision = np.asarray(ci.get_inv_cov_masked(), dtype=float)
         if not np.isfinite(precision).all():
             raise AssertionError("the masked inverse covariance is not finite")
+        shear_size = int(ci.compute_data_vector_3x2pt_real_sizes()[0])
         for group, points, flags in groups:
             for index in range(rank, len(points), size):
                 point = points[index]
@@ -180,27 +183,45 @@ def measure(output, comm=None):
                 if not np.isfinite(result.logpost):
                     raise AssertionError(f"{group} row {row}: non-finite posterior")
                 default = np.asarray(ci.compute_data_vector_masked(), dtype=float)
-                # the exact projection, then back to Limber: the restored
-                # vector must equal the first one bit for bit, or the
-                # setter leaves state behind
-                ci.init_adopt_limber_gs(adopt_limber_gs=0)
-                exact = np.asarray(ci.compute_data_vector_masked(), dtype=float)
-                ci.init_adopt_limber_gs(adopt_limber_gs=1)
+                # Keep the original GGL-only comparison. Also score exact
+                # shear alone and both exact projections against the same
+                # Limber vector and full masked covariance.
+                try:
+                    ci.init_adopt_limber_gs(adopt_limber_gs=0)
+                    exact = np.asarray(ci.compute_data_vector_masked(), dtype=float)
+                    ci.init_nonlimber_tolerance_ss(ss_tol=0.0)
+                    ci.init_adopt_limber_ss(adopt_limber_ss=0)
+                    exact_joint = np.asarray(ci.compute_data_vector_masked(), dtype=float)
+                    ci.init_adopt_limber_gs(adopt_limber_gs=1)
+                    exact_shear = np.asarray(ci.compute_data_vector_masked(), dtype=float)
+                finally:
+                    ci.init_adopt_limber_gs(adopt_limber_gs=1)
+                    ci.init_adopt_limber_ss(adopt_limber_ss=int(block["adopt_limber_ss"]))
+                    ci.init_nonlimber_tolerance_ss(
+                        ss_tol=float(block.get("nonlimber_tolerance_ss", 0.0002)))
                 restored = np.asarray(ci.compute_data_vector_masked(), dtype=float)
                 np.testing.assert_array_equal(default, restored)
-                if exact.shape != default.shape:
+                if any(vector.shape != default.shape for vector in
+                       (exact, exact_shear, exact_joint)):
                     raise AssertionError(
-                        f"{group} row {row}: the vectors have shapes "
-                        f"{default.shape} and {exact.shape}",
+                        f"{group} row {row}: projection vector shapes differ",
                     )
+                np.testing.assert_array_equal(exact[:shear_size], default[:shear_size])
+                np.testing.assert_array_equal(exact_shear[shear_size:], default[shear_size:])
                 delta = default - exact
-                if not np.isfinite(delta).all():
+                shear_delta = default - exact_shear
+                joint_delta = default - exact_joint
+                if not all(np.isfinite(vector).all() for vector in
+                           (delta, shear_delta, joint_delta)):
                     raise AssertionError(f"{group} row {row}: non-finite difference")
                 # "@" is the matrix product: delta^T C^-1 delta
                 distance = float(delta @ precision @ delta)
-                if not (np.isfinite(distance) and 0 <= distance):
+                shear_distance = float(shear_delta @ precision @ shear_delta)
+                joint_distance = float(joint_delta @ precision @ joint_delta)
+                if not all(np.isfinite(value) and value >= 0 for value in
+                           (distance, shear_distance, joint_distance)):
                     raise AssertionError(
-                        f"{group} row {row}: delta chi2 {distance} is not a "
+                        f"{group} row {row}: delta chi2 is not a "
                         "finite non-negative number",
                     )
                 scores.append({
@@ -208,58 +229,82 @@ def measure(output, comm=None):
                     "row": row,
                     "held": bool(flags[index]),
                     "delta_chi2": distance,
+                    "shear_only_delta_chi2": shear_distance,
+                    "joint_delta_chi2": joint_distance,
                 })
                 deltas.append(delta)
+                shear_deltas.append(shear_delta)
+                joint_deltas.append(joint_delta)
                 print(f"{group} {row}/{len(points)}: {distance:.7g}", flush=True)
 
     if comm is not None:
-        parts = comm.gather((scores, deltas, sha256(precision.tobytes()).digest()), root=0)
+        parts = comm.gather((scores, deltas, shear_deltas, joint_deltas,
+                             sha256(precision.tobytes()).digest()), root=0)
         if 0 != rank:
             return 0
         ordered = {}
-        for records, vectors, digest in parts:
-            if digest != parts[0][2]:
+        for records, vectors, shear_vectors, joint_vectors, digest in parts:
+            if digest != parts[0][4]:
                 raise ValueError("Ranks used different masked precision matrices.")
-            for score, delta in zip(records, vectors, strict=True):
+            for score, delta, shear_delta, joint_delta in zip(
+                    records, vectors, shear_vectors, joint_vectors, strict=True):
                 key = (score["group"], score["row"])
                 if key in ordered:
                     raise ValueError(f"Duplicate Limber result for {key}.")
-                ordered[key] = (score, delta)
-        scores, deltas = [], []
+                ordered[key] = (score, delta, shear_delta, joint_delta)
+        scores, deltas, shear_deltas, joint_deltas = [], [], [], []
         for group, points, flags in groups:
             for row in range(1, len(points) + 1):
-                score, delta = ordered[group, row]
+                score, delta, shear_delta, joint_delta = ordered[group, row]
                 scores.append(score)
                 deltas.append(delta)
+                shear_deltas.append(shear_delta)
+                joint_deltas.append(joint_delta)
 
     # one row per point, broad first; products[i] = C^-1 delta_i, the
     # vector that turns a later reference difference into a chi2
     deltas = np.asarray(deltas)
     products = deltas @ precision
+    shear_deltas = np.asarray(shear_deltas)
+    joint_deltas = np.asarray(joint_deltas)
     output.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
         output.with_suffix(".npz"),
         deltas=deltas,
         precision_products=products,
+        shear_only_deltas=shear_deltas,
+        shear_only_precision_products=shear_deltas @ precision,
+        joint_deltas=joint_deltas,
+        joint_precision_products=joint_deltas @ precision,
     )
 
     # the largest delta chi2 and the rows at or above the limit, per group
     summary = {}
     for group, unused_points, unused_flags in groups:
         largest = 0.0
+        shear_largest = 0.0
+        joint_largest = 0.0
         failing_rows = []
+        joint_failing_rows = []
         count = 0
         for score in scores:
             if group != score["group"]:
                 continue
             count += 1
             largest = max(largest, score["delta_chi2"])
+            shear_largest = max(shear_largest, score["shear_only_delta_chi2"])
+            joint_largest = max(joint_largest, score["joint_delta_chi2"])
             if DELTA_CHI2_LIMIT <= score["delta_chi2"]:
                 failing_rows.append(score["row"])
+            if DELTA_CHI2_LIMIT <= score["joint_delta_chi2"]:
+                joint_failing_rows.append(score["row"])
         summary[group] = {
             "count": count,
             "maximum_delta_chi2": largest,
             "rows_above_threshold": failing_rows,
+            "shear_only_maximum_delta_chi2": shear_largest,
+            "joint_maximum_delta_chi2": joint_largest,
+            "joint_rows_above_threshold": joint_failing_rows,
         }
 
     # postprocessing: the cheaper Limber choice (1) when it passes at every
@@ -275,6 +320,8 @@ def measure(output, comm=None):
         "survey": f"DES Y3 3x2pt {ia_label}",
         "IA_model": ia_model,
         "comparison": "adopt_limber_gs=1 versus 0, all other MCMC controls fixed",
+        "joint_reference": {"adopt_limber_gs": 0, "adopt_limber_ss": 0,
+                            "nonlimber_tolerance_ss": 0.0},
         "lmax_nonlimber": int(block["lmax_nonlimber"]),
         "camb": {
             "halofit_version": camb_args["halofit_version"],
@@ -294,9 +341,11 @@ def measure(output, comm=None):
     print(f"saved {output}", flush=True)
 
     focused_max = summary["focused"]["maximum_delta_chi2"]
-    if DELTA_CHI2_LIMIT <= focused_max:
+    focused_joint = summary["focused"]["joint_maximum_delta_chi2"]
+    if DELTA_CHI2_LIMIT <= max(focused_max, focused_joint):
         print(
-            f"FAIL: the Limber choice reaches delta chi2 {focused_max:.4g} "
+            f"FAIL: the Limber choices reach delta chi2 "
+            f"{max(focused_max, focused_joint):.4g} "
             f"at a focused point (required < {DELTA_CHI2_LIMIT})",
             flush=True,
         )

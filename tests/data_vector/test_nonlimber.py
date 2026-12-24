@@ -318,6 +318,7 @@ TestNonLimberTolerance = u.nonlimber_tolerance_suite(
     handoff_margin=0.1,
     svd_rule='not_larger',
     svd_margin=0.4,
+    shear_checks=True,
 )
 
 
