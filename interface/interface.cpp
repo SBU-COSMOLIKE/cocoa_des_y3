@@ -307,7 +307,8 @@ PYBIND11_MODULE(cosmolike_des_y3_interface, m)
   m.def("init_baryons_contamination",
       py::overload_cast<std::string, std::string>(
          &cosmolike_interface::init_baryons_contamination),
-      "Init data vector contamination (on the matter power spectrum) with baryons",
+      "Init data vector contamination (on the matter power spectrum) "
+      "with baryons",
       py::arg("sim").none(false),
       py::arg("allsims").none(false)
     );
@@ -483,16 +484,23 @@ PYBIND11_MODULE(cosmolike_des_y3_interface, m)
         spdlog::debug("\x1b[90m{}\x1b[0m: Begins", "set_cosmology");
         using namespace cosmolike_interface;
         // Validate every view before changing any cosmological state.
-        const auto logk = cosmology_column(io_log10k_2D, "log10k_2D");
-        const auto z_power = cosmology_column(io_z_2D, "z_2D");
-        const auto linear = cosmology_column(io_lnP_linear, "lnP_linear");
-        const auto cb = cosmology_column(io_lnP_linear_cb, "lnP_linear_cb");
-        const auto nonlinear =
+        const std::span<const double> logk =
+            cosmology_column(io_log10k_2D, "log10k_2D");
+        const std::span<const double> z_power =
+            cosmology_column(io_z_2D, "z_2D");
+        const std::span<const double> linear =
+            cosmology_column(io_lnP_linear, "lnP_linear");
+        const std::span<const double> cb =
+            cosmology_column(io_lnP_linear_cb, "lnP_linear_cb");
+        const std::span<const double> nonlinear =
             cosmology_column(io_lnP_nonlinear, "lnP_nonlinear");
-        const auto growth = cosmology_column(io_G, "G");
-        const auto z_growth = cosmology_column(io_z_G, "z_G");
-        const auto z_distance = cosmology_column(io_z_1D, "z_1D");
-        const auto distance = cosmology_column(io_chi, "chi");
+        const std::span<const double> growth = cosmology_column(io_G, "G");
+        const std::span<const double> z_growth =
+            cosmology_column(io_z_G, "z_G");
+        const std::span<const double> z_distance =
+            cosmology_column(io_z_1D, "z_1D");
+        const std::span<const double> distance =
+            cosmology_column(io_chi, "chi");
 
         set_cosmological_parameters(omega_matter, omega_baryon, hubble,
                                     omega_nu_h2);
@@ -634,9 +642,9 @@ PYBIND11_MODULE(cosmolike_des_y3_interface, m)
          const int force_exclude_pm)->std::vector<double> 
       {
         using namespace cosmolike_interface;
-        const auto layout = layout_3x2pt(Space::real);
+        const DataVectorLayout layout = layout_3x2pt(Space::real);
         arma::Col<double> res = dv;
-        calibrate_3x2pt_blocks(res, layout, force_exclude_pm != 1);
+        calibrate_3x2pt_blocks(res, layout, 1 != force_exclude_pm);
         return arma::conv_to<std::vector<double>>::from(res);
       },
       "Apply the shear calibration to a full-length data vector and set the "
@@ -654,9 +662,9 @@ PYBIND11_MODULE(cosmolike_des_y3_interface, m)
       {
         using namespace cosmolike_interface;
         using stlvec = std::vector<double>;
-        const auto layout = layout_3x2pt(Space::real);
+        const DataVectorLayout layout = layout_3x2pt(Space::real);
         arma::Col<double> res = dv;
-        calibrate_3x2pt_blocks(res, layout, force_exclude_pm != 1);
+        calibrate_3x2pt_blocks(res, layout, 1 != force_exclude_pm);
         return arma::conv_to<stlvec>::from(compute_add_baryons_pcs(Q,res));
       },
       "Apply the shear calibration to a full-length data vector, set the "
@@ -707,7 +715,7 @@ PYBIND11_MODULE(cosmolike_des_y3_interface, m)
   m.def("compute_chi2",
       [](const arma::Col<double>& datavector) {
         using namespace cosmolike_interface;
-        const auto& ip = IP::get_instance();
+        const IP& ip = IP::get_instance();
         return ip.get_chi2(datavector, layout_3x2pt(Space::real));
       },
       "Compute $\\chi^2$ given a theory data vector input",
