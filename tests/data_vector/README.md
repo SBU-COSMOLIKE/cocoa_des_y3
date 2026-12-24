@@ -255,7 +255,8 @@ finished steps that read them:
     a partial folder. The run warns and goes on, and a resume keeps the
     folder and does not compute it again. The step stays unfinished, so
     the run ends with status 1. To compute it again, first move its
-    folder out of the run folder.
+    folder out of the run folder. [publish_run.sh](publish_run.sh)
+    refuses the run until `--accept-failed STEP` names that step.
   - Inside a run, `fisher_region.py --install` still writes such a
     failed E5 or N-models summary into the run's copy of `tests/`, which
     the later steps read. Run by hand, outside a test run, it exits with
