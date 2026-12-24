@@ -143,6 +143,11 @@ def measure(output, comm=None):
             f"adopt_limber_gs is {block['adopt_limber_gs']}; this script "
             "measures the Limber choice, so the example must ship 1",
         )
+    if 1 != int(block["adopt_limber_ss"]):
+        raise ValueError(
+            f"adopt_limber_ss is {block['adopt_limber_ss']}; this script "
+            "measures the Limber choice, so the example must ship 1",
+        )
     ia_model = int(block["IA_model"])
     if ia_model not in (0, 1):
         raise ValueError(f"IA_model is {ia_model}; expected 0 (NLA) or 1 (TATT)")
@@ -341,11 +346,13 @@ def measure(output, comm=None):
     print(f"saved {output}", flush=True)
 
     focused_max = summary["focused"]["maximum_delta_chi2"]
+    focused_shear = summary["focused"]["shear_only_maximum_delta_chi2"]
     focused_joint = summary["focused"]["joint_maximum_delta_chi2"]
-    if DELTA_CHI2_LIMIT <= max(focused_max, focused_joint):
+    focused_failure = max(focused_max, focused_shear, focused_joint)
+    if DELTA_CHI2_LIMIT <= focused_failure:
         print(
             f"FAIL: the Limber choices reach delta chi2 "
-            f"{max(focused_max, focused_joint):.4g} "
+            f"{focused_failure:.4g} "
             f"at a focused point (required < {DELTA_CHI2_LIMIT})",
             flush=True,
         )
