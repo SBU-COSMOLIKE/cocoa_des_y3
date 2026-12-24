@@ -287,6 +287,8 @@ RECORDED_LIKELIHOOD_KEYS = (
     "lmax_nonlimber",
     "nonlimber_tolerance_gs",
     "nonlimber_tolerance_gg",
+    "adopt_limber_ss",
+    "nonlimber_tolerance_ss",
 )
 
 # Published records are separate from the default scan output.
