@@ -894,14 +894,17 @@ together at the same points.
 # The non-Limber checks <a name="nonlimber_checks"></a>
 
 At low multipoles CosmoLike can replace the Limber approximation of
-galaxy–galaxy lensing and galaxy clustering by a non-Limber
-calculation, FKEM, which projects the linear part of the power spectrum
-exactly and adds the rest in Limber. The shared test units README of
-Cosmolike Core, section "The non-Limber checks", gives the equations
-and the method of each test. In DES Y3, galaxy clustering keeps the
-non-Limber calculation at low multipoles and galaxy–galaxy lensing uses
-Limber at every multipole (Table 11); the Limber records below give the
-distances behind both choices.
+galaxy–galaxy lensing, galaxy clustering and cosmic shear by a
+non-Limber calculation, FKEM, which projects the linear part of the
+power spectrum exactly and adds the rest in Limber. The shared test
+units README of Cosmolike Core, section "The non-Limber checks", gives
+the equations and the method of each test.
+
+In DES Y3, galaxy clustering keeps the non-Limber calculation at low
+multipoles (Table 11). Galaxy–galaxy lensing (Table 11) and cosmic
+shear use Limber at every multipole. For cosmic shear, every likelihood
+yaml sets `adopt_limber_ss: 1`, and no example changes it. The Limber
+records below give the distances behind these choices.
 
 Table 11 lists the non-Limber settings of the project. The
 quadratic-bias study and the endpoint test run with their own
@@ -961,7 +964,9 @@ README of Cosmolike Core, section "Limber at every multipole", decides
 each switch for MCMC and for postprocessing at the focused, broad and
 held points of the [N-random-models check](#nmodels_check). The two
 records give, for each observable, the largest distance, the points at
-or above 0.2 and the decision. A TATT variant,
+or above 0.2 and the decision. For cosmic shear, the MCMC decision
+keeps Limber (`adopt_limber_ss: 1`), the value the likelihood yamls
+ship. A TATT variant,
 `galaxy_shear_limber_scan.py`, repeats the galaxy–galaxy lensing
 comparison at the same points.
 [MCMC decision](figures/nonlimber_limber_scan_focused.txt) ·
@@ -1033,7 +1038,13 @@ non-Limber to Limber transition", explains the two criteria that decide
 where a spectrum switches from FKEM to Limber: `lmax_nonlimber`,
 written $`\ell_{\max,\rm NL}`$ in equations, and the early exits,
 `nonlimber_tolerance_gg` (clustering) and `nonlimber_tolerance_gs`
-(galaxy–galaxy lensing). Three checks test them in DES Y3:
+(galaxy–galaxy lensing). The cosmic-shear early exit,
+`nonlimber_tolerance_ss`, acts only on FKEM shear
+(`adopt_limber_ss: 0`), so it does not change the Limber shear of the
+DES Y3 examples.
+
+Three checks test `lmax_nonlimber` and the galaxy early exits in
+DES Y3:
 
 - **Stencil check.** The test uses the
   [3×2pt CPL benchmark](../fisher_reference/3x2pt/benchmark.yaml), with
