@@ -54,9 +54,8 @@ The selection rule (golden rule 1).
   2. The postprocessing setting is the first candidate, from the selected
      one toward stricter ones, whose delta chi2 is below LIMIT at every
      broad point. When no candidate passes, it is the candidate with the
-     smallest largest broad delta chi2 (ties: the smaller median, then the
-     earlier candidate), and a warning lists the broad points still at or
-     above LIMIT.
+     smallest median broad delta chi2 (ties: the earlier candidate), and a
+     warning lists the broad points still at or above LIMIT.
 Step 1 reads the recorded times of timing.json, never a measurement made
 during --run, so a rerun selects the same settings.
 
@@ -246,9 +245,17 @@ LCDM_START_KEYS = (
 LCDM_CAMB = {'AccuracyBoost': 1.05, 'lAccuracyBoost': 1.0, 'k_per_logint': 10, 'kmax': 10}
 # The native reference pair of this project's test_accuracy.py, written as
 # (integration_accuracy, then the ss, gs and gg multipliers). The CosmoLike
-# postprocessing scan (--cosmolike-postprocessing) scores its candidates
-# against NATIVE_REFERENCE; NATIVE_FINER only reports the stability of that
-# reference.
+# postprocessing scan (--cosmolike-postprocessing) scores its rows at the
+# 25 broad points against NATIVE_REFERENCE. NATIVE_FINER tests that
+# reference at each broad point:
+#   - a point is stable when the two references differ by delta chi2 < 0.02;
+#     the record lists the other points as reference warnings, and a test
+#     run also writes them to broad_warnings/w0wa_cosmolike_post_<probe>.json;
+#   - a reference distance that is not finite or is negative stops the scan;
+#   - the choice is the first eligible row below LIMIT at every stable point;
+#   - if none passes, it is the eligible row with the smallest median over
+#     the stable points (the earlier row of the walk on a tie);
+#   - if no point is stable, it is the first eligible row of the walk.
 NATIVE_REFERENCE = (7, 2.0, 2.0, 2.0)
 NATIVE_FINER = (7, 4.0, 4.0, 4.0)
 # The non-Limber caps of the shear and 3x2pt rows of the CosmoLike
@@ -503,7 +510,7 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
             assert problem(broken)
 
     def test_ladder_postprocessing_fallback(self):
-        """The --run postprocessing walk: first passing candidate, else smallest largest."""
+        """The --run walk: the first passing candidate, else the smallest median."""
         import numpy as np
         ladder = [('base', {}), ('kmax10', {}), ('camb2', {}), ('high', {})]
         # every candidate already scored, so the walk evaluates nothing
@@ -715,7 +722,7 @@ def test_local_paired_times(tmp_path):
 
 
 def test_ladder_postprocessing_fallback():
-    """When no candidate passes, prefer the smallest worst error."""
+    """When no candidate passes, take the smallest median (earlier on a tie)."""
     return accuracy_driver.test_ladder_postprocessing_fallback()
 
 
