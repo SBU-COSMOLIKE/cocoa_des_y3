@@ -23,6 +23,7 @@ any model is built; refreshing the frozen state is a deliberate
 maintainer action (generate_frozen_reference.py --overwrite).
 """
 
+import copy
 import os
 import sys
 
@@ -763,7 +764,25 @@ nmodels_points = _H.nmodels_points
 nmodels_config_hash = _H.nmodels_config_hash
 ee2_original_vs_cocoa_dchi2s = _H.ee2_original_vs_cocoa_dchi2s
 _ee2_comparison_block = _H._ee2_comparison_block
-_worker = _H._worker
+
+
+def _worker(function, example, tatt, high_accuracy, knob, baryon,
+            result_path, reference_path=""):
+    """Use the same extended FKEM grid for all pushed fiducial predictions."""
+    harness = _H
+    if function == "prediction" and high_accuracy == "1":
+        # Shifted DES Y1 sources reach z = 4.0415632. Keep the grid extension
+        # local to A1-A12 so the stored N-models and FAST-PT inputs stay fixed.
+        harness = copy.copy(_H)
+        harness.high_accuracy_likelihood = dict(
+            HIGH_ACCURACY_LIKELIHOOD, nonlimber_zmax=4.5,
+        )
+    return harness._worker(
+        function, example, tatt, high_accuracy, knob, baryon,
+        result_path, reference_path,
+    )
+
+
 # the setting-sequence worker (setting_sequence_suite spawns it)
 _sequence_worker = _H._sequence_worker
 _run_isolated = _H._run_isolated
