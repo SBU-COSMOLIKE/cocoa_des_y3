@@ -511,18 +511,17 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
                   'kmax10': np.array([0.3, 0.3, 0.3]),
                   'camb2': np.array([0.1, 0.1, 0.1]),
                   'high': np.array([0.0, 0.0, 0.0])}
-        name, warning = self.postprocessing('shear', ladder, 'kmax10', {'broad': []}, None,
+        name, warning = self.postprocessing('shear', ladder, 'kmax10', {'broad': [None] * 3}, None,
                                        scores, {}, None)
         assert 'camb2' == name and '' == warning
-        # none passes: base has the smallest median but the larger largest
-        # value; kmax10 and camb2 share the largest value 0.3 and camb2 has the
-        # smaller median; high comes later with the same pair as camb2
+        # none passes: the shared broad rule picks the smallest median.
+        scores['base'] = np.array([0.5, 0.4, 0.4])
         scores['camb2'] = np.array([0.3, 0.05, 0.05])
         scores['high'] = np.array([0.3, 0.05, 0.05])
-        name, warning = self.postprocessing('shear', ladder, 'base', {'broad': []}, None,
+        name, warning = self.postprocessing('shear', ladder, 'base', {'broad': [None] * 3}, None,
                                        scores, {}, None)
         assert 'camb2' == name
-        assert warning.startswith('WARNING') and 'smallest largest' in warning
+        assert warning.startswith('WARNING') and 'smallest median' in warning
         assert '0: 0.3' in warning
 
     def lcdm_post_floor(self, probe, path=None, records=None):
@@ -558,7 +557,7 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
         return super().lcdm_post_floor(probe, path=path, records=records)
 
     def test_cosmolike_post_choice(self):
-        """The postprocessing choice: walk order, MCMC floor, smallest-largest fallback."""
+        """Check the MCMC floor, ordered passes and the median fallback."""
         import numpy as np
         import pytest
         # level 1; MCMC (0,1,1,1); shear multiplier 4; shear multiplier 0.5
@@ -590,23 +589,21 @@ class ProjectW0waAccuracy(W0waAccuracyDriver):
         order, eligible, passes, chosen, warning = self.cosmolike_post_choice(
             with_rungs, grid, floor, rungs)
         assert 5 == chosen and '' == warning
-        # no row passes: the smallest largest value. Row 1 has the smallest
-        # median but the larger largest value, so it is not picked; rows 2 and
-        # 4 share the largest value 0.25 and row 2 has the smaller median
+        # Row 1 has the best median despite its larger worst residual.
         with_rungs[1] = [0.5, 0.05, 0.05]
         with_rungs[2] = [0.25, 0.1, 0.1]
         with_rungs[4] = [0.25, 0.25, 0.25]
         with_rungs[5] = [0.3, 0.06, 0.06]
         order, eligible, passes, chosen, warning = self.cosmolike_post_choice(
             with_rungs, grid, floor, rungs)
-        assert 2 == chosen and not any(passes)
-        assert warning.startswith('WARNING') and '0: 0.25' in warning
+        assert 1 == chosen and not any(passes)
+        assert warning.startswith('WARNING') and '0: 0.5' in warning
         assert 'the rungs (2 rows)' in warning
-        # an equal largest value and median: the earlier row in the walk
-        with_rungs[4] = [0.25, 0.1, 0.1]
+        # A median tie goes to the earlier row, even with a worse maximum.
+        with_rungs[4] = [0.25, 0.05, 0.05]
         order, eligible, passes, chosen, warning = self.cosmolike_post_choice(
             with_rungs, grid, floor, rungs)
-        assert 2 == chosen
+        assert 1 == chosen
         with pytest.raises(ValueError):
             self.cosmolike_post_choice(with_rungs, grid, (8, 1.0, 1.0, 1.0), rungs)
 
