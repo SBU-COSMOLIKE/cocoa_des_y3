@@ -32,7 +32,8 @@ def profiles():
     Raises:
       ValueError if the dataset, source setting digest or endpoints change.
     """
-    info, like = accuracy.configuration(probe="3x2pt")
+    probe = "3x2pt"
+    info, like = accuracy.configuration(probe=probe)
     native_mcmc = info["likelihood"][like]
     if native_mcmc["data_file"] != "des_y3_real.dataset":
         raise ValueError("The covariance profiles require DES Y3 3x2pt measurements")
@@ -46,16 +47,23 @@ def profiles():
     ladder, _ = accuracy.candidates(
         info=info,
         like=like,
-        probe="3x2pt",
+        probe=probe,
     )
     high = dict(ladder)["high"]
     output_root = path.parents[1] / "data_vector" / "w0wa_accuracy"
     high["camb"]["lAccuracyBoost"] = common.archived_angular(
-        output_root=output_root, probe="3x2pt", table1=False,
+        output_root=output_root, probe=probe, table1=False,
     )
     high["likelihood"].update(pin["likelihood"])
     high["camb"].update(pin["camb"])
-    if accuracy.canonical(high) != pin["source_setting_sha256"]:
+    archive = json.loads((output_root / probe / "results.json").read_text())
+    comparison = common.covariance_source_setting(
+        baseline=native_mcmc,
+        post=high,
+        recorded=archive["candidate_settings"]["high"]["likelihood"],
+        mcmc_limber_ss=1,
+    )
+    if accuracy.canonical(comparison) != pin["source_setting_sha256"]:
         raise ValueError(
             "The DES Y3 high setting changed. Verify postprocessing_input.json."
         )
@@ -71,6 +79,7 @@ def profiles():
         "nonlimber_accuracyboost": (1, 1),
         "kmax_boltzmann": (5, 40),
         "AccuracyBoost": (1.05, 2),
+        "lAccuracyBoost": (1.0, 1.0),
         "k_per_logint": (10, 50),
         "kmax": (10, 50),
     }
