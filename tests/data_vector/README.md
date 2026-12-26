@@ -988,6 +988,13 @@ the quadratic bias $`b_2`$ independently in the five lens bins, with
 $`-3<b_2<3`$, and compares FKEM with SVD ranks 5 and 16 at the study
 cap of Table 12, which also gives the settings of its Fisher stage.
 
+The study computes cosmic shear with FKEM (`adopt_limber_ss: 0`), unlike
+the likelihoods of this project, which use Limber shear. A comparison of
+two engines at one cap leaves cosmic shear and galaxy–galaxy lensing
+exactly unchanged, so only clustering enters it. A comparison of two caps
+can also change cosmic shear and galaxy–galaxy lensing, and its distance
+uses the full survey precision.
+
 ![Clustering-engine distances for five independent quadratic biases](figures/nonlimber_bias225/bias_comparison.png)
 
 **Figure 6.** Distances between the FKEM and rank-16 SVD clustering
