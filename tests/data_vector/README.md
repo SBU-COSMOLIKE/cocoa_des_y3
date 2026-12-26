@@ -502,6 +502,12 @@ kinds of check:
   DES Y3 and in the DES Y1 configurations. The combined distance
   includes the cross terms between the changes of all settings.
 
+In the combined checks, the raised prediction also extends the
+non-Limber radial grid to `nonlimber_zmax: 4.5`, because the shifted
+DES Y1 source distributions reach $`z = 4.04`$, above the shipped
+endpoint 4. The MCMC predictions, the single-setting scan and the
+N-random-models check keep the shipped value.
+
 The Cosmolike Core README, FAQ "Which accuracy settings are
 available?", explains what each key of Table 6 refines, the CAMB keys
 included.
@@ -691,6 +697,13 @@ isolates the integration error at fixed CAMB.
 [Focused vectors at MCMC settings](accuracy_nmodels75_example2_seed137_ordinary.npz) ·
 [Refined focused vectors and precision](../frozen/nmodels_focused_example2.npz)
 
+The refined focused archive is a historical record. It was computed from
+an earlier 30-parameter focused point table that still varied
+$`w_0`$ and $`w_0+w_a`$ (the sampled `w` and `w0pwa`), so its recorded
+point-table checksum differs from the
+current 28-parameter table above. The focused vectors at MCMC settings
+come from the current table.
+
 ### Running the N-random-models check <a name="nmodels_running"></a>
 
 Run the commands of the shared test units README of Cosmolike Core,
@@ -699,6 +712,21 @@ with `COCOA_PROJECT=des_y3`. They compare the MCMC predictions with the
 saved refined vectors and draw Figure 3 into the folder of
 `COCOA_ACCURACY_NMODELS_FIGURES`. The steps below redraw Figure 3 from
 its saved measurements.
+
+Rerunning the comparison and reading the saved files are different tasks:
+
+- **Reading the saved files or redrawing Figure 3** (the steps below)
+  needs only the committed files.
+- **Rerunning the comparison with pytest** needs reference banks that
+  match the current point tables. The loader compares each table's
+  checksum with the one the archive records. The committed archives in
+  `tests/frozen/` (`nmodels_example2.npz` and
+  `nmodels_focused_example2.npz`) record earlier tables, so a direct run
+  with them refuses both banks before it evaluates any prediction.
+- **The project driver**
+  [`run_numerical_accuracy.sh`](run_numerical_accuracy.sh) rebuilds both
+  reference banks in its run folder first (Stage 4, steps
+  `nmodels_frozen_broad` and `nmodels_frozen`) and then runs the check.
 
 Use Bash in the main `cocoa/Cocoa/` directory with Cocoa activated
 (`source start_cocoa.sh`).

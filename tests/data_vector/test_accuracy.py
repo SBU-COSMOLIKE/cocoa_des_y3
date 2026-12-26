@@ -14,7 +14,11 @@ configuration. A1/A2 evaluate cosmic shear, A3/A4 2x2pt and A5/A6
 3x2pt; A7-A12 repeat the six on the DES Y1 examples (example7 and
 example8), each against its own synthetic data vectors. In each pair
 the first uses NLA and the second TATT. The pushed settings are
-HIGH_ACCURACY_LIKELIHOOD and HIGH_ACCURACY_CAMB_EXTRA_ARGS.
+HIGH_ACCURACY_LIKELIHOOD and HIGH_ACCURACY_CAMB_EXTRA_ARGS. For A1-A12
+the worker of tests/cocoa_test_utils.py also sets nonlimber_zmax = 4.5 in
+a private copy of HIGH_ACCURACY_LIKELIHOOD, because the shifted DES Y1
+source distributions reach z = 4.04, above the shipped endpoint 4. The
+ordinary predictions, A0 and AX99 keep the shipped value.
 
 AX99 is the N-random-models check: it evaluates the MCMC setting at the
 50 broad and held points of tests/nmodels_points_example2.npz and the 25
