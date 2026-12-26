@@ -318,6 +318,65 @@ if begin_stage 2 "selections"; then
     --output-dir "${RUN_FIGURES_DIR:?}" \
     ${RECOMPUTE_OPTION} || warning "TEST FAILED: nonlimber_boost_broad"
 
+  # The grid checks (timed): per grid and probe the MCMC setting on the
+  # focused points, into the working copies; then the broad points.
+  STEP_THREADS="${TIMING_THREADS:?}"
+
+  GRID_OUT="${RUN_DIR:?}/accuracy_grid_scan"
+
+  for EFFECT in pk_z pk_k lensing_efficiency fastpt; do
+
+    for PROBE in shear 3x2pt; do
+
+      run_step "grid_focused_${EFFECT:?}_${PROBE:?}" \
+        "${RANKS:?}" "${GRID:?}" \
+        --mpi \
+        --effect "${EFFECT:?}" \
+        --likelihood "${PROBE:?}" \
+        --bank focused \
+        --output-dir "${GRID_OUT:?}" \
+        || { error "STEP FAILED: grid_focused_${EFFECT}_${PROBE}"; return 1; }
+
+      run_step "grid_default_${EFFECT:?}_${PROBE:?}" \
+        1 "${GRID:?}" \
+        --apply-selection "${GRID_OUT:?}/${EFFECT:?}_${PROBE:?}_focused.txt" \
+        --yamls "${YAMLS:?}" \
+        --change-log "${WORKING_LOG:?}" \
+        || { error "STEP FAILED: grid_default_${EFFECT}_${PROBE}"; return 1; }
+
+    done
+
+  done
+
+  for EFFECT in pk_z pk_k lensing_efficiency fastpt; do
+
+    for PROBE in shear 3x2pt; do
+
+      invalidate_if_incomplete grid_install "grid_broad_${EFFECT:?}_${PROBE:?}" || return 1
+      invalidate_if_incomplete grid_plot "grid_broad_${EFFECT:?}_${PROBE:?}" || return 1
+      run_step "grid_broad_${EFFECT:?}_${PROBE:?}" \
+        "${RANKS:?}" "${GRID:?}" \
+        --mpi \
+        --effect "${EFFECT:?}" \
+        --likelihood "${PROBE:?}" \
+        --bank broad \
+        --output-dir "${GRID_OUT:?}" \
+        || warning "TEST FAILED: grid_broad_${EFFECT}_${PROBE}"
+
+    done
+
+  done
+
+  # the records and their figure go to the run's figures/
+  run_step grid_install 1 "${GRID:?}" \
+    --install "${GRID_OUT:?}" \
+    || { error "STEP FAILED: grid_install"; return 1; }
+
+  run_step grid_plot 1 "${DATA_VECTOR_DIR:?}/plot_accuracy_grid_scans.py" \
+    --input "${RUN_FIGURES_DIR:?}" \
+    --prefix accuracy_grid_ \
+    --output "${RUN_FIGURES_DIR:?}" || warning "TEST FAILED: grid_plot"
+
   # The quadratic-bias engine study: FKEM against SVD at the study cap,
   # the MCMC cap, 600 and 800, installed into the run's figures/.
   STEP_THREADS="${THREADS:?}"
@@ -400,65 +459,6 @@ if begin_stage 2 "selections"; then
     --bias-study redraw-comparison \
     --output "${BIAS:?}" \
     --install || warning "TEST FAILED: bias_install"
-
-  # The grid checks (timed): per grid and probe the MCMC setting on the
-  # focused points, into the working copies; then the broad points.
-  STEP_THREADS="${TIMING_THREADS:?}"
-
-  GRID_OUT="${RUN_DIR:?}/accuracy_grid_scan"
-
-  for EFFECT in pk_z pk_k lensing_efficiency fastpt; do
-
-    for PROBE in shear 3x2pt; do
-
-      run_step "grid_focused_${EFFECT:?}_${PROBE:?}" \
-        "${RANKS:?}" "${GRID:?}" \
-        --mpi \
-        --effect "${EFFECT:?}" \
-        --likelihood "${PROBE:?}" \
-        --bank focused \
-        --output-dir "${GRID_OUT:?}" \
-        || { error "STEP FAILED: grid_focused_${EFFECT}_${PROBE}"; return 1; }
-
-      run_step "grid_default_${EFFECT:?}_${PROBE:?}" \
-        1 "${GRID:?}" \
-        --apply-selection "${GRID_OUT:?}/${EFFECT:?}_${PROBE:?}_focused.txt" \
-        --yamls "${YAMLS:?}" \
-        --change-log "${WORKING_LOG:?}" \
-        || { error "STEP FAILED: grid_default_${EFFECT}_${PROBE}"; return 1; }
-
-    done
-
-  done
-
-  for EFFECT in pk_z pk_k lensing_efficiency fastpt; do
-
-    for PROBE in shear 3x2pt; do
-
-      invalidate_if_incomplete grid_install "grid_broad_${EFFECT:?}_${PROBE:?}" || return 1
-      invalidate_if_incomplete grid_plot "grid_broad_${EFFECT:?}_${PROBE:?}" || return 1
-      run_step "grid_broad_${EFFECT:?}_${PROBE:?}" \
-        "${RANKS:?}" "${GRID:?}" \
-        --mpi \
-        --effect "${EFFECT:?}" \
-        --likelihood "${PROBE:?}" \
-        --bank broad \
-        --output-dir "${GRID_OUT:?}" \
-        || warning "TEST FAILED: grid_broad_${EFFECT}_${PROBE}"
-
-    done
-
-  done
-
-  # the records and their figure go to the run's figures/
-  run_step grid_install 1 "${GRID:?}" \
-    --install "${GRID_OUT:?}" \
-    || { error "STEP FAILED: grid_install"; return 1; }
-
-  run_step grid_plot 1 "${DATA_VECTOR_DIR:?}/plot_accuracy_grid_scans.py" \
-    --input "${RUN_FIGURES_DIR:?}" \
-    --prefix accuracy_grid_ \
-    --output "${RUN_FIGURES_DIR:?}" || warning "TEST FAILED: grid_plot"
 
   # The working copies now hold every MCMC default this stage selects.
   #
